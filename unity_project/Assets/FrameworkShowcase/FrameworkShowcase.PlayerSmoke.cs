@@ -34,7 +34,7 @@ namespace GGFramework.Demo
                 // The legacy project has a splash screen. Capturing before it finishes yields black frames.
                 float deadline = Time.realtimeSinceStartup + 15;
                 while (!UnityEngine.Rendering.SplashScreen.isFinished && Time.realtimeSinceStartup < deadline) yield return null;
-                foreach (int tab in new[] { 0, 1, 2, 4, 5 })
+                foreach (int tab in new[] { 0, 1, 2, 4, 5, 7 })
                 {
                     selected = tab;
                     contentScroll = Vector2.zero;
@@ -42,6 +42,14 @@ namespace GGFramework.Demo
                     yield return new WaitForEndOfFrame();
                     ScreenCapture.CaptureScreenshot(Path.Combine(output, "showcase-" + tab + ".png"));
                     yield return null;
+                    if (tab == 7)
+                    {
+                        contentScroll = new Vector2(0, 10000);
+                        yield return new WaitForSecondsRealtime(0.2f);
+                        yield return new WaitForEndOfFrame();
+                        ScreenCapture.CaptureScreenshot(Path.Combine(output, "showcase-7-queue.png"));
+                        yield return null;
+                    }
                 }
                 // Let asynchronous screenshot file writes finish before exiting the Player.
                 yield return new WaitForSecondsRealtime(0.5f);

@@ -84,6 +84,8 @@ namespace GGFramework.Demo
             yield return Until(() => !demo.BundleBusy, "Real AssetBundle");
             Check(demo.BundleResult.StartsWith("AssetBundle 加载成功"), "Manifest and real AssetBundle: " + demo.BundleResult, passed);
 
+            yield return ExerciseBudget(demo, passed);
+
             demo.OpenInventory();
             demo.OpenInventory();
             demo.ShowDetails();
@@ -134,6 +136,68 @@ namespace GGFramework.Demo
             Check(!demo.HasNetworkDialog, "HTTP recovers after failure", passed);
             demo.RunLua();
             Check(demo.LuaResult == "Lua reward: 256", "ToLua executes editable rule and returns result", passed);
+        }
+
+        private static IEnumerator ExerciseBudget(FrameworkShowcase demo, List<string> passed)
+        {
+            demo.ResetBudgetExperience();
+            demo.LoadBudgetAsset("A"); demo.LoadBudgetAsset("B");
+            var a = demo.BudgetTexture("A"); var b = demo.BudgetTexture("B");
+            demo.TrimBudgetCache();
+            Check(demo.BudgetCache.Count == 2 && demo.BudgetCache.TotalBytes == 2 * FrameworkShowcase.BudgetAssetBytes
+                && demo.BudgetCache.PinnedBytes == demo.BudgetCache.TotalBytes && a != null && b != null,
+                "Budget cache protects active textures above budget", passed);
+            demo.EndBudgetScope("A");
+            yield return null;
+            Check(demo.BudgetCache.Count == 1 && demo.BudgetCache.PinnedBytes == FrameworkShowcase.BudgetAssetBytes
+                && ReferenceEquals(a, demo.BudgetTexture("A")) && b == null,
+                "Budget scope retains A and destroys idle B", passed);
+            demo.LoadBudgetAsset("B"); b = demo.BudgetTexture("B"); demo.SetBudget(0);
+            Check(demo.BudgetCache.BudgetBytes == 0 && demo.BudgetCache.Count == 2 && a != null && b != null,
+                "Zero budget still preserves protected textures", passed);
+            demo.EndBudgetScope();
+            yield return null;
+            Check(demo.BudgetCache.Count == 0 && demo.BudgetCache.TotalBytes == 0 && a == null && b == null,
+                "Ending budget scope releases all idle textures", passed);
+            demo.ResetBudgetExperience();
+            demo.LoadBudgetAsset("A"); demo.LoadBudgetAsset("B"); demo.LoadBudgetAsset("A");
+            b = demo.BudgetTexture("B"); demo.EndBudgetScope();
+            yield return null;
+            Check(demo.BudgetCache.Count == 1 && demo.BudgetCache.PinnedBytes == 0 && demo.BudgetTexture("A") != null && b == null,
+                "Budget LRU touch keeps newest idle A", passed);
+
+            demo.ResetBudgetExperience();
+            var first = demo.EnqueueBudgetRequest("A");
+            var duplicate = demo.EnqueueBudgetRequest("A");
+            var second = demo.EnqueueBudgetRequest("B");
+            demo.EnqueueBudgetRequest("C");
+            Check(ReferenceEquals(first, duplicate) && demo.BudgetRequestCreations == 3 && demo.BudgetRequests.ActiveCount == 2
+                && demo.BudgetRequests.PendingCount == 3 && demo.BudgetStartOrder == "A → B",
+                "Budget queue deduplicates and bounds admission", passed);
+            demo.CompleteNextBudgetRequest();
+            Check(demo.BudgetRequests.PendingCount == 2 && demo.BudgetRequests.ActiveCount == 2 && demo.BudgetStartOrder == "A → B → C",
+                "Budget queue completion pumps FIFO C", passed);
+            Check(!demo.CompleteBudgetRequest(first) && demo.BudgetRequests.ActiveCount == 2,
+                "Budget queue ignores duplicate completion", passed);
+            demo.CancelBudgetRequests();
+            var replacement = demo.EnqueueBudgetRequest("B");
+            Check(!ReferenceEquals(second, replacement) && !demo.ReplayCancelledBudgetResult() && demo.BudgetRequests.IsCurrent(replacement)
+                && demo.BudgetRequests.ActiveCount == 1 && demo.BudgetRequests.PendingCount == 1 && demo.BudgetRequests.CancelledCount == 2,
+                "Budget queue rejects cancelled same-key callback", passed);
+            demo.CompleteNextBudgetRequest();
+            demo.SetBudgetConcurrency(1);
+            demo.EnqueueBudgetRequest("D"); demo.EnqueueBudgetRequest("E");
+            bool limited = demo.BudgetRequests.ActiveCount == 1 && demo.BudgetRequests.PendingCount == 2;
+            demo.SetBudgetConcurrency(2);
+            Check(limited && demo.BudgetRequests.ActiveCount == 2 && demo.BudgetRequests.PeakActiveCount == 2,
+                "Budget queue applies concurrency changes", passed);
+            demo.CompleteNextBudgetRequest(); demo.CompleteNextBudgetRequest();
+            Check(demo.BudgetRequests.ActiveCount == 0 && demo.BudgetRequests.PendingCount == 0,
+                "Budget queue reaches empty terminal state", passed);
+            // Keep a useful state for a later interactive visit or Player screenshot.
+            demo.ResetBudgetExperience();
+            demo.LoadBudgetAsset("A"); demo.LoadBudgetAsset("B");
+            demo.EnqueueBudgetRequest("A"); demo.EnqueueBudgetRequest("B"); demo.EnqueueBudgetRequest("C");
         }
     }
 }

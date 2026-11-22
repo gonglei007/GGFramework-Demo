@@ -96,6 +96,7 @@ namespace GGFramework.Demo
             http.onDialog = OnNetworkDialog;
             try { server = new ShowcaseServer(); }
             catch (Exception e) { Log("无法启动回环服务: " + e.Message); }
+            ResetBudgetExperience();
             ready = true;
             Log("体验大厅已就绪。所有示例只使用本机数据与回环 HTTP。");
         }
@@ -289,6 +290,7 @@ namespace GGFramework.Demo
         {
             disposed = true;
             StopAllCoroutines();
+            DisposeBudgetExperience();
             currentRequest?.Abort();
             server?.Dispose();
             localResources?.Dispose();

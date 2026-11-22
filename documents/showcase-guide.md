@@ -11,7 +11,7 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 ```
 
 Core 由 Unity Package Manager 自动从公开 GitHub 仓库获取，固定依赖为
-`https://github.com/gonglei007/GGFramework-Core.git#v0.3.0`。
+`https://github.com/gonglei007/GGFramework-Core.git#v0.4.0-preview.1`。
 无需将 Core 放在同级目录，也无需克隆其他模块仓库；其余模块源码继续使用 Demo 内的既有副本。
 
 用 Unity 6000.3.13f1 打开 `unity_project`。选择 **GGFramework → Demo → Play Showcase**。
@@ -36,6 +36,8 @@ Core 由 Unity Package Manager 自动从公开 GitHub 仓库获取，固定依�
 | 资源 | 加载缺失资源 → 加载正常资源 | 失败状态可恢复，不阻塞后续加载 | 同上 |
 | 资源 | Simulation 模拟加载 | 不打包即可读取工程内配置 | `SimulationResources`、`SimplePathInfoParser` |
 | 资源 | Build Sample Bundles → 加载真实 AssetBundle | 清单与真实 Bundle 读取成功 | `BundleManifestLoader`、`BundleManager`、`FileAsyncBundleLoaderBuilder`、`BundleResources` |
+| 资源预算 / 队列 | 加载 A / B → trim → 结束旧范围只保留 A | 保护范围可超预算；空闲 B 被驱逐，实际纹理销毁 | `BudgetedResourceCache.Add/TryGet/UnpinAll/TrimToBudget` |
+| 资源预算 / 队列 | 入队 A / 重复 A / B / C → 完成 → 取消 → 同键替换 → 重放旧回调 | 去重、最多两项、FIFO 续接；过时租约不改变新请求 | `ResourceRequestQueue.GetOrCreate/Pump/Complete/CancelAll` |
 | HTTP | 成功 200 → 业务失败 409 | 记录 JSON，业务失败显示反馈 | `HttpNetworkSystem.PostWebRequest` |
 | HTTP | 服务不可用 503 → 取消 / 重试 → 成功 200 | 取消不会重发；手动重试再次收到 503；后续正常请求成功 | `onWaiting/onResponseError/onDialog` |
 | UI | 背包 → 详情 → 关闭所有窗口 → 再开详情 → 返回 | 页面栈恢复 Home，归属背包的窗口隐藏 | `UISystem.PresentPage/ShowWindow/HideAllWindows/DismissPage` |
@@ -47,6 +49,8 @@ Core 由 Unity Package Manager 自动从公开 GitHub 仓库获取，固定依�
 对象池中的 token 是用于观察复用身份的空 GameObject；没有额外模型或渲染资源依赖。
 
 ## 资源示例
+
+Core 0.4 的独立 **资源预算 / 队列** 页使用运行时纹理和受控模拟完成，演示缓存权重与请求租约；与下述 GGResource 引用计数 / AssetBundle 示例分别维护。[逐步体验说明](resource-budget-guide.md)给出每次操作的预期结果、真实 I/O 边界和退出清理顺序。
 
 配置源文件为 `Assets/FrameworkShowcase/Resources/FrameworkShowcase/Config.json`。
 本地后端通过 GGResource 的 Loxodon `LocalResources` 读取它，随后将**运行时 TextAsset 副本**放入 Demo 缓存；
@@ -137,12 +141,13 @@ Player 自动测试会写入报告与主要页面截图，然后用 0（成功�
 
 - `FrameworkShowcase.cs`：场景初始化和各模块操作；`FrameworkShowcase.GUI.cs`：导航、指引与状态呈现。
 - `FrameworkShowcase.Bundles.cs`：Simulation / AssetBundle 两个后端。
+- `FrameworkShowcase.ResourceBudget.cs`：Core 预览缓存、运行时纹理、受控请求准入和取消示例；退出时显式清理自己的资源。
 - `ShowcaseServer.cs`：增加可复现的本机 HTTP 响应。
 - `ShowcaseSDK.cs`：增加 SDK 故障注入；`ShowcaseSmoke.cs`：同步增加结果断言。
 - `Editor/ShowcaseTools.cs`：打开场景、播放、构建示例资源、批处理验证。
 
 Demo 继续采用现有模块源码副本；修复不会自动传播到独立模块仓库。
-共享能力使用公开的 Core v0.3.0 固定标签；SDK 注入与事件修复同时维护 Demo 和独立 GGUser。
+共享能力使用公开的 Core v0.4.0-preview.1 固定标签；SDK 注入与事件修复同时维护 Demo 和独立 GGUser。
 
 ## 自动化回归与 CI
 

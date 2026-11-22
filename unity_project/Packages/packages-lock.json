@@ -1,11 +1,11 @@
 {
   "dependencies": {
     "com.gonglei.ggframework.core": {
-      "version": "https://github.com/gonglei007/GGFramework-Core.git#v0.3.0",
+      "version": "https://github.com/gonglei007/GGFramework-Core.git#v0.4.0-preview.1",
       "depth": 0,
       "source": "git",
       "dependencies": {},
-      "hash": "c0567a89ebf3837754eaf504ae10e93a184ea146"
+      "hash": "4092c6230209a169f398e84927026ba32a8734fd"
     },
     "com.unity.2d.sprite": {
       "version": "1.0.0",

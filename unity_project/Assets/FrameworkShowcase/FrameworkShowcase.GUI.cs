@@ -6,7 +6,7 @@ namespace GGFramework.Demo
 {
     public partial class FrameworkShowcase
     {
-        private readonly string[] tabs = { "开始体验", "Core 基础", "资源管理", "HTTP 网络", "UI 导航", "用户 / SDK", "Lua 脚本" };
+        private readonly string[] tabs = { "开始体验", "Core 基础", "资源管理", "HTTP 网络", "UI 导航", "用户 / SDK", "Lua 脚本", "资源预算 / 队列" };
         private int selected;
         private Vector2 contentScroll;
         private Vector2 logScroll;
@@ -50,7 +50,7 @@ namespace GGFramework.Demo
             }
             GUI.backgroundColor = Color.white;
             GUILayout.FlexibleSpace();
-            GUILayout.Label("Core 0.3.0\nUnity 6000.3.13f1\nSDK：离线模拟", smallStyle);
+            GUILayout.Label("Core 0.4.0-preview.1\nUnity 6000.3.13f1\nSDK：离线模拟", smallStyle);
             GUILayout.EndArea();
 
             float logHeight = Mathf.Clamp(height * 0.25f, 125, 210);
@@ -67,6 +67,7 @@ namespace GGFramework.Demo
                     case 4: DrawNavigation(); break;
                     case 5: DrawUser(); break;
                     case 6: DrawLua(); break;
+                    case 7: DrawBudgetExperience(); break;
                 }
             }
             finally { GUILayout.EndScrollView(); GUILayout.EndArea(); }

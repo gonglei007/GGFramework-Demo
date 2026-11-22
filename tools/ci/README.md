@@ -6,8 +6,8 @@
 
 | 仓库 | 实际执行 |
 |---|---|
-| Demo | Core EditMode 至少 66 项；构建本地 Bundle；Editor 冒烟至少 28 项；关闭 Domain Reload 两个完整播放周期各至少 35 项；三个旧 Prefab 实际导入；Windows x64 Mono Development Player 构建、冒烟至少 27 项、生命周期至少 35 项 |
-| Core main | 临时 Unity 宿主以绝对 `file:` 路径加载当前检出的包，运行预览版至少 104 项 EditMode；与 Demo 稳定包 66 项分开 |
+| Demo | Core EditMode 至少 104 项；构建本地 Bundle；Editor 冒烟至少 39 项；关闭 Domain Reload 两个完整播放周期各至少 38 项；三个旧 Prefab 实际导入；Windows x64 Mono Development Player 构建、冒烟至少 38 项、生命周期至少 38 项 |
+| Core main | 临时 Unity 宿主以绝对 `file:` 路径加载当前检出的包，运行预览版至少 104 项 EditMode；与 Demo 固定预览标签的包测试分别验证 |
 | GGResource | EditMode 至少 15 项；新增 PlayMode 至少 2 项，验证最后持有释放后的原生 TextAsset 销毁，以及显式独占组清理后的缓存和原生对象释放 |
 | GGNetwork | EditMode 至少 162 项，含未安装 BestHTTP 的明确失败 / 诊断关闭 |
 | GGUI | 现有 EditMode 至少 11 项，不宣称覆盖全部页面栈或 UGUI 后端 |
@@ -67,4 +67,4 @@ gh run download <run-id> -R gonglei007/GGFramework-Demo -n unity-regression-<SHA
 
 ## 维护契约
 
-新增阶段或必要清理断言时同时改契约与报告检查器，不能为了让失败变绿降低阈值或删除 required evidence。修改共享脚本先在 Demo PR 通过本地与真实 CI，再由各模块的独立 PR 更新固定 SHA；Core 稳定标签及其他运行时依赖保持各自锁定。新工作流名称可供分支保护配置，但本次不改各源仓原有保护策略；知识库原有 17 项必需检查保持不变。
+新增阶段或必要清理断言时同时改契约与报告检查器，不能为了让失败变绿降低阈值或删除 required evidence。修改共享脚本先在 Demo PR 通过本地与真实 CI，再由各模块的独立 PR 更新固定 SHA；Core 标签及其他运行时依赖保持各自锁定。新工作流名称可供分支保护配置，但本次不改各源仓原有保护策略；知识库原有 17 项必需检查保持不变。

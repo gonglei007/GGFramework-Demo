@@ -27,3 +27,4 @@ unity_project/UserSettings/
 # CI tool checkout and generated regression evidence
 .ci-tools/
 .ci-output/
+tools/ci/__pycache__/

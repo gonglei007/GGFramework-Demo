@@ -2,7 +2,7 @@
 
 GGFramework 的 Unity 集成演示与开发者体验大厅，覆盖 Core、资源与 AssetBundle、HTTP、UI 导航、用户 SDK 和 Lua 规则。
 
-[![Unity 6000.3.13f1](https://img.shields.io/badge/Unity-6000.3.13f1-222222?logo=unity)](https://github.com/gonglei007/GGFramework-Demo/blob/main/unity_project/ProjectSettings/ProjectVersion.txt) [![Core dependency v0.3.0](https://img.shields.io/badge/Core_dependency-v0.3.0-2563eb)](https://github.com/gonglei007/GGFramework-Core/tree/v0.3.0) [![Branch main](https://img.shields.io/badge/Branch-main-64748b)](https://github.com/gonglei007/GGFramework-Demo/tree/main)
+[![Unity 6000.3.13f1](https://img.shields.io/badge/Unity-6000.3.13f1-222222?logo=unity)](https://github.com/gonglei007/GGFramework-Demo/blob/main/unity_project/ProjectSettings/ProjectVersion.txt) [![Core dependency v0.4.0-preview.1](https://img.shields.io/badge/Core_dependency-v0.4.0-preview.1-2563eb)](https://github.com/gonglei007/GGFramework-Core/tree/v0.4.0-preview.1) [![Branch main](https://img.shields.io/badge/Branch-main-64748b)](https://github.com/gonglei007/GGFramework-Demo/tree/main)
 
 ## 项目导航
 
@@ -12,7 +12,7 @@ GGFramework 的 Unity 集成演示与开发者体验大厅，覆盖 Core、资�
 
 ## 模块关系
 
-Demo 通过公开 GitHub UPM 依赖固定使用 **Core v0.3.0**，可单独克隆。GGResource、GGNetwork、GGUI、GGUser 的集成代码沿用工程内既有源码副本；独立模块的新 API 和后端演进以各模块仓库为准，升级独立仓库不会自动同步这些副本。
+Demo 通过公开 GitHub UPM 依赖固定使用 **Core v0.4.0-preview.1**，可单独克隆。GGResource、GGNetwork、GGUI、GGUser 的集成代码沿用工程内既有源码副本；独立模块的新 API 和后端演进以各模块仓库为准，升级独立仓库不会自动同步这些副本。
 
 完整依赖图、工程锁定版本和源码副本边界由[架构文档中心](https://github.com/gonglei007/GGFramework-Docs#模块关系)统一维护。
 
@@ -23,6 +23,7 @@ Demo 通过公开 GitHub UPM 依赖固定使用 **Core v0.3.0**，可单独克�
 3. 选择菜单 **GGFramework → Demo → Play Showcase**，或打开 `Assets/FrameworkShowcase/Scenes/FrameworkShowcase.unity` 后播放。
 4. 按侧栏依次体验 Core、资源、HTTP、UI、用户 SDK 与 Lua；每页都有操作指引、状态与回调记录。
 5. 资源页的真实 AssetBundle 示例先执行 **Build Sample Bundles**。之后可用 **Run Smoke Tests** 验证主要流程。
+6. 打开 **资源预算 / 队列**，体验 Core 预览版的 LRU / 范围保护、请求去重 / FIFO / 取消回调隔离；[逐步操作指南](documents/resource-budget-guide.md)列出预期计数和释放结果。
 
 默认构建入口已设为体验大厅。无需旧业务服务器、热更包或渠道账号；本机 HTTP 服务随播放启停。模拟支付仅产生本地事件。
 
@@ -35,10 +36,10 @@ Windows 11 / Unity 6000.3.13f1：Core 66/66、Editor 冒烟 28/28、Windows x64 
 ## 环境
 
 - 适用 Unity 版本：**Unity 6000.3.13f1**
-- 框架依赖：经 UPM 引用公开 GitHub 仓库中的 GGFramework.Core，`unity_project/Packages/manifest.json` 固定到已发布的 **v0.3.0** 标签：
+- 框架依赖：经 UPM 引用公开 GitHub 仓库中的 GGFramework.Core，`unity_project/Packages/manifest.json` 固定到已发布的 **v0.4.0-preview.1** 标签：
 
   ```json
-  "com.gonglei.ggframework.core": "https://github.com/gonglei007/GGFramework-Core.git#v0.3.0"
+  "com.gonglei.ggframework.core": "https://github.com/gonglei007/GGFramework-Core.git#v0.4.0-preview.1"
   ```
 
   Git 需位于 PATH 中；首次导入需要访问 GitHub 和 Unity 包服务。Unity Package Manager 自动下载固定版本的 Core，`packages-lock.json` 记录实际解析的提交，无需本地 Core 路径。
@@ -67,4 +68,4 @@ Windows 11 / Unity 6000.3.13f1：Core 66/66、Editor 冒烟 28/28、Windows x64 
 
 共享执行器与一次性 runner 启动说明见 [tools/ci/README.md](tools/ci/README.md)，本仓契约为 [ci/unity-regression.json](ci/unity-regression.json)。分支 push 自动创建真实 Unity 回归 job；使用已激活的 Windows Unity 6000.3.13f1 一次性 runner，每轮结束后注销，不安装常驻服务。PR 的 GitHub 托管契约检查与真实 Unity 结果分别显示，未启动 runner 时不能算作 Unity 通过。
 
-Demo CI 覆盖稳定 Core 66 项、Editor 冒烟、关闭 Domain Reload 连续两次完整退出、专属资源/池/事件与 UI 归属清理、Prefab 实际导入，以及 Windows Mono Player 冒烟与生命周期。artifact 提供准确 SHA、逐项结果和报告摘要；完整授权日志不公开上传。其他模块按固定 Demo SHA 复用脚本，并保持各自运行时依赖。
+Demo CI 覆盖固定预览 Core 至少 104 项、Editor 冒烟至少 39 项、关闭 Domain Reload 连续两次完整退出、专属资源/池/事件与 UI 归属清理、Prefab 实际导入，以及 Windows Mono Player 冒烟至少 38 项与生命周期。资源预算页还要求纹理销毁、租约清空及重开状态的具体证据。artifact 提供准确 SHA、逐项结果和报告摘要；完整授权日志不公开上传。其他模块按固定 Demo SHA 复用脚本，并保持各自运行时依赖。

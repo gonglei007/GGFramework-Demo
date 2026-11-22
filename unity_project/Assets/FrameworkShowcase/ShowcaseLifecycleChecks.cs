@@ -148,6 +148,11 @@ namespace GGFramework.Demo
             demo.SpawnToken();
             var active = ((List<GameObject>)typeof(FrameworkShowcase).GetField("active", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(demo)).ToArray();
             var oldAsset = demo.CachedResource.assetObject;
+            demo.LoadBudgetAsset("A");
+            var budgetTexture = demo.BudgetTexture("A");
+            var budgetCache = demo.BudgetCache;
+            var budgetQueue = demo.BudgetRequests;
+            var budgetLease = demo.EnqueueBudgetRequest("A");
             demo.LoadResource();
             var address = new Uri(demo.ServerAddress);
             int background = demo.BackgroundCompletions;
@@ -161,6 +166,10 @@ namespace GGFramework.Demo
             Check(active.All(item => item == null), "Borrowed pool instances are destroyed with their owner", passed);
             Check(oldAsset == null && resources.GetObject(ResourceSystem.Tag.Other, "ShowcaseConfig") == null,
                 "Exit releases all exclusive showcase cache holds", passed);
+            Check(budgetTexture == null && budgetCache.Count == 0 && budgetCache.PinnedBytes == 0,
+                "Exit clears budget cache and destroys owned textures", passed);
+            Check(budgetQueue.PendingCount == 0 && budgetQueue.ActiveCount == 0 && !budgetQueue.IsCurrent(budgetLease)
+                && !demo.CompleteBudgetRequest(budgetLease), "Exit invalidates budget request leases", passed);
             Check(events.SubscriberCount<FrameworkShowcase.CoinEvent>() == 0, "Exit removes owned event subscriptions", passed);
             events.Publish(new FrameworkShowcase.CoinEvent { Amount = 7 });
             Check(demo.Coins == coins, "Publishing on retired bus cannot update old owner", passed);
@@ -185,6 +194,8 @@ namespace GGFramework.Demo
             var reopened = reopenedHost.AddComponent<FrameworkShowcase>();
             yield return null;
             Check(reopened.CurrentPage != null && reopened.CurrentPage.Name == "Home", "Showcase can reopen in the same Play Mode session", passed);
+            Check(reopened.BudgetCache.Count == 0 && reopened.BudgetRequests.PendingCount == 0 && reopened.BudgetRequestCreations == 0,
+                "Reopened budget state starts empty", passed);
             var page = ui.GetPage("Home");
             Check(page.transform.IsChildOf(reopened.transform), "Reopened UI stays under its owner root", passed);
             reopened.PublishCoin();

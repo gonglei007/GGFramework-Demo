@@ -1,0 +1,889 @@
+{
+  "schemaVersion": 1,
+  "repository": "gonglei007/GGFramework-Demo",
+  "commit": "061a3a5b6761c116949dcb3e493bd46d43826b73",
+  "unityVersion": "6000.3.13f1",
+  "result": "Passed",
+  "stages": [
+    {
+      "name": "core-editmode",
+      "startedUtc": "2026-11-22T12:58:32.9223901+00:00",
+      "finishedUtc": "2026-11-22T13:06:56.8530439+00:00",
+      "exitCode": 0,
+      "mode": "nunit",
+      "graphicsEnabled": false,
+      "testPlatform": "EditMode",
+      "reports": [
+        {
+          "kind": "nunit",
+          "total": 104,
+          "passed": 104,
+          "failed": 0,
+          "skipped": 0,
+          "inconclusive": 0,
+          "cases": [
+            {
+              "name": "CoreStructureTests.CoroutineUtil_DerivesFrom_SingletonOfCoroutineUtil",
+              "result": "Passed"
+            },
+            {
+              "name": "CoreStructureTests.CoroutineUtil_ExposesStaticDoCoroutine",
+              "result": "Passed"
+            },
+            {
+              "name": "CoreStructureTests.Singleton_And_CoroutineUtil_AreInGlobalNamespace",
+              "result": "Passed"
+            },
+            {
+              "name": "CoreStructureTests.Singleton_IsMonoBehaviour_WithMonoBehaviourConstraint",
+              "result": "Passed"
+            },
+            {
+              "name": "CoreStructureTests.TaskSystem_And_GTask_LiveIn_GGTaskNamespace",
+              "result": "Passed"
+            },
+            {
+              "name": "CoreStructureTests.TaskSystem_DerivesFrom_SingletonOfTaskSystem",
+              "result": "Passed"
+            },
+            {
+              "name": "EventBusTests.Clear_RemovesAllSubscribers",
+              "result": "Passed"
+            },
+            {
+              "name": "EventBusTests.Publish_HandlerThrowing_DoesNotBreakOthers",
+              "result": "Passed"
+            },
+            {
+              "name": "EventBusTests.Publish_HandlerUnsubscribingDuringDispatch_IsSafe",
+              "result": "Passed"
+            },
+            {
+              "name": "EventBusTests.Publish_NotifiesAllSubscribers_InOrder",
+              "result": "Passed"
+            },
+            {
+              "name": "EventBusTests.Publish_NotifiesSubscriber_WithPayload",
+              "result": "Passed"
+            },
+            {
+              "name": "EventBusTests.Publish_WithoutSubscriber_IsNoOp",
+              "result": "Passed"
+            },
+            {
+              "name": "EventBusTests.Subscribe_IsSegregatedByEventType",
+              "result": "Passed"
+            },
+            {
+              "name": "EventBusTests.Subscribe_NullHandler_Throws",
+              "result": "Passed"
+            },
+            {
+              "name": "EventBusTests.Subscribe_SameHandlerTwice_IsDeduplicated",
+              "result": "Passed"
+            },
+            {
+              "name": "EventBusTests.Unsubscribe_StopsNotifications",
+              "result": "Passed"
+            },
+            {
+              "name": "FormatUtilTests.DataSize_FormatsBytesAndScalesThroughUnits",
+              "result": "Passed"
+            },
+            {
+              "name": "FormatUtilTests.Md5Hex_IsLowercase32Hex",
+              "result": "Passed"
+            },
+            {
+              "name": "FormatUtilTests.Md5Hex_KnownVector",
+              "result": "Passed"
+            },
+            {
+              "name": "FormatUtilTests.UnixTimestampMs_PositiveAndCloseToNow",
+              "result": "Passed"
+            },
+            {
+              "name": "GTaskTests.GTask_Dispose_IsIdempotentAndDoesNotThrow",
+              "result": "Passed"
+            },
+            {
+              "name": "GTaskTests.GTask_FastJob_AlwaysCallsCompletion",
+              "result": "Passed"
+            },
+            {
+              "name": "GTaskTests.GTask_Start_RunsThreadStartDelegate",
+              "result": "Passed"
+            },
+            {
+              "name": "MainThreadDispatcherTests.Enqueue_DefersUntilProcessQueue",
+              "result": "Passed"
+            },
+            {
+              "name": "MainThreadDispatcherTests.IsMainThread_TrueOnTestThread",
+              "result": "Passed"
+            },
+            {
+              "name": "MainThreadDispatcherTests.PendingCount_ReflectsQueue",
+              "result": "Passed"
+            },
+            {
+              "name": "MainThreadDispatcherTests.Post_NullAction_NoThrow",
+              "result": "Passed"
+            },
+            {
+              "name": "MainThreadDispatcherTests.Post_OnMainThread_ExecutesImmediately",
+              "result": "Passed"
+            },
+            {
+              "name": "MainThreadDispatcherTests.ProcessQueue_DrainsInFifoOrder",
+              "result": "Passed"
+            },
+            {
+              "name": "MainThreadDispatcherTests.ProcessQueue_IsolatesException_ContinuesRemaining",
+              "result": "Passed"
+            },
+            {
+              "name": "NetUtilTests.HostFromUrl_ExtractsHost",
+              "result": "Passed"
+            },
+            {
+              "name": "NetUtilTests.Sign_DeterministicForSameInput",
+              "result": "Passed"
+            },
+            {
+              "name": "NetUtilTests.Sign_MissingQuery_Throws",
+              "result": "Passed"
+            },
+            {
+              "name": "NetUtilTests.Sign_ParamOrderInsensitive",
+              "result": "Passed"
+            },
+            {
+              "name": "ObjectPoolTests.GameObjectPool_Get_ReturnsActiveInstance",
+              "result": "Passed"
+            },
+            {
+              "name": "ObjectPoolTests.GameObjectPool_MaxSize_DropsExcessOnRelease",
+              "result": "Passed"
+            },
+            {
+              "name": "ObjectPoolTests.GameObjectPool_NullPrefab_Throws",
+              "result": "Passed"
+            },
+            {
+              "name": "ObjectPoolTests.GameObjectPool_ReleaseThenGet_ReusesInstance",
+              "result": "Passed"
+            },
+            {
+              "name": "ObjectPoolTests.Pool_Clear_EmptiesInactive",
+              "result": "Passed"
+            },
+            {
+              "name": "ObjectPoolTests.Pool_Get_CreatesViaFactory_WhenEmpty",
+              "result": "Passed"
+            },
+            {
+              "name": "ObjectPoolTests.Pool_MaxSize_DropsExcessOnRelease",
+              "result": "Passed"
+            },
+            {
+              "name": "ObjectPoolTests.Pool_NullFactory_Throws",
+              "result": "Passed"
+            },
+            {
+              "name": "ObjectPoolTests.Pool_OnGet_ResetsState",
+              "result": "Passed"
+            },
+            {
+              "name": "ObjectPoolTests.Pool_OnGetAndOnRelease_AreInvoked",
+              "result": "Passed"
+            },
+            {
+              "name": "ObjectPoolTests.Pool_Preload_FillsInactiveUpfront",
+              "result": "Passed"
+            },
+            {
+              "name": "ObjectPoolTests.Pool_ReleaseNull_IsIgnored",
+              "result": "Passed"
+            },
+            {
+              "name": "ObjectPoolTests.Pool_ReleaseThenGet_ReusesInstance_WithoutNewFactoryCall",
+              "result": "Passed"
+            },
+            {
+              "name": "PersistentPathResolverTests.Candidates_IncludesApplicationPersistentDataPath_AndBestNotNull",
+              "result": "Passed"
+            },
+            {
+              "name": "PersistentPathResolverTests.FileExists_TrueForRealFile_FalseForMissing",
+              "result": "Passed"
+            },
+            {
+              "name": "PersistentPathResolverTests.IsDirectoryWritable_NonExistent_False",
+              "result": "Passed"
+            },
+            {
+              "name": "PersistentPathResolverTests.IsDirectoryWritable_ProbeFileCleanedUp",
+              "result": "Passed"
+            },
+            {
+              "name": "PersistentPathResolverTests.IsDirectoryWritable_TempDir_True",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.active resources may exceed budget; ending scope evicts oldest idle value",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.lookup updates recency across scopes",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.repeated access pins only once",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.trim unused releases idle values but protects current use",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.budget changes evict idle data immediately",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.duplicate keys leave existing ownership intact",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.negative weights reject before transfer",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.weight overflow rejects before transfer",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.zero-weight resources still release on explicit clear",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.all release failures are reported after accounting and other releases",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.release callback cannot reenter cache mutation",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.clear releases protected entries exactly once",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.cache comparer preserves ordinal resource path identity",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.cache miss neither pins nor changes ownership",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.queued and active requests share one lease and factory",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.queue schedules FIFO within its concurrency limit",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.scope cancellation invalidates queued and running work before replacement",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.queued and duplicate completions cannot decrement active work",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.lowering concurrency preserves active requests and stops new admission",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.raising concurrency admits additional queued work",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.synchronous completion and pump reentry do not grow recursion",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.start failure releases its admission slot and permits later work",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.factory failure leaves no queued request and can retry",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.null factories and invalid concurrency fail without poisoning queue",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.request paths use the configured comparer",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.cancellation during start cannot complete a same-key replacement",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.null pump callback leaves pending work intact",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.factory cannot recursively register the same key",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.factory cannot cancel or admit existing work or change its limit",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.foreign and null leases cannot consume an active request",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.existing requests do not need another factory",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.start failure after cancellation preserves replacement for the next pump",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.synchronous completion followed by start failure does not double decrement",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.clear attempts every release including pinned values after failures",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.all release-time cache mutations are rejected before state changes",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.negative trim target and reduced budget still preserve current ownership",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.invalid cache keys and missing release callback fail without ownership transfer",
+              "result": "Passed"
+            },
+            {
+              "name": "ResourceManagementTests.many obsolete leases cannot consume the current request",
+              "result": "Passed"
+            },
+            {
+              "name": "SingletonLifetimeTests.Instance_WhenQuitting_ReturnsNull_WithoutCreatingObject",
+              "result": "Passed"
+            },
+            {
+              "name": "SingletonLifetimeTests.IsQuitting_IsSettableStaticBool",
+              "result": "Passed"
+            },
+            {
+              "name": "StateMachineTests.AddTransitionGuard_NullGuard_Throws",
+              "result": "Passed"
+            },
+            {
+              "name": "StateMachineTests.ChangeState_InvokesExitThenEnter",
+              "result": "Passed"
+            },
+            {
+              "name": "StateMachineTests.ChangeState_SetsCurrent_AndReturnsTrue",
+              "result": "Passed"
+            },
+            {
+              "name": "StateMachineTests.ChangeState_ToSameState_ReturnsFalse_AndNoCallback",
+              "result": "Passed"
+            },
+            {
+              "name": "StateMachineTests.ChangeState_ToUnconfiguredState_StillWorks",
+              "result": "Passed"
+            },
+            {
+              "name": "StateMachineTests.Clear_ResetsState",
+              "result": "Passed"
+            },
+            {
+              "name": "StateMachineTests.InitialState_HasNoState",
+              "result": "Passed"
+            },
+            {
+              "name": "StateMachineTests.StateChanged_FiresWithPreviousAndNext",
+              "result": "Passed"
+            },
+            {
+              "name": "StateMachineTests.TransitionGuard_BlocksWhenFalse_AllowsWhenTrue",
+              "result": "Passed"
+            },
+            {
+              "name": "StateMachineTests.Update_BeforeAnyState_IsNoOp",
+              "result": "Passed"
+            },
+            {
+              "name": "StateMachineTests.Update_ForwardsDeltaTime_ToCurrentStateOnly",
+              "result": "Passed"
+            },
+            {
+              "name": "TaskSystemTests.TimedOutJob_DoesNotBlockFollowingJob_AndInitIsIdempotent",
+              "result": "Passed"
+            }
+          ],
+          "rawReportSha256": "7092437e5775ab65701e0f4d1448a7b47c61d9f6ac596bfc553c5f956488683a"
+        }
+      ],
+      "producedFiles": []
+    },
+    {
+      "name": "sample-bundles",
+      "startedUtc": "2026-11-22T13:07:01.7332263+00:00",
+      "finishedUtc": "2026-11-22T13:08:10.0087375+00:00",
+      "exitCode": 0,
+      "mode": "method",
+      "graphicsEnabled": false,
+      "reports": [],
+      "producedFiles": [
+        {
+          "sha256": "1d8b62ffa0d8ff7ab779b99aadc3934adcd8152b4643f8fded351ba2d62ed9b1",
+          "file": "Assets/StreamingAssets/ShowcaseBundles/manifest.json"
+        }
+      ]
+    },
+    {
+      "name": "editor-smoke",
+      "startedUtc": "2026-11-22T13:08:11.5330793+00:00",
+      "finishedUtc": "2026-11-22T13:08:30.7146128+00:00",
+      "exitCode": 0,
+      "mode": "method",
+      "graphicsEnabled": true,
+      "reports": [
+        {
+          "kind": "text",
+          "passedAssertions": 39,
+          "assertions": [
+            "PASS: FSM guard rejects without coins",
+            "PASS: Typed event delivers payload",
+            "PASS: Unsubscribe stops delivery",
+            "PASS: FSM guard permits after event",
+            "PASS: Pool reuses same instance",
+            "PASS: Async completion observed on main thread",
+            "PASS: GGResource loads bundled fixture",
+            "PASS: Resource cache preserves identity and retains",
+            "PASS: Shared resource survives first release",
+            "PASS: Final release removes cached resource",
+            "PASS: Missing resource is recoverable",
+            "PASS: Simulation loads source asset: Simulation 加载成功：{",
+            "PASS: Manifest and real AssetBundle: AssetBundle 加载成功：{",
+            "PASS: Budget cache protects active textures above budget",
+            "PASS: Budget scope retains A and destroys idle B",
+            "PASS: Zero budget still preserves protected textures",
+            "PASS: Ending budget scope releases all idle textures",
+            "PASS: Budget LRU touch keeps newest idle A",
+            "PASS: Budget queue deduplicates and bounds admission",
+            "PASS: Budget queue completion pumps FIFO C",
+            "PASS: Budget queue ignores duplicate completion",
+            "PASS: Budget queue rejects cancelled same-key callback",
+            "PASS: Budget queue applies concurrency changes",
+            "PASS: Budget queue reaches empty terminal state",
+            "PASS: Page stack and window open",
+            "PASS: HideAllWindows tolerates dictionary removal",
+            "PASS: Back restores page and hides owned window without dialog",
+            "PASS: Login failure delivered",
+            "PASS: Login retry reaches success",
+            "PASS: Payment success emits once",
+            "PASS: Payment failure delivered",
+            "PASS: Payment cancellation delivered",
+            "PASS: Logout callback delivered",
+            "PASS: UID stable on relogin",
+            "PASS: Real loopback HTTP 200",
+            "PASS: Business error feedback",
+            "PASS: Cancel retry leaves HTTP idle",
+            "PASS: HTTP recovers after failure",
+            "PASS: ToLua executes editable rule and returns result"
+          ],
+          "requiredEvidence": [
+            "Budget cache protects active textures above budget",
+            "Budget scope retains A and destroys idle B",
+            "Budget LRU touch keeps newest idle A",
+            "Budget queue deduplicates and bounds admission",
+            "Budget queue rejects cancelled same-key callback",
+            "Budget queue reaches empty terminal state"
+          ],
+          "rawReportSha256": "6f4f32e24a13a47dd5bfb6d8ba98da12f80339f9a01a576b8f440419d90625ba"
+        }
+      ],
+      "producedFiles": []
+    },
+    {
+      "name": "editor-lifecycle",
+      "startedUtc": "2026-11-22T13:08:31.9210712+00:00",
+      "finishedUtc": "2026-11-22T13:08:52.5012521+00:00",
+      "exitCode": 0,
+      "mode": "method",
+      "graphicsEnabled": true,
+      "reports": [
+        {
+          "kind": "text",
+          "passedAssertions": 38,
+          "assertions": [
+            "PASS: Showcase initialized",
+            "PASS: Guard rejects without coins",
+            "PASS: Unsubscribed coin event has no effect",
+            "PASS: Restored subscription delivers once",
+            "PASS: Guard permits after coin event",
+            "PASS: Repeated same-state entry rejected",
+            "PASS: Edited Lua rule returns value without changing C# coins; Lua reward: 384",
+            "PASS: First temporary Lua VM starts fresh",
+            "PASS: Next temporary Lua VM has no prior globals",
+            "PASS: Lua syntax error is reported",
+            "PASS: Lua executes again after syntax error",
+            "PASS: First load owns one runtime copy; cached=1, status=GGResource LocalResources → ResourceSystem 缓存成功",
+            "PASS: Imported source and runtime copy differ",
+            "PASS: Second load retains the same cache identity",
+            "PASS: First release preserves other owner",
+            "PASS: Final release removes cache and destroys runtime TextAsset",
+            "PASS: Imported source survives runtime-copy release",
+            "PASS: Missing resource reaches failure terminal state",
+            "PASS: Normal resource reload works after missing asset",
+            "PASS: Real local Bundle reads configuration",
+            "PASS: Temporary Bundle loader leaves no additional sample Bundle; before=0, after=0",
+            "PASS: Owned page and window are active before close",
+            "PASS: Borrowed pool instances are destroyed with their owner",
+            "PASS: Exit releases all exclusive showcase cache holds",
+            "PASS: Exit clears budget cache and destroys owned textures",
+            "PASS: Exit invalidates budget request leases",
+            "PASS: Exit removes owned event subscriptions",
+            "PASS: Publishing on retired bus cannot update old owner",
+            "PASS: Late background/coroutine results cannot update destroyed owner",
+            "PASS: Exit closes the loopback listener",
+            "PASS: Exit removes owned UI registrations",
+            "PASS: Exit empties the owned page route",
+            "PASS: Exit preserves another owner's UI registration",
+            "PASS: Showcase can reopen in the same Play Mode session",
+            "PASS: Reopened budget state starts empty",
+            "PASS: Reopened UI stays under its owner root",
+            "PASS: Reopened owner has exactly one coin subscription",
+            "PASS: Second exit leaves no owned UI route or registration"
+          ],
+          "requiredEvidence": [
+            "Exit removes owned UI registrations",
+            "Exit empties the owned page route",
+            "Exit preserves another owner's UI registration",
+            "Exit releases all exclusive showcase cache holds",
+            "Borrowed pool instances are destroyed with their owner",
+            "Exit removes owned event subscriptions",
+            "Late background/coroutine results cannot update destroyed owner",
+            "Exit closes the loopback listener",
+            "Showcase can reopen in the same Play Mode session",
+            "Second exit leaves no owned UI route or registration",
+            "Exit clears budget cache and destroys owned textures",
+            "Exit invalidates budget request leases",
+            "Reopened budget state starts empty"
+          ],
+          "rawReportSha256": "73d5141917fcc3f036b31ae12276979e69e8386394261b739114de95d08ee53f"
+        },
+        {
+          "kind": "text",
+          "passedAssertions": 38,
+          "assertions": [
+            "PASS: Showcase initialized",
+            "PASS: Guard rejects without coins",
+            "PASS: Unsubscribed coin event has no effect",
+            "PASS: Restored subscription delivers once",
+            "PASS: Guard permits after coin event",
+            "PASS: Repeated same-state entry rejected",
+            "PASS: Edited Lua rule returns value without changing C# coins; Lua reward: 384",
+            "PASS: First temporary Lua VM starts fresh",
+            "PASS: Next temporary Lua VM has no prior globals",
+            "PASS: Lua syntax error is reported",
+            "PASS: Lua executes again after syntax error",
+            "PASS: First load owns one runtime copy; cached=1, status=GGResource LocalResources → ResourceSystem 缓存成功",
+            "PASS: Imported source and runtime copy differ",
+            "PASS: Second load retains the same cache identity",
+            "PASS: First release preserves other owner",
+            "PASS: Final release removes cache and destroys runtime TextAsset",
+            "PASS: Imported source survives runtime-copy release",
+            "PASS: Missing resource reaches failure terminal state",
+            "PASS: Normal resource reload works after missing asset",
+            "PASS: Real local Bundle reads configuration",
+            "PASS: Temporary Bundle loader leaves no additional sample Bundle; before=0, after=0",
+            "PASS: Owned page and window are active before close",
+            "PASS: Borrowed pool instances are destroyed with their owner",
+            "PASS: Exit releases all exclusive showcase cache holds",
+            "PASS: Exit clears budget cache and destroys owned textures",
+            "PASS: Exit invalidates budget request leases",
+            "PASS: Exit removes owned event subscriptions",
+            "PASS: Publishing on retired bus cannot update old owner",
+            "PASS: Late background/coroutine results cannot update destroyed owner",
+            "PASS: Exit closes the loopback listener",
+            "PASS: Exit removes owned UI registrations",
+            "PASS: Exit empties the owned page route",
+            "PASS: Exit preserves another owner's UI registration",
+            "PASS: Showcase can reopen in the same Play Mode session",
+            "PASS: Reopened budget state starts empty",
+            "PASS: Reopened UI stays under its owner root",
+            "PASS: Reopened owner has exactly one coin subscription",
+            "PASS: Second exit leaves no owned UI route or registration"
+          ],
+          "requiredEvidence": [
+            "Exit removes owned UI registrations",
+            "Exit empties the owned page route",
+            "Exit preserves another owner's UI registration",
+            "Exit releases all exclusive showcase cache holds",
+            "Borrowed pool instances are destroyed with their owner",
+            "Exit removes owned event subscriptions",
+            "Late background/coroutine results cannot update destroyed owner",
+            "Exit closes the loopback listener",
+            "Showcase can reopen in the same Play Mode session",
+            "Second exit leaves no owned UI route or registration",
+            "Exit clears budget cache and destroys owned textures",
+            "Exit invalidates budget request leases",
+            "Reopened budget state starts empty"
+          ],
+          "rawReportSha256": "73d5141917fcc3f036b31ae12276979e69e8386394261b739114de95d08ee53f"
+        },
+        {
+          "kind": "text",
+          "passedAssertions": 38,
+          "assertions": [
+            "PASS: Showcase initialized",
+            "PASS: Guard rejects without coins",
+            "PASS: Unsubscribed coin event has no effect",
+            "PASS: Restored subscription delivers once",
+            "PASS: Guard permits after coin event",
+            "PASS: Repeated same-state entry rejected",
+            "PASS: Edited Lua rule returns value without changing C# coins; Lua reward: 384",
+            "PASS: First temporary Lua VM starts fresh",
+            "PASS: Next temporary Lua VM has no prior globals",
+            "PASS: Lua syntax error is reported",
+            "PASS: Lua executes again after syntax error",
+            "PASS: First load owns one runtime copy; cached=1, status=GGResource LocalResources → ResourceSystem 缓存成功",
+            "PASS: Imported source and runtime copy differ",
+            "PASS: Second load retains the same cache identity",
+            "PASS: First release preserves other owner",
+            "PASS: Final release removes cache and destroys runtime TextAsset",
+            "PASS: Imported source survives runtime-copy release",
+            "PASS: Missing resource reaches failure terminal state",
+            "PASS: Normal resource reload works after missing asset",
+            "PASS: Real local Bundle reads configuration",
+            "PASS: Temporary Bundle loader leaves no additional sample Bundle; before=0, after=0",
+            "PASS: Owned page and window are active before close",
+            "PASS: Borrowed pool instances are destroyed with their owner",
+            "PASS: Exit releases all exclusive showcase cache holds",
+            "PASS: Exit clears budget cache and destroys owned textures",
+            "PASS: Exit invalidates budget request leases",
+            "PASS: Exit removes owned event subscriptions",
+            "PASS: Publishing on retired bus cannot update old owner",
+            "PASS: Late background/coroutine results cannot update destroyed owner",
+            "PASS: Exit closes the loopback listener",
+            "PASS: Exit removes owned UI registrations",
+            "PASS: Exit empties the owned page route",
+            "PASS: Exit preserves another owner's UI registration",
+            "PASS: Showcase can reopen in the same Play Mode session",
+            "PASS: Reopened budget state starts empty",
+            "PASS: Reopened UI stays under its owner root",
+            "PASS: Reopened owner has exactly one coin subscription",
+            "PASS: Second exit leaves no owned UI route or registration"
+          ],
+          "requiredEvidence": [
+            "Exit removes owned UI registrations",
+            "Exit empties the owned page route",
+            "Exit preserves another owner's UI registration",
+            "Exit releases all exclusive showcase cache holds",
+            "Borrowed pool instances are destroyed with their owner",
+            "Exit removes owned event subscriptions",
+            "Late background/coroutine results cannot update destroyed owner",
+            "Exit closes the loopback listener",
+            "Showcase can reopen in the same Play Mode session",
+            "Second exit leaves no owned UI route or registration",
+            "Editor settings restored; completed Play Mode exits=2",
+            "Exit clears budget cache and destroys owned textures",
+            "Exit invalidates budget request leases",
+            "Reopened budget state starts empty"
+          ],
+          "rawReportSha256": "579e1d0d65e2288cd84460e9b2c724acf90b261acee4509e8ec6706b5b659698"
+        },
+        {
+          "kind": "text",
+          "passedAssertions": 3,
+          "assertions": [
+            "PASS: UISwitch_AllComplete; missing=0; UISprite=8; plain UIWidget=1",
+            "PASS: UISwitch_in; missing=0; UISprite=8; plain UIWidget=1",
+            "PASS: UISwitch_out; missing=0; UISprite=8; plain UIWidget=1"
+          ],
+          "requiredEvidence": [
+            "missing=0; UISprite=8; plain UIWidget=1"
+          ],
+          "rawReportSha256": "a45b658bd59b3036a1782bb1df2e3be622166c849e38992174c0b07fd4426fe7"
+        }
+      ],
+      "producedFiles": []
+    },
+    {
+      "name": "windows-player-build",
+      "startedUtc": "2026-11-22T13:08:53.7820649+00:00",
+      "finishedUtc": "2026-11-22T13:10:11.9645211+00:00",
+      "exitCode": 0,
+      "mode": "method",
+      "graphicsEnabled": false,
+      "reports": [],
+      "producedFiles": [
+        {
+          "sha256": "47b23bfad0dbb1200a41daae299396c49924b87c0222e2e4258687a3505334a0",
+          "file": "output/showcase/GGFrameworkDemo.exe"
+        }
+      ]
+    },
+    {
+      "name": "player-smoke",
+      "startedUtc": "2026-11-22T13:10:14.5978487+00:00",
+      "finishedUtc": "2026-11-22T13:10:31.3556259+00:00",
+      "exitCode": 0,
+      "mode": "player",
+      "graphicsEnabled": false,
+      "reports": [
+        {
+          "kind": "text",
+          "passedAssertions": 38,
+          "assertions": [
+            "PASS: FSM guard rejects without coins",
+            "PASS: Typed event delivers payload",
+            "PASS: Unsubscribe stops delivery",
+            "PASS: FSM guard permits after event",
+            "PASS: Pool reuses same instance",
+            "PASS: Async completion observed on main thread",
+            "PASS: GGResource loads bundled fixture",
+            "PASS: Resource cache preserves identity and retains",
+            "PASS: Shared resource survives first release",
+            "PASS: Final release removes cached resource",
+            "PASS: Missing resource is recoverable",
+            "PASS: Manifest and real AssetBundle: AssetBundle 加载成功：{",
+            "PASS: Budget cache protects active textures above budget",
+            "PASS: Budget scope retains A and destroys idle B",
+            "PASS: Zero budget still preserves protected textures",
+            "PASS: Ending budget scope releases all idle textures",
+            "PASS: Budget LRU touch keeps newest idle A",
+            "PASS: Budget queue deduplicates and bounds admission",
+            "PASS: Budget queue completion pumps FIFO C",
+            "PASS: Budget queue ignores duplicate completion",
+            "PASS: Budget queue rejects cancelled same-key callback",
+            "PASS: Budget queue applies concurrency changes",
+            "PASS: Budget queue reaches empty terminal state",
+            "PASS: Page stack and window open",
+            "PASS: HideAllWindows tolerates dictionary removal",
+            "PASS: Back restores page and hides owned window without dialog",
+            "PASS: Login failure delivered",
+            "PASS: Login retry reaches success",
+            "PASS: Payment success emits once",
+            "PASS: Payment failure delivered",
+            "PASS: Payment cancellation delivered",
+            "PASS: Logout callback delivered",
+            "PASS: UID stable on relogin",
+            "PASS: Real loopback HTTP 200",
+            "PASS: Business error feedback",
+            "PASS: Cancel retry leaves HTTP idle",
+            "PASS: HTTP recovers after failure",
+            "PASS: ToLua executes editable rule and returns result"
+          ],
+          "requiredEvidence": [
+            "Budget cache protects active textures above budget",
+            "Budget scope retains A and destroys idle B",
+            "Budget LRU touch keeps newest idle A",
+            "Budget queue deduplicates and bounds admission",
+            "Budget queue rejects cancelled same-key callback",
+            "Budget queue reaches empty terminal state"
+          ],
+          "rawReportSha256": "b8944bf9915f253987f5a3aa7d1c138c35192d273361332978e293e43dcecaf5"
+        }
+      ],
+      "producedFiles": []
+    },
+    {
+      "name": "player-lifecycle",
+      "startedUtc": "2026-11-22T13:10:31.3601196+00:00",
+      "finishedUtc": "2026-11-22T13:10:35.7213863+00:00",
+      "exitCode": 0,
+      "mode": "player",
+      "graphicsEnabled": false,
+      "reports": [
+        {
+          "kind": "text",
+          "passedAssertions": 38,
+          "assertions": [
+            "PASS: Showcase initialized",
+            "PASS: Guard rejects without coins",
+            "PASS: Unsubscribed coin event has no effect",
+            "PASS: Restored subscription delivers once",
+            "PASS: Guard permits after coin event",
+            "PASS: Repeated same-state entry rejected",
+            "PASS: Edited Lua rule returns value without changing C# coins; Lua reward: 384",
+            "PASS: First temporary Lua VM starts fresh",
+            "PASS: Next temporary Lua VM has no prior globals",
+            "PASS: Lua syntax error is reported",
+            "PASS: Lua executes again after syntax error",
+            "PASS: First load owns one runtime copy; cached=1, status=GGResource LocalResources → ResourceSystem 缓存成功",
+            "PASS: Imported source and runtime copy differ",
+            "PASS: Second load retains the same cache identity",
+            "PASS: First release preserves other owner",
+            "PASS: Final release removes cache and destroys runtime TextAsset",
+            "PASS: Imported source survives runtime-copy release",
+            "PASS: Missing resource reaches failure terminal state",
+            "PASS: Normal resource reload works after missing asset",
+            "PASS: Real local Bundle reads configuration",
+            "PASS: Temporary Bundle loader leaves no additional sample Bundle; before=0, after=0",
+            "PASS: Owned page and window are active before close",
+            "PASS: Borrowed pool instances are destroyed with their owner",
+            "PASS: Exit releases all exclusive showcase cache holds",
+            "PASS: Exit clears budget cache and destroys owned textures",
+            "PASS: Exit invalidates budget request leases",
+            "PASS: Exit removes owned event subscriptions",
+            "PASS: Publishing on retired bus cannot update old owner",
+            "PASS: Late background/coroutine results cannot update destroyed owner",
+            "PASS: Exit closes the loopback listener",
+            "PASS: Exit removes owned UI registrations",
+            "PASS: Exit empties the owned page route",
+            "PASS: Exit preserves another owner's UI registration",
+            "PASS: Showcase can reopen in the same Play Mode session",
+            "PASS: Reopened budget state starts empty",
+            "PASS: Reopened UI stays under its owner root",
+            "PASS: Reopened owner has exactly one coin subscription",
+            "PASS: Second exit leaves no owned UI route or registration"
+          ],
+          "requiredEvidence": [
+            "Exit removes owned UI registrations",
+            "Exit empties the owned page route",
+            "Exit preserves another owner's UI registration",
+            "Exit releases all exclusive showcase cache holds",
+            "Borrowed pool instances are destroyed with their owner",
+            "Exit removes owned event subscriptions",
+            "Late background/coroutine results cannot update destroyed owner",
+            "Exit closes the loopback listener",
+            "Showcase can reopen in the same Play Mode session",
+            "Second exit leaves no owned UI route or registration",
+            "Exit clears budget cache and destroys owned textures",
+            "Exit invalidates budget request leases",
+            "Reopened budget state starts empty"
+          ],
+          "rawReportSha256": "ed6f3844dab791c05d2d32850b7ffb3da0d01da2de87609912b8ff885ab50f7f"
+        }
+      ],
+      "producedFiles": []
+    }
+  ],
+  "environment": {
+    "batchmode": true,
+    "editorProductVersion": "6000.3.13f1_8c4f11e4fb20",
+    "os": "Microsoft Windows 10.0.26300",
+    "architecture": "X64"
+  }
+}

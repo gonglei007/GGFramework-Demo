@@ -2,6 +2,8 @@
 
 ![Windows Player 实际运行界面](images/showcase.png)
 
+上图为 2026-11-19 的初版大厅；Core 0.4 新页的[实际窗口画面与操作说明](resource-budget-guide.md)及[2026-11-22 完整回归](verification-2026-11-22/README.md)单独记录。
+
 ## 启动
 
 安装 Git 和 Unity 6000.3.13f1 后，单独克隆 Demo 即可：

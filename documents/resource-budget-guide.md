@@ -35,3 +35,15 @@ Demo 固定依赖公开标签 [`v0.4.0-preview.1`](https://github.com/gonglei007
 退出大厅先使队列租约失效，再清理本页拥有的缓存与纹理。销毁后的完成调用不会改变旧状态；同一播放会话重开或关闭 Domain Reload 后再次播放均创建新的空状态。
 
 [自动验证](showcase-guide.md#自动验证)包含 11 项新增冒烟断言，以及纹理销毁、租约清空、重开状态的生命周期检查；Editor 与 Windows Player 共用这些逻辑。`ci/unity-regression.json` 要求 Core 至少 104 项、Editor 冒烟至少 39 项、Player 冒烟至少 38 项，并要求新功能的具体成功证据。
+
+## Windows Player 实际画面
+
+2026-11-22 在构建出的 Windows Player 交互窗口点击检查。切换使用范围后 A 仍受保护，B 已回收：
+
+![缓存范围保护与 B 回收](images/resource-cache-preview1.png)
+
+完成 A、取消 B / C、重新入队 B，再重放旧回调后，待办与运行仍为 1，新 B 不受影响：
+
+![队列取消与旧回调隔离](images/resource-queue-preview1.png)
+
+完整计数、固定版本来源和报告摘要见[本轮验证记录](verification-2026-11-22/README.md)。

@@ -2,7 +2,7 @@
 
 GGFramework 的 Unity 集成演示与开发者体验大厅，覆盖 Core、资源与 AssetBundle、HTTP、UI 导航、用户 SDK 和 Lua 规则。
 
-[![Unity 6000.3.13f1](https://img.shields.io/badge/Unity-6000.3.13f1-222222?logo=unity)](https://github.com/gonglei007/GGFramework-Demo/blob/main/unity_project/ProjectSettings/ProjectVersion.txt) [![Core dependency v0.4.0-preview.1](https://img.shields.io/badge/Core_dependency-v0.4.0-preview.1-2563eb)](https://github.com/gonglei007/GGFramework-Core/tree/v0.4.0-preview.1) [![Branch main](https://img.shields.io/badge/Branch-main-64748b)](https://github.com/gonglei007/GGFramework-Demo/tree/main)
+[![Unity 6000.3.13f1](https://img.shields.io/badge/Unity-6000.3.13f1-222222?logo=unity)](https://github.com/gonglei007/GGFramework-Demo/blob/main/unity_project/ProjectSettings/ProjectVersion.txt) [![Core dependency v0.4.0-preview.1](https://img.shields.io/badge/Core_dependency-v0.4.0--preview.1-2563eb)](https://github.com/gonglei007/GGFramework-Core/tree/v0.4.0-preview.1) [![Branch main](https://img.shields.io/badge/Branch-main-64748b)](https://github.com/gonglei007/GGFramework-Demo/tree/main)
 
 ## 项目导航
 
@@ -28,6 +28,10 @@ Demo 通过公开 GitHub UPM 依赖固定使用 **Core v0.4.0-preview.1**，可�
 默认构建入口已设为体验大厅。无需旧业务服务器、热更包或渠道账号；本机 HTTP 服务随播放启停。模拟支付仅产生本地事件。
 
 完整操作步骤、API 对照、测试命令和接入边界见 [开发者体验指南](documents/showcase-guide.md)。
+
+## 2026-11-22 预览版升级验证
+
+Core 固定为 **v0.4.0-preview.1**（`4092c62`）。不带旧 Library 或同级 Core 的独立克隆通过全部七阶段回归：Core 104/104、Editor 冒烟 39/39、两轮关闭 Domain Reload 的生命周期各 38/38、Windows Mono Player 冒烟与生命周期各 38/38。新增资源页也通过实际窗口按钮操作检查。[验证记录与来源](documents/verification-2026-11-22/README.md) · [缓存与队列实际画面](documents/resource-budget-guide.md#windows-player-实际画面)。
 
 ## 2026-11-20 实跑回归
 

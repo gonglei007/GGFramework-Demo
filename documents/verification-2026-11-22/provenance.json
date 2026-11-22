@@ -1,0 +1,54 @@
+{
+  "date": "2026-11-22",
+  "timezone": "Asia/Shanghai",
+  "demoSourceCommit": "061a3a5b6761c116949dcb3e493bd46d43826b73",
+  "coreTag": "v0.4.0-preview.1",
+  "coreCommit": "4092c6230209a169f398e84927026ba32a8734fd",
+  "coreAnnotatedTagObject": "a28219b4b5c5fb5ad4d237fd1d0f88135cc09bc9",
+  "repositoriesPublic": true,
+  "clone": {
+    "origin": "https://github.com/gonglei007/GGFramework-Demo.git",
+    "method": "HTTPS clone with committed Git object reference followed by dissociation; checkout exact feature candidate",
+    "copiedWorkingTree": false,
+    "copiedLibrary": false,
+    "gitAlternates": false,
+    "siblingCore": false
+  },
+  "resolvedCore": {
+    "version": "https://github.com/gonglei007/GGFramework-Core.git#v0.4.0-preview.1",
+    "depth": 0,
+    "source": "git",
+    "dependencies": {},
+    "hash": "4092c6230209a169f398e84927026ba32a8734fd"
+  },
+  "coreSdkContractsPassed": 38,
+  "coreCandidateEditModePassed": 104,
+  "coreRuntimeTree": "43b42841f5448c84542716caf5071b5b948b693e",
+  "visiblePlayer": {
+    "sourceCommit": "061a3a5b6761c116949dcb3e493bd46d43826b73",
+    "observations": [
+      "Cache A/B protection above budget",
+      "Scope transition removes B and preserves A",
+      "Duplicate A creates only one request",
+      "Two active requests and one queued request",
+      "Completing A starts C in FIFO order",
+      "Cancellation detaches B/C before replacement",
+      "Old B callback leaves replacement B active"
+    ],
+    "images": [
+      {
+        "file": "../images/resource-cache-preview1.png",
+        "width": 6291456,
+        "height": 4292542531,
+        "sha256": "3150202685d466e01c500352b75a2a7c888b1376e142ffe8f926b66d60d4f0b3"
+      },
+      {
+        "file": "../images/resource-queue-preview1.png",
+        "width": 6291456,
+        "height": 4292542531,
+        "sha256": "6c55ae81cc6144e8b77840b83fd1e86588b29ab712200fb306896c18437adef1"
+      }
+    ],
+    "hiddenWindowScreenshots": "Black frames observed and excluded from visual evidence"
+  }
+}

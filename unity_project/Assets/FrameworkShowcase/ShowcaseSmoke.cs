@@ -8,7 +8,7 @@ namespace GGFramework.Demo
     /// <summary>Runs against the real scene and APIs in Play Mode, without clicking GUI controls.</summary>
     public static class ShowcaseSmoke
     {
-        private static void Check(bool value, string name, List<string> passed)
+        internal static void Check(bool value, string name, List<string> passed)
         {
             if (!value) throw new Exception("FAIL: " + name);
             passed.Add("PASS: " + name);
@@ -18,24 +18,37 @@ namespace GGFramework.Demo
         public static IEnumerator Run(FrameworkShowcase demo, Action<bool, string> finished)
         {
             var passed = new List<string>();
-            var stack = new Stack<IEnumerator>();
-            stack.Push(Exercise(demo, passed));
-            while (stack.Count > 0)
-            {
-                object current = null;
-                bool next;
-                try { next = stack.Peek().MoveNext(); if (next) current = stack.Peek().Current; }
-                catch (Exception e) { finished(false, string.Join("\n", passed) + "\n" + e); yield break; }
-                if (!next) { stack.Pop(); continue; }
-                if (current is IEnumerator child) stack.Push(child);
-                else yield return current;
-            }
-            finished(true, string.Join("\n", passed));
+            return RunExercise(Exercise(demo, passed), passed, finished);
         }
 
-        private static IEnumerator Until(Func<bool> condition, string description)
+        internal static IEnumerator RunExercise(IEnumerator exercise, List<string> passed, Action<bool, string> finished)
         {
-            float deadline = Time.realtimeSinceStartup + 15;
+            var stack = new Stack<IEnumerator>();
+            stack.Push(exercise);
+            Exception failure = null;
+            try
+            {
+                while (stack.Count > 0)
+                {
+                    object current = null;
+                    bool next;
+                    try { next = stack.Peek().MoveNext(); if (next) current = stack.Peek().Current; }
+                    catch (Exception e) { failure = e; break; }
+                    if (!next) { (stack.Pop() as IDisposable)?.Dispose(); continue; }
+                    if (current is IEnumerator child) stack.Push(child);
+                    else yield return current;
+                }
+            }
+            finally
+            {
+                while (stack.Count > 0) (stack.Pop() as IDisposable)?.Dispose();
+            }
+            finished(failure == null, string.Join("\n", passed) + (failure == null ? "" : "\n" + failure));
+        }
+
+        internal static IEnumerator Until(Func<bool> condition, string description, int timeoutSeconds = 15)
+        {
+            float deadline = Time.realtimeSinceStartup + timeoutSeconds;
             while (!condition())
             {
                 if (Time.realtimeSinceStartup > deadline) throw new TimeoutException(description);
@@ -83,6 +96,11 @@ namespace GGFramework.Demo
             demo.LoadSampleBundle();
             yield return Until(() => !demo.BundleBusy, "Real AssetBundle");
             Check(demo.BundleResult.StartsWith("AssetBundle 加载成功"), "Manifest and real AssetBundle: " + demo.BundleResult, passed);
+
+            demo.RunHotUpdate();
+            yield return Until(() => !demo.HotUpdateBusy, "Hot update end-to-end", 40);
+            if (!demo.HotUpdateSucceeded) throw new Exception(demo.HotUpdateReport);
+            passed.AddRange(demo.HotUpdateChecks);
 
             yield return ExerciseBudget(demo, passed);
 

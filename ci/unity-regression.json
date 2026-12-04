@@ -19,7 +19,8 @@
       "reports": [],
       "graphics": false,
       "producedFiles": [
-        "Assets/StreamingAssets/ShowcaseBundles/manifest.json"
+        "Assets/StreamingAssets/ShowcaseBundles/manifest.json",
+        "Assets/StreamingAssets/ShowcaseBundles/HotUpdate/v3/checksums.json"
       ]
     },
     {
@@ -30,8 +31,13 @@
       "reports": [
         {
           "source": "Logs/showcase-smoke-results.txt",
-          "minimum": 39,
+          "minimum": 44,
           "required": [
+            "Hot update downloads the v1 manifest and Bundle over HTTP",
+            "Hot update activates v1 and reads its real Bundle",
+            "Hot update switches to v2 and keeps v1",
+            "Hot update rejects corrupt v3 and still reads v2",
+            "Hot update recovers the v1 Bundle after active v2 is lost",
             "Budget cache protects active textures above budget",
             "Budget scope retains A and destroys idle B",
             "Budget LRU touch keeps newest idle A",
@@ -141,8 +147,13 @@
       "reports": [
         {
           "source": "player-smoke-results.txt",
-          "minimum": 38,
+          "minimum": 43,
           "required": [
+            "Hot update downloads the v1 manifest and Bundle over HTTP",
+            "Hot update activates v1 and reads its real Bundle",
+            "Hot update switches to v2 and keeps v1",
+            "Hot update rejects corrupt v3 and still reads v2",
+            "Hot update recovers the v1 Bundle after active v2 is lost",
             "Budget cache protects active textures above budget",
             "Budget scope retains A and destroys idle B",
             "Budget LRU touch keeps newest idle A",

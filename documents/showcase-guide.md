@@ -20,7 +20,7 @@ Core 由 Unity Package Manager 自动从公开 GitHub 仓库获取，固定依�
 也可直接打开 `Assets/FrameworkShowcase/Scenes/FrameworkShowcase.unity` 后播放。
 场景已加入 Build Settings 并作为默认构建入口，旧 Launcher / Demo 场景仍保留。
 
-大厅不会启动旧 `GameSystem`、Lua 业务入口、热更检查或外部服务器连接。
+大厅独立于旧 `GameSystem`、Lua 业务入口和线上热更检查。资源页的热更演示由按钮触发，并使用本机回环服务。
 默认支持 Windows Editor / Windows 桌面 Player。其他桌面平台需匹配的 ToLua 原生插件；
 回环 HTTP fixture 使用 TCP，不适用于 WebGL。示例 Bundle 需针对当前目标平台重新生成。
 
@@ -38,6 +38,7 @@ Core 由 Unity Package Manager 自动从公开 GitHub 仓库获取，固定依�
 | 资源 | 加载缺失资源 → 加载正常资源 | 失败状态可恢复，不阻塞后续加载 | 同上 |
 | 资源 | Simulation 模拟加载 | 不打包即可读取工程内配置 | `SimulationResources`、`SimplePathInfoParser` |
 | 资源 | Build Sample Bundles → 加载真实 AssetBundle | 清单与真实 Bundle 读取成功 | `BundleManifestLoader`、`BundleManager`、`FileAsyncBundleLoaderBuilder`、`BundleResources` |
+| 资源 | Build Sample Bundles → 验证热更切换与回退 | 依次读取 v1 和 v2 的真实 Bundle，拒绝损坏的 v3，然后从缺文件的 v2 回退并读取 v1 | `DownloadSystem.RequestDownloadTask`、`BundleVersionStore.Activate/ReadActiveVersion`、`BundleResources` |
 | 资源预算 / 队列 | 加载 A / B → trim → 结束旧范围只保留 A | 保护范围可超预算；空闲 B 被驱逐，实际纹理销毁 | `BudgetedResourceCache.Add/TryGet/UnpinAll/TrimToBudget` |
 | 资源预算 / 队列 | 入队 A / 重复 A / B / C → 完成 → 取消 → 同键替换 → 重放旧回调 | 去重、最多两项、FIFO 续接；过时租约不改变新请求 | `ResourceRequestQueue.GetOrCreate/Pump/Complete/CancelAll` |
 | HTTP | 成功 200 → 业务失败 409 | 记录 JSON，业务失败显示反馈 | `HttpNetworkSystem.PostWebRequest` |
@@ -49,6 +50,8 @@ Core 由 Unity Package Manager 自动从公开 GitHub 仓库获取，固定依�
 
 所有界面操作调用真实框架类。侧栏和操作记录使用 IMGUI，UI 页的页面栈与窗口显示状态由已有 UISystem 驱动。
 对象池中的 token 是用于观察复用身份的空 GameObject；没有额外模型或渲染资源依赖。
+
+热更演示从构建产物读取发布端 SHA-256，通过回环 HTTP 下载清单和 Bundle。模拟缺文件的操作发生在本轮的临时版本库里。**Build Windows Showcase** 生成可访问本机 HTTP fixture 的开发包，并在构建后恢复项目的 HTTP 设置。
 
 ## 资源示例
 

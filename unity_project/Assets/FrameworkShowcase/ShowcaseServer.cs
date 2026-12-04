@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -13,11 +14,16 @@ namespace GGFramework.Demo
     {
         private readonly TcpListener listener;
         private readonly Thread worker;
+        private readonly Dictionary<string, string> releaseFiles = new Dictionary<string, string>(StringComparer.Ordinal);
         private volatile bool stopped;
         public string Address { get; private set; }
 
-        public ShowcaseServer()
+        public ShowcaseServer(string bundleDirectory)
         {
+            foreach (string version in new[] { "v1", "v2", "v3" })
+                foreach (string name in new[] { "manifest", "bundle", "checksums" })
+                    releaseFiles.Add("/hot-update/" + version + "/" + name,
+                        ShowcaseHotUpdateFixture.ResolveFile(bundleDirectory, version, name));
             listener = new TcpListener(IPAddress.Loopback, 0);
             listener.Start();
             Address = "http://127.0.0.1:" + ((IPEndPoint)listener.LocalEndpoint).Port + "/";
@@ -47,17 +53,19 @@ namespace GGFramework.Demo
                             if (length > 65536) throw new IOException("Fixture request too large.");
                             // Demo sends ASCII JSON; drain its body before closing the connection.
                             for (int i = 0; i < length; i++) if (reader.Read() < 0) break;
+                            string[] request = first.Split(' ');
+                            if (request.Length >= 2 && request[1].StartsWith("/hot-update/", StringComparison.Ordinal))
+                            {
+                                SendReleaseFile(stream, request[0], request[1]);
+                                continue;
+                            }
                             bool error = first.Contains("/unavailable");
                             bool business = first.Contains("/business-error");
                             string body = error ? "{\"code\":503,\"msg\":\"Fixture unavailable; cancel or retry\"}"
                                 : business ? "{\"code\":409,\"msg\":\"Demo inventory is full\"}"
                                 : "{\"code\":200,\"msg\":\"Loopback request succeeded\",\"coins\":128}";
-                            byte[] bytes = Encoding.UTF8.GetBytes(body);
-                            byte[] headers = Encoding.ASCII.GetBytes("HTTP/1.1 " + (error ? "503 Service Unavailable" : "200 OK")
-                                + "\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: " + bytes.Length
-                                + "\r\nConnection: close\r\n\r\n");
-                            stream.Write(headers, 0, headers.Length);
-                            stream.Write(bytes, 0, bytes.Length);
+                            WriteResponse(stream, error ? "503 Service Unavailable" : "200 OK",
+                                "application/json; charset=utf-8", Encoding.UTF8.GetBytes(body));
                         }
                     }
                 }
@@ -66,6 +74,28 @@ namespace GGFramework.Demo
                     // A canceled request or listener shutdown is normal for this fixture.
                 }
             }
+        }
+
+        private void SendReleaseFile(NetworkStream stream, string method, string target)
+        {
+            if (method != "GET" || !releaseFiles.TryGetValue(target, out string file) || !File.Exists(file))
+            {
+                WriteResponse(stream, "404 Not Found", "text/plain", Array.Empty<byte>());
+                return;
+            }
+
+            byte[] bytes = File.ReadAllBytes(file);
+            // Version 3 serves the published length but one changed byte, exercising digest validation.
+            if (target == "/hot-update/v3/bundle" && bytes.Length != 0) bytes[0] ^= 1;
+            WriteResponse(stream, "200 OK", "application/octet-stream", bytes);
+        }
+
+        private static void WriteResponse(NetworkStream stream, string status, string contentType, byte[] bytes)
+        {
+            byte[] headers = Encoding.ASCII.GetBytes("HTTP/1.1 " + status + "\r\nContent-Type: " + contentType +
+                "\r\nContent-Length: " + bytes.Length + "\r\nConnection: close\r\n\r\n");
+            stream.Write(headers, 0, headers.Length);
+            stream.Write(bytes, 0, bytes.Length);
         }
 
         public void Dispose()

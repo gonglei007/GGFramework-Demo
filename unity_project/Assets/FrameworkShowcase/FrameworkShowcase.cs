@@ -94,7 +94,7 @@ namespace GGFramework.Demo
             http.onWaiting += OnWaiting;
             http.onResponseError += OnHttpError;
             http.onDialog = OnNetworkDialog;
-            try { server = new ShowcaseServer(); }
+            try { server = new ShowcaseServer(System.IO.Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles")); }
             catch (Exception e) { Log("无法启动回环服务: " + e.Message); }
             ResetBudgetExperience();
             ready = true;
@@ -290,6 +290,7 @@ namespace GGFramework.Demo
         {
             disposed = true;
             StopAllCoroutines();
+            DisposeHotUpdate();
             DisposeBudgetExperience();
             currentRequest?.Abort();
             server?.Dispose();

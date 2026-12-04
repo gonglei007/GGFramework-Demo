@@ -163,6 +163,9 @@ namespace GGFramework.Demo
             Button("加载真实 AssetBundle", LoadSampleBundle, !bundleBusy);
             GUILayout.EndHorizontal();
             GUILayout.Label(BundleResult, smallStyle);
+            GUILayout.Space(12);
+            Button("验证热更切换与回退", RunHotUpdate, !HotUpdateBusy);
+            GUILayout.Label(HotUpdateReport, smallStyle);
         }
         private void DrawNetwork()
         {

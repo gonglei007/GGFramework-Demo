@@ -24,8 +24,11 @@ Demo 通过公开 GitHub UPM 依赖固定使用 **Core v0.4.0-preview.1**，可�
 4. 按侧栏依次体验 Core、资源、HTTP、UI、用户 SDK 与 Lua；每页都有操作指引、状态与回调记录。
 5. 资源页的真实 AssetBundle 示例先执行 **Build Sample Bundles**。之后可用 **Run Smoke Tests** 验证主要流程。
 6. 打开 **资源预算 / 队列**，体验 Core 预览版的 LRU / 范围保护、请求去重 / FIFO / 取消回调隔离；[逐步操作指南](documents/resource-budget-guide.md)列出预期计数和释放结果。
+7. 在资源页点击 **验证热更切换与回退**。Demo 通过回环 HTTP 下载真实 Bundle，激活 v1 和 v2，拒绝校验失败的 v3，再模拟 v2 文件缺失并从 v1 重新读取 Bundle。
 
 默认构建入口已设为体验大厅。无需旧业务服务器、热更包或渠道账号；本机 HTTP 服务随播放启停。模拟支付仅产生本地事件。
+
+热更示例使用随 Demo 保存的上游源码。下载器和主线程驱动固定来自 GGNetwork `04c4277`，版本库固定来自 GGResource `f28b7f3`。示例构建会生成完整清单及发布端 SHA-256。每次演示使用独立临时版本库，Editor 和 Windows Player 的冒烟回归都会运行同一流程。 [GGNetwork 来源](https://github.com/gonglei007/GGFramework-GGNetwork/commit/04c4277) · [GGResource 来源](https://github.com/gonglei007/GGFramework-GGResource/commit/f28b7f3)
 
 完整操作步骤、API 对照、测试命令和接入边界见 [开发者体验指南](documents/showcase-guide.md)。
 
@@ -72,4 +75,4 @@ Windows 11 / Unity 6000.3.13f1：Core 66/66、Editor 冒烟 28/28、Windows x64 
 
 共享执行器与一次性 runner 启动说明见 [tools/ci/README.md](tools/ci/README.md)，本仓契约为 [ci/unity-regression.json](ci/unity-regression.json)。分支 push 自动创建真实 Unity 回归 job；使用已激活的 Windows Unity 6000.3.13f1 一次性 runner，每轮结束后注销，不安装常驻服务。PR 的 GitHub 托管契约检查与真实 Unity 结果分别显示，未启动 runner 时不能算作 Unity 通过。
 
-Demo CI 覆盖固定预览 Core 至少 104 项、Editor 冒烟至少 39 项、关闭 Domain Reload 连续两次完整退出、专属资源/池/事件与 UI 归属清理、Prefab 实际导入，以及 Windows Mono Player 冒烟至少 38 项与生命周期。资源预算页还要求纹理销毁、租约清空及重开状态的具体证据。artifact 提供准确 SHA、逐项结果和报告摘要；完整授权日志不公开上传。其他模块按固定 Demo SHA 复用脚本，并保持各自运行时依赖。
+Demo CI 覆盖固定预览 Core 至少 104 项、Editor 冒烟至少 44 项、关闭 Domain Reload 连续两次完整退出、专属资源/池/事件与 UI 归属清理、Prefab 实际导入，以及 Windows Mono Player 冒烟至少 43 项与生命周期。两套冒烟均要求热更端到端的五项结果。资源预算页还要求纹理销毁、租约清空及重开状态的具体证据。artifact 提供准确 SHA、逐项结果和报告摘要；完整授权日志不公开上传。其他模块按固定 Demo SHA 复用脚本，并保持各自运行时依赖。

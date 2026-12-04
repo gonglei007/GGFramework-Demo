@@ -66,7 +66,12 @@ namespace GGFramework.Demo.Editor
         {
             string directory = Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles");
             Directory.CreateDirectory(directory);
-            var builds = new[] { new AssetBundleBuild { assetBundleName = "showcaseconfig", assetNames = new[] { FrameworkShowcase.BundleAsset } } };
+            var builds = new[]
+            {
+                new AssetBundleBuild { assetBundleName = "showcaseconfig", assetNames = new[] { FrameworkShowcase.BundleAsset } },
+                HotUpdateBuild("v1"),
+                HotUpdateBuild("v2")
+            };
             var unityManifest = BuildPipeline.BuildAssetBundles(directory, builds, BuildAssetBundleOptions.ChunkBasedCompression, target);
             if (unityManifest == null) throw new Exception("Sample AssetBundle build failed.");
             string bundleFile = Path.Combine(directory, "showcaseconfig");
@@ -75,7 +80,37 @@ namespace GGFramework.Demo.Editor
                 crc, new FileInfo(bundleFile).Length, "showcaseconfig", true, new[] { FrameworkShowcase.BundleAsset }, new string[0]);
             var manifest = new Loxodon.Framework.Bundles.BundleManifest(new System.Collections.Generic.List<Loxodon.Framework.Bundles.BundleInfo> { info }, "1.0.0");
             File.WriteAllText(Path.Combine(directory, "manifest.json"), manifest.ToJson());
+            foreach (string version in new[] { "v1", "v2", "v3" })
+                PublishHotUpdateFixture(directory, unityManifest, version);
             Debug.Log("Sample bundles built for " + target + " at " + directory);
+        }
+
+        private static AssetBundleBuild HotUpdateBuild(string version) => new AssetBundleBuild
+        {
+            assetBundleName = ShowcaseHotUpdateFixture.BundleName(version),
+            assetNames = new[] { ShowcaseHotUpdateFixture.AssetPath(version) }
+        };
+
+        private static void PublishHotUpdateFixture(string directory, AssetBundleManifest unityManifest, string version)
+        {
+            var build = HotUpdateBuild(version);
+            string release = Path.Combine(directory, "HotUpdate", version);
+            Directory.CreateDirectory(release);
+            string bundle = Path.Combine(directory, build.assetBundleName);
+            BuildPipeline.GetCRCForAssetBundle(bundle, out uint crc);
+            var info = new Loxodon.Framework.Bundles.BundleInfo(build.assetBundleName, "",
+                unityManifest.GetAssetBundleHash(build.assetBundleName), crc, new FileInfo(bundle).Length,
+                build.assetBundleName, true, build.assetNames, Array.Empty<string>());
+            var manifest = new Loxodon.Framework.Bundles.BundleManifest(
+                new System.Collections.Generic.List<Loxodon.Framework.Bundles.BundleInfo> { info }, version);
+            string manifestPath = Path.Combine(release, Loxodon.Framework.Bundles.BundleSetting.ManifestFilename);
+            File.WriteAllText(manifestPath, manifest.ToJson());
+            File.WriteAllText(Path.Combine(release, ShowcaseHotUpdateFixture.ChecksumsFile),
+                JsonUtility.ToJson(new ShowcaseHotUpdateFixture.Checksums
+                {
+                    manifestSha256 = ShowcaseHotUpdateFixture.Sha256(manifestPath),
+                    bundleSha256 = ShowcaseHotUpdateFixture.Sha256(bundle)
+                }));
         }
 
         [MenuItem("GGFramework/Demo/Build Windows Showcase")]
@@ -83,15 +118,25 @@ namespace GGFramework.Demo.Editor
         {
             BuildSampleBundlesForTarget(BuildTarget.StandaloneWindows64);
             Directory.CreateDirectory("output/showcase");
-            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            var previousHttpPolicy = PlayerSettings.insecureHttpOption;
+            try
             {
-                scenes = new[] { ScenePath },
-                locationPathName = "output/showcase/GGFrameworkDemo.exe",
-                target = BuildTarget.StandaloneWindows64,
-                options = BuildOptions.Development
-            });
-            if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
-                throw new Exception("Showcase Player build failed: " + report.summary.result);
+                // The development showcase talks to its own loopback HTTP fixture.
+                PlayerSettings.insecureHttpOption = InsecureHttpOption.DevelopmentOnly;
+                var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = new[] { ScenePath },
+                    locationPathName = "output/showcase/GGFrameworkDemo.exe",
+                    target = BuildTarget.StandaloneWindows64,
+                    options = BuildOptions.Development
+                });
+                if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+                    throw new Exception("Showcase Player build failed: " + report.summary.result);
+            }
+            finally
+            {
+                PlayerSettings.insecureHttpOption = previousHttpPolicy;
+            }
         }
 
         private static void Watchdog()

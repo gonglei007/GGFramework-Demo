@@ -1,9 +1,11 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using Loxodon.Framework.Bundles;
 using UnityEngine;
 using Path = System.IO.Path;
+using SafeDownloadSystem = GGFramework.GGNetwork.DownloadSystem;
 
 namespace GGFramework.Demo
 {
@@ -13,6 +15,50 @@ namespace GGFramework.Demo
         public string BundleResult { get; private set; } = "先用菜单 GGFramework/Demo/Build Sample Bundles 生成当前平台示例包。";
         private bool bundleBusy;
         public bool BundleBusy { get { return bundleBusy; } }
+        public bool HotUpdateBusy { get; private set; }
+        public bool HotUpdateSucceeded { get; private set; }
+        public string HotUpdateReport { get; private set; } = "构建示例包后，可以验证热更切换和回退。";
+        internal IReadOnlyList<string> HotUpdateChecks => hotUpdateChecks;
+        private readonly List<string> hotUpdateChecks = new List<string>();
+        private ShowcaseHotUpdate hotUpdate;
+        private SafeDownloadSystem hotUpdateDownloads;
+
+        public void RunHotUpdate()
+        {
+            if (HotUpdateBusy) return;
+            HotUpdateSucceeded = false;
+            string checksums = Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles", "HotUpdate",
+                "v3", ShowcaseHotUpdateFixture.ChecksumsFile);
+            if (server == null || !File.Exists(checksums))
+            {
+                HotUpdateReport = "热更示例需要本机回环服务和 Build Sample Bundles 生成的示例包。";
+                return;
+            }
+
+            DisposeHotUpdate();
+            if (hotUpdateDownloads == null) hotUpdateDownloads = gameObject.AddComponent<ShowcaseDownloadOwner>();
+            hotUpdate = new ShowcaseHotUpdate(hotUpdateDownloads, server.Address);
+            hotUpdateChecks.Clear();
+            HotUpdateBusy = true;
+            HotUpdateReport = "正在通过 HTTP 下载并验证版本…";
+            StartCoroutine(ShowcaseSmoke.RunExercise(hotUpdate.Exercise(hotUpdateChecks), hotUpdateChecks, (success, report) =>
+            {
+                HotUpdateBusy = false;
+                HotUpdateSucceeded = success;
+                HotUpdateReport = (success ? "已完成下载、校验、切换和回退。" : "热更验证失败。") + "\n" + report;
+                Log(success ? "热更验证通过，已从 v2 回退并读取 v1。" : "热更验证失败：" + report);
+            }));
+        }
+
+        private void DisposeHotUpdate()
+        {
+            try { hotUpdate?.Dispose(); }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                Debug.LogWarning("Could not remove the showcase update fixture: " + error.Message);
+            }
+            hotUpdate = null;
+        }
 
         public void LoadSampleBundle()
         {

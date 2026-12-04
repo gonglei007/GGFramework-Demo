@@ -1,0 +1,175 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Security.Cryptography;
+using GGFramework.GGResource;
+using Loxodon.Framework.Bundles;
+using UnityEngine;
+using Path = System.IO.Path;
+using SafeDownloadSystem = GGFramework.GGNetwork.DownloadSystem;
+
+namespace GGFramework.Demo
+{
+    internal sealed class ShowcaseHotUpdate : IDisposable
+    {
+        internal const string Downloaded = "Hot update downloads the v1 manifest and Bundle over HTTP";
+        internal const string Installed = "Hot update activates v1 and reads its real Bundle";
+        internal const string Switched = "Hot update switches to v2 and keeps v1";
+        internal const string Rejected = "Hot update rejects corrupt v3 and still reads v2";
+        internal const string Recovered = "Hot update recovers the v1 Bundle after active v2 is lost";
+
+        private readonly SafeDownloadSystem downloads;
+        private readonly string server;
+        private readonly string cacheRoot;
+        private readonly string root;
+        private readonly BundleVersionStore store;
+        private SafeDownloadSystem.DownloadTask currentDownload;
+        private BundleResources currentLoader;
+
+        internal ShowcaseHotUpdate(SafeDownloadSystem downloads, string server)
+        {
+            this.downloads = downloads;
+            this.server = server;
+            cacheRoot = Path.GetFullPath(Application.temporaryCachePath).TrimEnd('/', '\\');
+            root = Path.Combine(cacheRoot, "GGFrameworkShowcaseHotUpdate-" + Guid.NewGuid().ToString("N"));
+            store = new BundleVersionStore(root);
+        }
+
+        internal IEnumerator Exercise(List<string> passed)
+        {
+            yield return DownloadAndActivate("v1", false);
+            var first = store.ReadActiveVersion();
+            ShowcaseSmoke.Check(first != null && first.Version == "v1" &&
+                File.Exists(Path.Combine(first.DirectoryPath, BundleSetting.ManifestFilename)) &&
+                File.Exists(Path.Combine(first.DirectoryPath, ShowcaseHotUpdateFixture.BundleName("v1"))) &&
+                Directory.GetFiles(first.DirectoryPath, ".ggdownload-*.part").Length == 0, Downloaded, passed);
+            yield return ReadPayload("v1");
+            ShowcaseSmoke.Check(true, Installed, passed);
+
+            yield return DownloadAndActivate("v2", false);
+            var second = store.ReadActiveVersion();
+            yield return ReadPayload("v2");
+            ShowcaseSmoke.Check(second.DirectoryPath != first.DirectoryPath &&
+                File.Exists(Path.Combine(first.DirectoryPath, ShowcaseHotUpdateFixture.BundleName("v1"))), Switched, passed);
+
+            yield return DownloadAndActivate("v3", true);
+            yield return ReadPayload("v2");
+            ShowcaseSmoke.Check(store.ReadActiveVersion().DirectoryPath == second.DirectoryPath, Rejected, passed);
+
+            // Simulate an incomplete active version after restart in this run's private store.
+            File.Delete(Path.Combine(second.DirectoryPath, ShowcaseHotUpdateFixture.BundleName("v2")));
+            yield return ReadPayload("v1");
+            ShowcaseSmoke.Check(store.ReadActiveVersion().DirectoryPath == first.DirectoryPath, Recovered, passed);
+        }
+
+        private IEnumerator DownloadAndActivate(string version, bool expectCorruption)
+        {
+            string staging = store.CreateStagingDirectory();
+            string manifest = Path.Combine(staging, BundleSetting.ManifestFilename);
+            string bundleName = ShowcaseHotUpdateFixture.BundleName(version);
+            string bundle = Path.Combine(staging, bundleName);
+            string checksumFile = Path.Combine(staging, ShowcaseHotUpdateFixture.ChecksumsFile);
+            yield return Download(version, "checksums", checksumFile);
+            yield return Download(version, "manifest", manifest);
+            yield return Download(version, "bundle", bundle);
+
+            var checksums = JsonUtility.FromJson<ShowcaseHotUpdateFixture.Checksums>(File.ReadAllText(checksumFile));
+            if (checksums == null) throw new InvalidDataException("Missing release checksums for " + version);
+            var hashes = new Dictionary<string, string>
+            {
+                [BundleSetting.ManifestFilename] = checksums.manifestSha256,
+                [bundleName] = checksums.bundleSha256
+            };
+
+            try
+            {
+                var activated = store.Activate(staging, hashes);
+                if (expectCorruption || activated.Version != version)
+                    throw new InvalidOperationException("Unexpected activation for " + version);
+            }
+            catch (InvalidDataException error) when (expectCorruption &&
+                error.Message == "SHA-256 mismatch for " + bundleName)
+            {
+                // Both files finished downloading. The v3 Bundle differs from its published digest.
+            }
+        }
+
+        private IEnumerator Download(string version, string file, string destination)
+        {
+            string url = server + "hot-update/" + version + "/" + file;
+            string completed = null;
+            var task = downloads.RequestDownloadTask(url, destination, null, null, result => completed = result);
+            currentDownload = task;
+            yield return ShowcaseSmoke.Until(() => task.IsDone, "Download " + url);
+            currentDownload = null;
+            if (completed != url) throw new IOException("Download failed for " + url);
+        }
+
+        private IEnumerator ReadPayload(string version)
+        {
+            var selected = new BundleVersionStore(root).ReadActiveVersion();
+            if (selected == null || selected.Version != version)
+                throw new InvalidOperationException("Expected selected version " + version);
+            var directory = new Uri(selected.DirectoryPath + Path.DirectorySeparatorChar);
+            using (var loader = new BundleResources(new SimplePathInfoParser("@"),
+                new BundleManager(selected.Manifest, new FileAsyncBundleLoaderBuilder(directory))))
+            {
+                currentLoader = loader;
+                var request = loader.LoadAssetAsync<TextAsset>(ShowcaseHotUpdateFixture.BundleName(version) + "@" +
+                    ShowcaseHotUpdateFixture.AssetPath(version));
+                yield return ShowcaseSmoke.Until(() => request.IsDone, "Load Bundle " + version);
+                if (request.Exception != null) throw request.Exception;
+                if (request.Result == null || request.Result.text.Trim() != "GGFramework hot update payload " + version)
+                    throw new InvalidDataException("Bundle content does not match " + version);
+            }
+            currentLoader = null;
+        }
+
+        public void Dispose()
+        {
+            currentDownload?.Cancel();
+            // The component is owned by this showcase, so clearing it does not affect other callers.
+            if (downloads != null) downloads.ClearDownLoad();
+            currentDownload = null;
+            currentLoader?.Dispose();
+            currentLoader = null;
+            var directory = new DirectoryInfo(root);
+            if (directory.Exists && directory.Parent?.FullName == cacheRoot &&
+                (directory.Attributes & FileAttributes.ReparsePoint) == 0)
+                directory.Delete(true);
+        }
+    }
+
+    public static class ShowcaseHotUpdateFixture
+    {
+        public const string ChecksumsFile = "checksums.json";
+
+        [Serializable]
+        public sealed class Checksums
+        {
+            public string manifestSha256;
+            public string bundleSha256;
+        }
+
+        public static string BundleName(string version) => "showcasehotfix-" + (version == "v1" ? "v1" : "v2");
+        public static string AssetPath(string version) => "Assets/FrameworkShowcase/HotUpdate/" +
+            (version == "v1" ? "v1" : "v2") + ".txt";
+
+        public static string Sha256(string path)
+        {
+            using var file = File.OpenRead(path);
+            using var sha256 = SHA256.Create();
+            return BitConverter.ToString(sha256.ComputeHash(file)).Replace("-", "");
+        }
+
+        internal static string ResolveFile(string root, string version, string file)
+        {
+            if (version != "v1" && version != "v2" && version != "v3") return null;
+            if (file == "bundle") return Path.Combine(root, BundleName(version));
+            if (file == "manifest") return Path.Combine(root, "HotUpdate", version, BundleSetting.ManifestFilename);
+            if (file == "checksums") return Path.Combine(root, "HotUpdate", version, ChecksumsFile);
+            return null;
+        }
+    }
+}

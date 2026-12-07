@@ -2,7 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
-using Loxodon.Framework.Bundles;
+using GGFramework.GGResource;
 using UnityEngine;
 using GroupResources = GGFramework.Demo.ResourceGroups.ResourceSystem;
 using GroupRequest = GGFramework.Demo.ResourceGroups.ResourceItem;
@@ -14,6 +14,8 @@ namespace GGFramework.Demo
     {
         public const string GroupBundle = "showcasegroups";
         public const string GroupManifest = "groups-manifest.json";
+        public const string GroupDependency = "showcasegroups-dependency";
+        public const string GroupDependencyAsset = "Assets/FrameworkShowcase/ResourceGroups/Fixtures/group-dependency.txt";
         private const string LobbyGroup = "lobby";
         private const string RoomGroup = "room";
         private const string SharedName = "group-shared";
@@ -25,7 +27,7 @@ namespace GGFramework.Demo
         };
 
         private GroupResources groupResources;
-        private BundleResources groupBackend;
+        private NativeBundleLoader groupBackend;
         private TextAsset sharedGroupAsset;
         private TextAsset lobbyOnlyAsset;
         private bool lobbyReleased, roomReleased;
@@ -44,17 +46,14 @@ namespace GGFramework.Demo
             GroupsLoaded = BothGroupBatchesPending = LobbyReleaseVerified = RoomReleaseVerified = false;
             lobbyReleased = roomReleased = false;
             string folder = Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles");
-            string manifestPath = Path.Combine(folder, GroupManifest);
-            if (!File.Exists(manifestPath) || !File.Exists(Path.Combine(folder, GroupBundle)))
+            if (!File.Exists(Path.Combine(folder, GroupBundle)) || !File.Exists(Path.Combine(folder, GroupDependency)))
             {
                 GroupReport = "请先运行 GGFramework / Demo / Build Sample Bundles。";
                 return;
             }
             try
             {
-                var manifest = new BundleManifestLoader().Load(manifestPath);
-                groupBackend = new BundleResources(new SimplePathInfoParser("@"),
-                    new BundleManager(manifest, new FileAsyncBundleLoaderBuilder(new Uri(folder + Path.DirectorySeparatorChar))));
+                groupBackend = new NativeBundleLoader(new Uri(Path.GetFullPath(folder) + Path.DirectorySeparatorChar));
                 groupResources = gameObject.AddComponent<GroupResources>();
                 groupResources.UseShowcaseBackend(groupBackend);
             }
@@ -78,6 +77,12 @@ namespace GGFramework.Demo
 
         private IEnumerator LoadGroups(List<string> checks)
         {
+            yield return groupBackend.Load(GroupBundle, new[] { GroupDependency });
+            var dependency = groupBackend.GetLoadedBundle(GroupDependency);
+            var dependencyAsset = dependency.LoadAssetAsync<TextAsset>(GroupDependencyAsset);
+            yield return dependencyAsset;
+            ShowcaseSmoke.Check(dependencyAsset.asset is TextAsset, "Native file loader preloads a declared dependency", checks);
+
             bool lobbyDone = false, roomDone = false;
             groupResources.Group = LobbyGroup;
             groupResources.AddResourceItem(new GroupRequest(SharedName, GroupResources.Tag.Other, GroupBundle, 0));
@@ -150,7 +155,12 @@ namespace GGFramework.Demo
             }
             else
             {
-                RoomReleaseVerified = lobbyEmpty && room == null && sharedGroupAsset == null;
+                var bundle = groupBackend.GetLoadedBundle(GroupBundle);
+                var dependency = groupBackend.GetLoadedBundle(GroupDependency);
+                groupBackend.Dispose();
+                groupBackend = null;
+                RoomReleaseVerified = lobbyEmpty && room == null && sharedGroupAsset == null &&
+                    bundle == null && dependency == null;
                 GroupReport = RoomReleaseVerified ? "房间已清空，最后一组释放后共享对象已销毁。" : "房间释放验证失败。";
             }
             GroupsBusy = false;
@@ -184,6 +194,7 @@ namespace GGFramework.Demo
             {
                 groupResources.ClearObjects(LobbyGroup);
                 groupResources.ClearObjects(RoomGroup);
+                groupResources.StopAllCoroutines();
                 Destroy(groupResources);
             }
             groupResources = null;

@@ -115,7 +115,7 @@ namespace GGFramework.Demo.Tests
         {
             Assert.That(GameObject.FindWithTag("UIRoot"), Is.Null, "Run this test in an empty scene.");
             Assert.That(SceneManager.GetSceneByPath(LobbyScene).isLoaded, Is.False, "Close the showcase scene before running this test.");
-            var fixture = System.IO.Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles", "groups-manifest.json");
+            var fixture = System.IO.Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles", "showcasegroups-dependency");
             if (!System.IO.File.Exists(fixture))
                 Assert.Ignore("Build Sample Bundles before running the resource group integration test.");
             OpenLobby();
@@ -136,9 +136,9 @@ namespace GGFramework.Demo.Tests
             for (int run = 0; run < 2; run++)
             {
                 type.GetMethod("StartGroupExperience").Invoke(showcase, null);
-                Assert.That(Flag("BothGroupBatchesPending"), Is.True, Report());
                 yield return WaitUntilGroupsIdle(() => Flag("GroupsBusy"));
                 Assert.That(Flag("GroupsLoaded"), Is.True, Report());
+                Assert.That(Flag("BothGroupBatchesPending"), Is.True, Report());
                 type.GetMethod("ReleaseLobbyGroup").Invoke(showcase, null);
                 yield return WaitUntilGroupsIdle(() => Flag("GroupsBusy"));
                 Assert.That(Flag("LobbyReleaseVerified"), Is.True, Report());

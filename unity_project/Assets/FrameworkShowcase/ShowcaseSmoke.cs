@@ -141,16 +141,26 @@ namespace GGFramework.Demo
 
             demo.SendRequest("success");
             yield return Until(() => demo.NetworkCode == 200, "HTTP success");
-            Check(!demo.NetworkBusy, "Real loopback HTTP 200", passed);
+            Check(!demo.NetworkBusy && demo.NetworkHttpStatus == 200, "Real loopback HTTP 200", passed);
             demo.SendRequest("business-error");
             yield return Until(() => demo.NetworkCode == 409, "HTTP business failure");
-            Check(demo.HasNetworkDialog, "Business error feedback", passed);
+            Check(demo.HasNetworkDialog && demo.NetworkHttpStatus == 200, "Business error feedback", passed);
             demo.ResolveNetworkDialog(false);
             demo.SendRequest("unavailable");
             yield return Until(() => demo.NetworkCode == 503 && demo.HasNetworkDialog, "HTTP 503");
+            int attempts = demo.UnavailableRequests;
+            demo.ResolveNetworkDialog(true);
+            yield return Until(() => demo.NetworkCode == 503 && demo.HasNetworkDialog, "Retried HTTP 503");
+            Check(demo.NetworkHttpStatus == 503 && demo.UnavailableRequests == attempts + 1,
+                "Manual HTTP retry sends exactly one request", passed);
             demo.ResolveNetworkDialog(false);
             yield return new WaitForSecondsRealtime(0.3f);
-            Check(!demo.NetworkBusy && !demo.HasNetworkDialog, "Cancel retry leaves HTTP idle", passed);
+            Check(!demo.NetworkBusy && !demo.HasNetworkDialog && demo.UnavailableRequests == attempts + 1,
+                "Cancel retry leaves HTTP idle", passed);
+            demo.SendRequest("success");
+            demo.CancelRequest();
+            Check(!demo.NetworkBusy && !demo.HasNetworkDialog && demo.NetworkCode == 0,
+                "Cancel in-flight HTTP request clears the active attempt", passed);
             demo.SendRequest("success");
             yield return Until(() => demo.NetworkCode == 200, "HTTP recovery");
             Check(!demo.HasNetworkDialog, "HTTP recovers after failure", passed);

@@ -5,7 +5,6 @@ using System.Threading;
 using GGFramework.Core;
 using GGFramework.GGTask;
 using UnityEngine;
-using BestHTTP;
 
 namespace GGFramework.Demo
 {
@@ -21,8 +20,6 @@ namespace GGFramework.Demo
         public int CoroutineCompletions { get; private set; }
         public bool ResourceBusy { get; private set; }
         public string ResourceStatus { get; private set; } = "尚未加载";
-        public bool NetworkBusy { get; private set; }
-        public int NetworkCode { get; private set; }
         public int UserEventCount { get; private set; }
         public UserSystem.Events LastUserEvent { get; private set; }
         public ShowcaseSDK SimulatedSDK { get; private set; }
@@ -47,15 +44,11 @@ namespace GGFramework.Demo
         private Loxodon.Framework.Bundles.LocalResources localResources;
         private UISystem ui;
         private UserSystem user;
-        private HttpNetworkSystem http;
         private ShowcaseServer server;
-        private HTTPRequest currentRequest;
         private UIWindow window;
         private bool subscribed;
         private bool backgroundBusy;
         private bool coroutineBusy;
-        private Action<bool> retryDecision;
-        private string dialogMessage;
         private bool ready;
         private bool disposed;
 
@@ -90,10 +83,6 @@ namespace GGFramework.Demo
             user.ConfigureSDK(SimulatedSDK);
             user.onEvent += OnUserEvent;
             user.Init();
-            http = HttpNetworkSystem.Instance;
-            http.onWaiting += OnWaiting;
-            http.onResponseError += OnHttpError;
-            http.onDialog = OnNetworkDialog;
             try { server = new ShowcaseServer(System.IO.Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles")); }
             catch (Exception e) { Log("无法启动回环服务: " + e.Message); }
             ResetBudgetExperience();
@@ -241,44 +230,6 @@ namespace GGFramework.Demo
         public void ShowDetails() { ui.ShowWindow("Details"); Log("Window 归属=" + window.Parent.Name); }
         public void HideDetails() { ui.HideAllWindows(); Log("所有窗口已关闭"); }
 
-        public void SendRequest(string route)
-        {
-            if (NetworkBusy || server == null) return;
-            NetworkBusy = true;
-            NetworkCode = 0;
-            Log("HTTP POST " + route);
-            currentRequest = http.PostWebRequest(server.Address, route, "{}", HttpNetworkSystem.ExceptionAction.ConfirmRetry, response =>
-            {
-                if (disposed) return;
-                NetworkBusy = false;
-                NetworkCode = Convert.ToInt32(response["code"]);
-                Log("HTTP JSON: " + response);
-            });
-        }
-        private void OnWaiting(bool value) { NetworkBusy = value; }
-        private void OnHttpError(int code) { NetworkCode = code; Log("HTTP 状态码=" + code); }
-        private void OnNetworkDialog(string title, string message, bool canRetry, Action<bool> decision)
-        {
-            dialogMessage = message;
-            retryDecision = canRetry ? decision : null;
-            NetworkBusy = false;
-            Log("网络反馈: " + message);
-        }
-        public bool HasNetworkDialog { get { return dialogMessage != null; } }
-        public void ResolveNetworkDialog(bool retry)
-        {
-            var decision = retryDecision;
-            retryDecision = null;
-            dialogMessage = null;
-            Log(retry ? "手动重试" : "取消重试");
-            decision?.Invoke(retry);
-        }
-        public void CancelRequest()
-        {
-            currentRequest?.Abort();
-            NetworkBusy = false;
-            ResolveNetworkDialog(false);
-        }
         private void OnUserEvent(UserSystem.States state, UserSystem.Events evt, object value)
         {
             LastUserEvent = evt;
@@ -305,16 +256,10 @@ namespace GGFramework.Demo
             DisposeHotUpdate();
             DisposeBudgetExperience();
             DisposeOptionalCore();
-            currentRequest?.Abort();
+            CancelLoopbackRequest();
             server?.Dispose();
             localResources?.Dispose();
             if (user != null) user.onEvent -= OnUserEvent;
-            if (http != null)
-            {
-                http.onWaiting -= OnWaiting;
-                http.onResponseError -= OnHttpError;
-                http.onDialog = null;
-            }
             Events.Clear();
             // Remove only registrations still pointing to this showcase's instances.
             // The UI service can outlive the showcase and may already host other owners.

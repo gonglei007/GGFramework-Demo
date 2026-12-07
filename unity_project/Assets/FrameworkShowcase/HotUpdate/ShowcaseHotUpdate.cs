@@ -25,7 +25,7 @@ namespace GGFramework.Demo
         private readonly string root;
         private readonly BundleVersionStore store;
         private SafeDownloadSystem.DownloadTask currentDownload;
-        private BundleResources currentLoader;
+        private NativeBundleLoader currentLoader;
 
         internal ShowcaseHotUpdate(SafeDownloadSystem downloads, string server)
         {
@@ -38,6 +38,9 @@ namespace GGFramework.Demo
 
         internal IEnumerator Exercise(List<string> passed)
         {
+            yield return ReadBundlePayload(new Uri(new Uri(server), "hot-update/v1/"), "bundle", "v1");
+            ShowcaseSmoke.Check(true, "Native HTTP loader reads the loopback Bundle", passed);
+
             yield return DownloadAndActivate("v1", false);
             var first = store.ReadActiveVersion();
             ShowcaseSmoke.Check(first != null && first.Version == "v1" &&
@@ -111,16 +114,19 @@ namespace GGFramework.Demo
             var selected = new BundleVersionStore(root).ReadActiveVersion();
             if (selected == null || selected.Version != version)
                 throw new InvalidOperationException("Expected selected version " + version);
-            var directory = new Uri(selected.DirectoryPath + Path.DirectorySeparatorChar);
-            using (var loader = new BundleResources(new SimplePathInfoParser("@"),
-                new BundleManager(selected.Manifest, new FileAsyncBundleLoaderBuilder(directory))))
+            yield return ReadBundlePayload(new Uri(selected.DirectoryPath + Path.DirectorySeparatorChar),
+                ShowcaseHotUpdateFixture.BundleName(version), version);
+        }
+
+        private IEnumerator ReadBundlePayload(Uri directory, string bundleName, string version)
+        {
+            using (var loader = new NativeBundleLoader(directory))
             {
                 currentLoader = loader;
-                var request = loader.LoadAssetAsync<TextAsset>(ShowcaseHotUpdateFixture.BundleName(version) + "@" +
-                    ShowcaseHotUpdateFixture.AssetPath(version));
-                yield return ShowcaseSmoke.Until(() => request.IsDone, "Load Bundle " + version);
-                if (request.Exception != null) throw request.Exception;
-                if (request.Result == null || request.Result.text.Trim() != "GGFramework hot update payload " + version)
+                yield return loader.Load(bundleName);
+                var request = loader.GetLoadedBundle(bundleName).LoadAssetAsync<TextAsset>(ShowcaseHotUpdateFixture.AssetPath(version));
+                yield return request;
+                if (!(request.asset is TextAsset payload) || payload.text.Trim() != "GGFramework hot update payload " + version)
                     throw new InvalidDataException("Bundle content does not match " + version);
             }
             currentLoader = null;

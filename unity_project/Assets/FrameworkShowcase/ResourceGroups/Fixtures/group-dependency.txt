@@ -1,0 +1,1 @@
+GGFramework native Bundle dependency fixture

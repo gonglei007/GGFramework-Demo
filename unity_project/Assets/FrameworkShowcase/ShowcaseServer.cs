@@ -17,6 +17,8 @@ namespace GGFramework.Demo
         private readonly Thread worker;
         private readonly Dictionary<string, string> releaseFiles = new Dictionary<string, string>(StringComparer.Ordinal);
         private volatile bool stopped;
+        private int unavailableRequests;
+        internal int UnavailableRequests => Volatile.Read(ref unavailableRequests);
         internal ShowcaseAuthFixture Auth { get; } = new ShowcaseAuthFixture();
         public string Address { get; private set; }
 
@@ -82,6 +84,7 @@ namespace GGFramework.Demo
                                 continue;
                             }
                             bool error = first.Contains("/unavailable");
+                            if (error) Interlocked.Increment(ref unavailableRequests);
                             bool business = first.Contains("/business-error");
                             string body = error ? "{\"code\":503,\"msg\":\"Fixture unavailable; cancel or retry\"}"
                                 : business ? "{\"code\":409,\"msg\":\"Demo inventory is full\"}"

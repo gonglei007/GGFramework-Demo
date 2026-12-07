@@ -5,6 +5,19 @@
   "projectPath": "unity_project",
   "stages": [
     {
+      "name": "sample-bundles",
+      "kind": "method",
+      "method": "GGFramework.Demo.Editor.ShowcaseTools.BuildSampleBundles",
+      "quit": true,
+      "reports": [],
+      "graphics": false,
+      "producedFiles": [
+        "Assets/StreamingAssets/ShowcaseBundles/manifest.json",
+        "Assets/StreamingAssets/ShowcaseBundles/showcasegroups-dependency",
+        "Assets/StreamingAssets/ShowcaseBundles/HotUpdate/v3/checksums.json"
+      ]
+    },
+    {
       "name": "core-editmode",
       "kind": "nunit",
       "platform": "EditMode",
@@ -19,18 +32,6 @@
       "graphics": true
     },
     {
-      "name": "sample-bundles",
-      "kind": "method",
-      "method": "GGFramework.Demo.Editor.ShowcaseTools.BuildSampleBundles",
-      "quit": true,
-      "reports": [],
-      "graphics": false,
-      "producedFiles": [
-        "Assets/StreamingAssets/ShowcaseBundles/manifest.json",
-        "Assets/StreamingAssets/ShowcaseBundles/HotUpdate/v3/checksums.json"
-      ]
-    },
-    {
       "name": "editor-smoke",
       "kind": "method",
       "method": "GGFramework.Demo.Editor.ShowcaseTools.RunSmokeTests",
@@ -38,11 +39,14 @@
       "reports": [
         {
           "source": "Logs/showcase-smoke-results.txt",
-          "minimum": 49,
+          "minimum": 52,
           "required": [
             "Audio reuses two voices for three effect plays",
             "Audio pauses music and holds its position",
             "Audio resumes music from the paused position",
+            "Manual HTTP retry sends exactly one request",
+            "Cancel in-flight HTTP request clears the active attempt",
+            "Native HTTP loader reads the loopback Bundle",
             "Persistence rejects stale write and retains backup (run 1)",
             "Persistence rejects stale write and retains backup (run 2)",
             "Hot update downloads the v1 manifest and Bundle over HTTP",
@@ -162,11 +166,14 @@
       "reports": [
         {
           "source": "player-smoke-results.txt",
-          "minimum": 48,
+          "minimum": 51,
           "required": [
             "Audio reuses two voices for three effect plays",
             "Audio pauses music and holds its position",
             "Audio resumes music from the paused position",
+            "Manual HTTP retry sends exactly one request",
+            "Cancel in-flight HTTP request clears the active attempt",
+            "Native HTTP loader reads the loopback Bundle",
             "Persistence rejects stale write and retains backup (run 1)",
             "Persistence rejects stale write and retains backup (run 2)",
             "Hot update downloads the v1 manifest and Bundle over HTTP",

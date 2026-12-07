@@ -39,7 +39,7 @@ Audio 和 Persistence 可选包固定到 Core 提交 `10dcb4e`。[可选包体�
 | 资源 | 加载缺失资源 → 加载正常资源 | 失败状态可恢复，不阻塞后续加载 | 同上 |
 | 资源 | Simulation 模拟加载 | 不打包即可读取工程内配置 | `SimulationResources`、`SimplePathInfoParser` |
 | 资源 | Build Sample Bundles → 加载真实 AssetBundle | 清单与真实 Bundle 读取成功 | `BundleManifestLoader`、`BundleManager`、`FileAsyncBundleLoaderBuilder`、`BundleResources` |
-| 资源 | Build Sample Bundles → 验证热更切换与回退 | 依次读取 v1 和 v2 的真实 Bundle，拒绝损坏的 v3，然后从缺文件的 v2 回退并读取 v1 | `DownloadSystem.RequestDownloadTask`、`BundleVersionStore.Activate/ReadActiveVersion`、`BundleResources` |
+| 资源 | Build Sample Bundles → 验证热更切换与回退 | 通过 HTTP 直接打开普通 Bundle，再校验并切换 v1、v2，拒绝损坏的 v3，最后从缺文件的 v2 回退至 v1 | `NativeBundleLoader`、`DownloadSystem.RequestDownloadTask`、`BundleVersionStore.Activate/ReadActiveVersion` |
 | 资源预算 / 队列 | 加载 A / B → trim → 结束旧范围只保留 A | 保护范围可超预算；空闲 B 被驱逐，实际纹理销毁 | `BudgetedResourceCache.Add/TryGet/UnpinAll/TrimToBudget` |
 | 资源预算 / 队列 | 入队 A / 重复 A / B / C → 完成 → 取消 → 同键替换 → 重放旧回调 | 去重、最多两项、FIFO 续接；过时租约不改变新请求 | `ResourceRequestQueue.GetOrCreate/Pump/Complete/CancelAll` |
 | HTTP | 成功 200 → 业务失败 409 | 记录 JSON，业务失败显示反馈 | `HttpNetworkSystem.PostWebRequest` |
@@ -65,8 +65,8 @@ Core 0.4 的独立 **资源预算 / 队列** 页使用运行时纹理和受控�
 本地后端通过 GGResource 的 Loxodon `LocalResources` 读取它，随后将**运行时 TextAsset 副本**放入 Demo 缓存；
 引用计数归零时销毁副本，避免对导入的项目资源调用 `Destroy`。
 
-**Build Sample Bundles** 只构建此配置，输出至 `Assets/StreamingAssets/ShowcaseBundles/`，
-使用当前 Build Target，同时生成 Loxodon `BundleManifest`。产物已被现有 `.gitignore` 排除，
+**Build Sample Bundles** 构建配置、双组资源及其依赖、热更版本，输出至 `Assets/StreamingAssets/ShowcaseBundles/`，
+使用当前 Build Target，同时生成原路径需要的 Loxodon `BundleManifest`。产物已被现有 `.gitignore` 排除，
 切换平台或修改配置后重新构建即可。Simulation 与 Bundle 示例使用 `showcaseconfig@完整资产路径`。
 
 这是本地资源加载与生命周期的最小闭环；生产环境的版本比对、下载、校验、解密、增量更新、回滚，
@@ -74,10 +74,10 @@ Core 0.4 的独立 **资源预算 / 队列** 页使用运行时纹理和受控�
 
 ## HTTP 与 SDK 的边界
 
-HTTP 请求经过 Demo 现有的 `HttpNetworkSystem → TaskSystem → BestHTTP`，
-由 `ShowcaseServer` 监听 `127.0.0.1` 的系统分配端口。它提供固定成功、业务失败和 503 响应，
-不接收外部网络连接，退出播放时释放监听器。大厅不修改全局生产地址，也不填写真实认证 Token。
-此流程不代表独立 GGNetwork 仓库中更新的 UnityWebRequest 后端、HttpDNS 或 Pomelo/WebSocket 服务端联调已被覆盖。
+回环 HTTP 页复用 `GGNetworkGameServerTransport`，通过 GGNetwork 的主线程驱动发送 `UnityWebRequest`。
+`ShowcaseServer` 在 `127.0.0.1` 提供固定成功、业务失败和 503 响应。界面分别显示 HTTP 状态和业务码，
+所以库存不足会显示 HTTP 200、业务 409。503 可显式重试一次或取消，点击取消当前请求会使本次结果失效。
+旧 `ggsource` 的 HTTP 链路仍使用 BestHTTP。
 
 `ShowcaseSDK` 显式注入 Demo `UserSystem`，不会被生产 `SDKFactory` 默认选中。
 UID 位于 `Application.persistentDataPath/GGFrameworkShowcase/demo-uid.txt`；不复用旧业务 UID 文件。

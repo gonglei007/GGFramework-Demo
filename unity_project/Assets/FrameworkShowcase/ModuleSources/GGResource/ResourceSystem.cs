@@ -801,6 +801,8 @@ public partial class ResourceSystem : MonoBehaviour
     private void ReadBundleAssetsAsync(string bundleName, string assetName, Action<UnityEngine.Object> onLoaded,
         Action<bool> onFinish)
     {
+        if (TryReadShowcaseBundle(bundleName, assetName, onLoaded, onFinish)) return;
+
         bool finished = false;
         void Complete(bool succeeded)
         {

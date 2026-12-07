@@ -70,6 +70,7 @@ namespace GGFramework.Demo.Editor
             {
                 new AssetBundleBuild { assetBundleName = "showcaseconfig", assetNames = new[] { FrameworkShowcase.BundleAsset } },
                 new AssetBundleBuild { assetBundleName = FrameworkShowcase.GroupBundle, assetNames = FrameworkShowcase.GroupBundleAssets },
+                new AssetBundleBuild { assetBundleName = FrameworkShowcase.GroupDependency, assetNames = new[] { FrameworkShowcase.GroupDependencyAsset } },
                 HotUpdateBuild("v1"),
                 HotUpdateBuild("v2")
             };

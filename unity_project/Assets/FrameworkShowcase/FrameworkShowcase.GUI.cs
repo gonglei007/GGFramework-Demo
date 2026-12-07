@@ -173,8 +173,9 @@ namespace GGFramework.Demo
         private void DrawNetwork()
         {
             DrawWebSocketExperience();
-            Heading("HTTP：本机服务与异常交互", "请求经过 Demo HttpNetworkSystem → TaskSystem → BestHTTP → 本机 TCP HTTP 服务。选择 503 后取消，确认不会再次请求；也可手动重试。");
-            GUILayout.Label(ServerAddress + "\n请求状态：" + (NetworkBusy ? "等待响应…" : "空闲") + "    返回码：" + NetworkCode, textStyle);
+            Heading("HTTP：本机服务与异常交互", "通过 GGNetwork 主线程驱动发送 UnityWebRequest。选择 503 后可手动重试或取消，观察实际请求次数。");
+            GUILayout.Label(ServerAddress + "\n请求状态：" + (NetworkBusy ? "等待响应…" : "空闲") +
+                $"    HTTP：{NetworkHttpStatus}    业务码：{NetworkCode}    503 请求：{UnavailableRequests}", textStyle);
             GUILayout.BeginHorizontal();
             bool enabled = server != null && !NetworkBusy && !HasNetworkDialog;
             Button("成功 200", () => SendRequest("success"), enabled);
@@ -187,7 +188,7 @@ namespace GGFramework.Demo
                 GUILayout.Space(12);
                 GUILayout.Label(dialogMessage, textStyle);
                 GUILayout.BeginHorizontal();
-                Button("重试", () => ResolveNetworkDialog(true), retryDecision != null && NetworkCode == 503);
+                Button("重试", () => ResolveNetworkDialog(true), retryRoute != null);
                 Button("取消 / 关闭", () => ResolveNetworkDialog(false));
                 GUILayout.EndHorizontal();
             }

@@ -8,7 +8,7 @@ GGFramework 的 Unity 集成演示与开发者体验大厅，覆盖 Core、资�
 
 **Demo 体验** · [架构文档](https://github.com/gonglei007/GGFramework-Docs) · [Core](https://github.com/gonglei007/GGFramework-Core) · [GGResource](https://github.com/gonglei007/GGFramework-GGResource) · [GGNetwork](https://github.com/gonglei007/GGFramework-GGNetwork) · [GGUI](https://github.com/gonglei007/GGFramework-GGUI) · [GGUser](https://github.com/gonglei007/GGFramework-GGUser)
 
-> **体验入口**：本仓库可单独克隆，使用 Unity 菜单 **GGFramework → Demo → Play Showcase** 打开功能大厅。[操作指南](https://github.com/gonglei007/GGFramework-Demo/blob/main/documents/showcase-guide.md) · [验收记录](documents/showcase-verification.md)。
+> **体验入口**：本仓库可单独克隆，使用 Unity 菜单 **GGFramework → Demo → Play Showcase** 打开功能大厅。[功能截图](#功能截图) · [操作指南](https://github.com/gonglei007/GGFramework-Demo/blob/main/documents/showcase-guide.md) · [验收记录](documents/showcase-verification.md)。
 
 ## 模块关系
 
@@ -37,6 +37,30 @@ Demo 通过公开 GitHub UPM 依赖固定使用 **Core v0.4.0-preview.2**，可�
 热更示例使用随 Demo 保存的上游源码。下载器和主线程驱动固定来自 GGNetwork `04c4277`，版本库固定来自 GGResource `f28b7f3`。示例构建会生成完整清单及发布端 SHA-256。每次演示使用独立临时版本库，Editor 和 Windows Player 的冒烟回归都会运行同一流程。 [GGNetwork 来源](https://github.com/gonglei007/GGFramework-GGNetwork/commit/04c4277) · [GGResource 来源](https://github.com/gonglei007/GGFramework-GGResource/commit/f28b7f3)
 
 完整操作步骤、API 对照、测试命令和接入边界见 [开发者体验指南](documents/showcase-guide.md)。
+
+## 功能截图
+
+以下画面截自 Unity Windows Player，状态和操作记录来自实际运行。
+
+### 资源预算与范围保护
+
+加载 A、B 后执行 **Trim 到预算**。预算为 24 KB，两张纹理的声明总权重为 32 KB。它们仍在保护范围内，所以两项都被保留。 [资源预算与队列指南](documents/resource-budget-guide.md)
+
+![资源预算页面显示 A、B 两张受保护的纹理，总权重 32 KB，Trim 后移除 0 项](documents/images/showcase-resource-budget.jpg)
+
+### WebSocket 断线重连
+
+模拟服务端断线后，界面显示已自动连接到会话 #2。再次发送消息，回显区收到相同内容。 [WebSocket 体验指南](documents/websocket-showcase.md)
+
+![WebSocket 页面在会话 #2 收到回显，操作记录显示此前断线并自动重连](documents/images/showcase-websocket-reconnect.jpg)
+
+### 切页与代次令牌
+
+从主页启动异步加载并切到背包。背包先显示自己的资料，随后到达的主页回调被忽略，计数显示「已应用 1 次，已忽略旧回调 1 次」。 [切页代次令牌指南](documents/page-generation-showcase.md)
+
+![背包页显示自己的加载资料，日志记录旧主页回调已被忽略](documents/images/showcase-page-generation.jpg)
+
+也可以查看[音频声部复用与音乐暂停截图](documents/optional-core-showcase.md#audio)。
 
 ## 2026-11-22 预览版升级验证
 

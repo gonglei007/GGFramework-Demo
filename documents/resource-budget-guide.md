@@ -1,6 +1,6 @@
 # Core 0.4 预览：资源预算与请求队列
 
-Demo 固定依赖公开标签 [`v0.4.0-preview.1`](https://github.com/gonglei007/GGFramework-Core/tree/v0.4.0-preview.1)，单独克隆后即可运行。Unity 菜单 **GGFramework → Demo → Play Showcase**，进入左侧 **资源预算 / 队列**。本页不需要打包 Bundle、服务端或渠道账号。
+Demo 固定依赖公开标签 [`v0.4.0-preview.2`](https://github.com/gonglei007/GGFramework-Core/tree/v0.4.0-preview.2)，单独克隆后即可运行。Unity 菜单 **GGFramework → Demo → Play Showcase**，进入左侧 **资源预算 / 队列**。本页不需要打包 Bundle、服务端或渠道账号。
 
 ## 缓存：预算与保护范围
 
@@ -28,7 +28,7 @@ Demo 固定依赖公开标签 [`v0.4.0-preview.1`](https://github.com/gonglei007
 | 取消整个范围 → 重新入队 B → 重放已取消回调 | B / C 的旧租约先失效；同键新 B 拥有新租约，迟到回调不会减少其槽位 |
 | 并发 1 / 并发 2 | 降低上限不终止运行项；提升后宿主显式 Pump，准入更多待办 |
 
-`PendingCount` 包含排队和运行请求。`Complete` 不自动 pump，示例宿主完成后显式调用；`CancelAll` 不终止物理 I/O，正式宿主必须随后 abort 并释放迟到结果。请求工厂只创建请求，不能重入修改队列。完整契约见 [Core 资源管理文档](https://github.com/gonglei007/GGFramework-Core/blob/v0.4.0-preview.1/Documentation~/resource-management.md)。
+`PendingCount` 包含排队和运行请求。`Complete` 不自动 pump，示例宿主完成后显式调用；`CancelAll` 不终止物理 I/O，正式宿主必须随后 abort 并释放迟到结果。请求工厂只创建请求，不能重入修改队列。完整契约见 [Core 资源管理文档](https://github.com/gonglei007/GGFramework-Core/blob/v0.4.0-preview.2/Documentation~/resource-management.md)。
 
 ## 清理与自动验证
 

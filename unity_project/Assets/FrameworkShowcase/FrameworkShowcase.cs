@@ -226,12 +226,16 @@ namespace GGFramework.Demo
         private void CreatePage(string name) { CreateUI<UIPage>(name, UISystem.UILayer.Page); }
         public void OpenInventory()
         {
+            var previous = CurrentPage;
             if (!ui.IsPageInStack("Inventory")) ui.PresentPage("Inventory");
+            HandlePageChanged(previous);
             Log("UISystem: 当前页=" + CurrentPage.Name);
         }
         public void Back()
         {
+            var previous = CurrentPage;
             if (CurrentPage != null && CurrentPage.Name != "Home") ui.DismissPage();
+            HandlePageChanged(previous);
             Log("UISystem: 返回 " + (CurrentPage == null ? "空栈" : CurrentPage.Name));
         }
         public void ShowDetails() { ui.ShowWindow("Details"); Log("Window 归属=" + window.Parent.Name); }
@@ -293,6 +297,7 @@ namespace GGFramework.Demo
         private void OnDestroy()
         {
             disposed = true;
+            pageGeneration.Dispose();
             StopAllCoroutines();
             DisposeAuthExperience();
             CloseShowcaseSocket();

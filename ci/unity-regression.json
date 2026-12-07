@@ -8,7 +8,7 @@
       "name": "core-editmode",
       "kind": "nunit",
       "platform": "EditMode",
-      "minimum": 104,
+      "minimum": 110,
       "graphics": false
     },
     {

@@ -50,7 +50,7 @@ namespace GGFramework.Demo
             }
             GUI.backgroundColor = Color.white;
             GUILayout.FlexibleSpace();
-            GUILayout.Label("Core 0.4.0-preview.1\nUnity 6000.3.13f1\nSDK：离线模拟", smallStyle);
+            GUILayout.Label("Core 0.4.0-preview.2\nUnity 6000.3.13f1\nSDK：离线模拟", smallStyle);
             GUILayout.EndArea();
 
             float logHeight = Mathf.Clamp(height * 0.25f, 125, 210);
@@ -196,15 +196,16 @@ namespace GGFramework.Demo
         {
             Heading("UI：页面栈与页面所属窗口", "所有操作调用真实 UISystem / UIPage / UIWindow。进入背包、打开详情后返回主页，背包及其窗口应同时隐藏。重复进入、返回不应累积页面。");
             GUILayout.BeginHorizontal();
-            Button("进入背包", OpenInventory);
+            Button("进入背包", OpenInventory, !PageLoadBusy);
             Button("打开详情窗口", ShowDetails);
             Button("关闭所有窗口", HideDetails);
-            Button("返回主页", Back);
+            Button("返回主页", Back, !PageLoadBusy);
             GUILayout.EndHorizontal();
             GUILayout.Space(12);
             GUILayout.Label("当前页：" + CurrentPage.Name + "\n背包在栈中：" + ui.IsPageInStack("Inventory") + "\n详情窗口：" + (WindowShowing ? "显示" : "隐藏"), textStyle);
             GUILayout.Box(CurrentPage.Name == "Home" ? "主页  /  Home\n欢迎来到开发者体验大厅" : "背包  /  Inventory\n金币 × " + Coins, buttonStyle, GUILayout.MinHeight(90));
             if (WindowShowing) GUILayout.Box("详情窗口  /  Details\n所属页面：" + window.Parent.Name, buttonStyle, GUILayout.MinHeight(70));
+            DrawPageLoadRace();
         }
         private void DrawUser()
         {

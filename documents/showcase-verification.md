@@ -1,6 +1,6 @@
 # 体验大厅验收记录
 
-最新版本为 Core **v0.4.0-preview.1**。2026-11-22 独立克隆的七阶段回归全部通过：Core 104 项、Editor 冒烟 39 项、两轮无 Domain Reload 生命周期各 38 项、Player 冒烟与生命周期各 38 项，另核对了实际窗口操作。[完整记录](verification-2026-11-22/README.md) · [具体断言与报告摘要](verification-2026-11-22/results.json)。下面保留 2026-11-19 的历史验收与 v0.3.0 发布证据。
+2026-11-22 使用 Core **v0.4.0-preview.1** 的独立克隆通过了七阶段回归。结果对应当时的固定版本，可查阅 [完整记录](verification-2026-11-22/README.md) 和 [报告摘要](verification-2026-11-22/results.json)。当前 Demo 固定到 Core **v0.4.0-preview.2**，新增 [切页代次令牌体验](page-generation-showcase.md)。
 
 验证日期：2026-11-19（Asia/Shanghai）。环境：Windows 11、Unity 6000.3.13f1、Windows x64 Mono Development Player。
 

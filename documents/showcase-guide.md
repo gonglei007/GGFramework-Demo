@@ -13,7 +13,7 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 ```
 
 Core 由 Unity Package Manager 自动从公开 GitHub 仓库获取，固定依赖为
-`https://github.com/gonglei007/GGFramework-Core.git#v0.4.0-preview.1`。
+`https://github.com/gonglei007/GGFramework-Core.git#v0.4.0-preview.2`。
 无需将 Core 放在同级目录，也无需克隆其他模块仓库；其余模块源码继续使用 Demo 内的既有副本。
 
 用 Unity 6000.3.13f1 打开 `unity_project`。选择 **GGFramework → Demo → Play Showcase**。
@@ -44,6 +44,7 @@ Core 由 Unity Package Manager 自动从公开 GitHub 仓库获取，固定依�
 | HTTP | 成功 200 → 业务失败 409 | 记录 JSON，业务失败显示反馈 | `HttpNetworkSystem.PostWebRequest` |
 | HTTP | 服务不可用 503 → 取消 / 重试 → 成功 200 | 取消不会重发；手动重试再次收到 503；后续正常请求成功 | `onWaiting/onResponseError/onDialog` |
 | UI | 背包 → 详情 → 关闭所有窗口 → 再开详情 → 返回 | 页面栈恢复 Home，归属背包的窗口隐藏 | `UISystem.PresentPage/ShowWindow/HideAllWindows/DismissPage` |
+| UI | 启动加载并切页 | 新页资料应用后，旧页结果被忽略 | [Core 代次令牌](page-generation-showcase.md) |
 | 用户 | 注入一次登录失败 → 登录重试 | 收到失败事件，之后登录成功 | `UserSystem.ConfigureSDK/Login/onEvent` |
 | 用户 | 支付成功 / 失败 / 取消 → 登出 → 再登录 | 三种事件各触发一次；UID 保持一致 | `ISDK`、`SDKPay/SDKLogout` |
 | Lua | 修改倍率 → 执行 | C# 读取修改后的 Lua 返回值；语法错误显示原因 | `LuaState.DoString<string>` |
@@ -152,7 +153,7 @@ Player 自动测试会写入报告与主要页面截图，然后用 0（成功�
 - `Editor/ShowcaseTools.cs`：打开场景、播放、构建示例资源、批处理验证。
 
 Demo 继续采用现有模块源码副本；修复不会自动传播到独立模块仓库。
-共享能力使用公开的 Core v0.4.0-preview.1 固定标签；SDK 注入与事件修复同时维护 Demo 和独立 GGUser。
+共享能力使用公开的 Core v0.4.0-preview.2 固定标签。SDK 注入与事件修复同时维护 Demo 和独立 GGUser。
 
 ## 自动化回归与 CI
 

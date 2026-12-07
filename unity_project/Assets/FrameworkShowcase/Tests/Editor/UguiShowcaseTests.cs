@@ -274,6 +274,40 @@ namespace GGFramework.Demo.Tests
             Assert.That(busy(), Is.False, "The game server request did not finish.");
         }
 
+        [UnityTest]
+        public IEnumerator PageGenerationDropsLateLoadsAfterSwitchingInBothDirections()
+        {
+            Assert.That(GameObject.FindWithTag("UIRoot"), Is.Null, "Run this test in an empty scene.");
+            Assert.That(SceneManager.GetSceneByPath(LobbyScene).isLoaded, Is.False, "Close the showcase scene before running this test.");
+            OpenLobby();
+            yield return new EnterPlayMode();
+            yield return null;
+            yield return ExercisePageLoadRace();
+            yield return new ExitPlayMode();
+        }
+
+        private static IEnumerator ExercisePageLoadRace()
+        {
+            var type = System.Type.GetType("GGFramework.Demo.FrameworkShowcase, Assembly-CSharp", true);
+            var demo = Object.FindFirstObjectByType(type);
+            Assert.That(demo, Is.Not.Null);
+            T Read<T>(string property) => (T)type.GetProperty(property).GetValue(demo);
+            string[] pages = { "Inventory", "Home" };
+            for (int i = 0; i < pages.Length; i++)
+            {
+                type.GetMethod("RunPageLoadRace").Invoke(demo, null);
+                Assert.That(Read<bool>("PageLoadBusy"), Is.True);
+                float deadline = Time.realtimeSinceStartup + 10;
+                while (Read<bool>("PageLoadBusy") && Time.realtimeSinceStartup < deadline) yield return null;
+                Assert.That(Read<bool>("PageLoadBusy"), Is.False, "Page loads did not finish.");
+                var page = type.GetProperty("CurrentPage").GetValue(demo);
+                Assert.That(page.GetType().GetProperty("Name").GetValue(page), Is.EqualTo(pages[i]));
+                Assert.That(Read<string>("PageLoadedContent"), Does.StartWith(pages[i]));
+                Assert.That(Read<int>("PageResultsApplied"), Is.EqualTo(i + 1));
+                Assert.That(Read<int>("PageResultsIgnored"), Is.EqualTo(i + 1));
+            }
+        }
+
         [UnityTearDown]
         public IEnumerator RestoreScene()
         {

@@ -2,7 +2,7 @@
 
 GGFramework 的 Unity 集成演示与开发者体验大厅，覆盖 Core、资源与 AssetBundle、HTTP、UI 导航、用户 SDK 和 Lua 规则。
 
-[![Unity 6000.3.13f1](https://img.shields.io/badge/Unity-6000.3.13f1-222222?logo=unity)](https://github.com/gonglei007/GGFramework-Demo/blob/main/unity_project/ProjectSettings/ProjectVersion.txt) [![Core dependency v0.4.0-preview.1](https://img.shields.io/badge/Core_dependency-v0.4.0--preview.1-2563eb)](https://github.com/gonglei007/GGFramework-Core/tree/v0.4.0-preview.1) [![Branch main](https://img.shields.io/badge/Branch-main-64748b)](https://github.com/gonglei007/GGFramework-Demo/tree/main)
+[![Unity 6000.3.13f1](https://img.shields.io/badge/Unity-6000.3.13f1-222222?logo=unity)](https://github.com/gonglei007/GGFramework-Demo/blob/main/unity_project/ProjectSettings/ProjectVersion.txt) [![Core dependency v0.4.0-preview.2](https://img.shields.io/badge/Core_dependency-v0.4.0--preview.2-2563eb)](https://github.com/gonglei007/GGFramework-Core/tree/v0.4.0-preview.2) [![Branch main](https://img.shields.io/badge/Branch-main-64748b)](https://github.com/gonglei007/GGFramework-Demo/tree/main)
 
 ## 项目导航
 
@@ -12,7 +12,7 @@ GGFramework 的 Unity 集成演示与开发者体验大厅，覆盖 Core、资�
 
 ## 模块关系
 
-Demo 通过公开 GitHub UPM 依赖固定使用 **Core v0.4.0-preview.1**，可单独克隆。大厅的固定版本体验包括 [GGUI 页面与对话框](documents/ugui-showcase.md)、[GGResource 双组隔离](documents/resource-groups-showcase.md)、[GGNetwork WebSocket 长连接](documents/websocket-showcase.md) 和 [GGUser 游戏服认证](documents/game-server-auth-showcase.md)。
+Demo 通过公开 GitHub UPM 依赖固定使用 **Core v0.4.0-preview.2**，可单独克隆。大厅的固定版本体验包括 [Core 切页代次令牌](documents/page-generation-showcase.md)、[GGUI 页面与对话框](documents/ugui-showcase.md)、[GGResource 双组隔离](documents/resource-groups-showcase.md)、[GGNetwork WebSocket 长连接](documents/websocket-showcase.md) 和 [GGUser 游戏服认证](documents/game-server-auth-showcase.md)。
 
 完整依赖图、工程锁定版本和源码副本边界由[架构文档中心](https://github.com/gonglei007/GGFramework-Docs#模块关系)统一维护。
 
@@ -34,7 +34,7 @@ Demo 通过公开 GitHub UPM 依赖固定使用 **Core v0.4.0-preview.1**，可�
 
 ## 2026-11-22 预览版升级验证
 
-Core 固定为 **v0.4.0-preview.1**（`4092c62`）。不带旧 Library 或同级 Core 的独立克隆通过全部七阶段回归：Core 104/104、Editor 冒烟 39/39、两轮关闭 Domain Reload 的生命周期各 38/38、Windows Mono Player 冒烟与生命周期各 38/38。新增资源页也通过实际窗口按钮操作检查。[验证记录与来源](documents/verification-2026-11-22/README.md) · [缓存与队列实际画面](documents/resource-budget-guide.md#windows-player-实际画面)。
+2026-11-22 使用 Core **v0.4.0-preview.1**（`4092c62`）的独立克隆曾通过七阶段回归。该记录对应当时的版本。 [验证记录与来源](documents/verification-2026-11-22/README.md) · [缓存与队列实际画面](documents/resource-budget-guide.md#windows-player-实际画面)
 
 ## 2026-11-20 实跑回归
 
@@ -43,10 +43,10 @@ Windows 11 / Unity 6000.3.13f1：Core 66/66、Editor 冒烟 28/28、Windows x64 
 ## 环境
 
 - 适用 Unity 版本：**Unity 6000.3.13f1**
-- 框架依赖：经 UPM 引用公开 GitHub 仓库中的 GGFramework.Core，`unity_project/Packages/manifest.json` 固定到已发布的 **v0.4.0-preview.1** 标签：
+- 框架依赖：经 UPM 引用公开 GitHub 仓库中的 GGFramework.Core，`unity_project/Packages/manifest.json` 固定到 **v0.4.0-preview.2** 标签：
 
   ```json
-  "com.gonglei.ggframework.core": "https://github.com/gonglei007/GGFramework-Core.git#v0.4.0-preview.1"
+  "com.gonglei.ggframework.core": "https://github.com/gonglei007/GGFramework-Core.git#v0.4.0-preview.2"
   ```
 
   Git 需位于 PATH 中；首次导入需要访问 GitHub 和 Unity 包服务。Unity Package Manager 自动下载固定版本的 Core，`packages-lock.json` 记录实际解析的提交，无需本地 Core 路径。

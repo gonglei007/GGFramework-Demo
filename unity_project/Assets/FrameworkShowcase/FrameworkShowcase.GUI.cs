@@ -6,7 +6,7 @@ namespace GGFramework.Demo
 {
     public partial class FrameworkShowcase
     {
-        private readonly string[] tabs = { "开始体验", "Core 基础", "资源管理", "HTTP 网络", "UI 导航", "用户 / SDK", "Lua 脚本", "资源预算 / 队列" };
+        private readonly string[] tabs = { "开始体验", "Core 基础", "资源管理", "HTTP 网络", "UI 导航", "用户 / SDK", "Lua 脚本", "资源预算 / 队列", "音频 / 存档" };
         private int selected;
         private Vector2 contentScroll;
         private Vector2 logScroll;
@@ -68,6 +68,7 @@ namespace GGFramework.Demo
                     case 5: DrawUser(); break;
                     case 6: DrawLua(); break;
                     case 7: DrawBudgetExperience(); break;
+                    case 8: DrawOptionalCore(); break;
                 }
             }
             finally { GUILayout.EndScrollView(); GUILayout.EndArea(); }

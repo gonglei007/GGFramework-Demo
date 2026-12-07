@@ -7,6 +7,22 @@
       "dependencies": {},
       "hash": "cb890bc810e70c44fb19fb67554465887d1dcfaa"
     },
+    "com.gonglei.ggframework.core.audio": {
+      "version": "https://github.com/gonglei007/GGFramework-Core.git?path=/Optional~/Audio#10dcb4e05dfaed3fdb683028c5400360c44bd49d",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.unity.modules.audio": "1.0.0"
+      },
+      "hash": "10dcb4e05dfaed3fdb683028c5400360c44bd49d"
+    },
+    "com.gonglei.ggframework.core.persistence": {
+      "version": "https://github.com/gonglei007/GGFramework-Core.git?path=/Optional~/Persistence#10dcb4e05dfaed3fdb683028c5400360c44bd49d",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "10dcb4e05dfaed3fdb683028c5400360c44bd49d"
+    },
     "com.unity.2d.sprite": {
       "version": "1.0.0",
       "depth": 0,

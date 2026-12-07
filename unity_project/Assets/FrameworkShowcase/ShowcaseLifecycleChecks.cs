@@ -153,6 +153,11 @@ namespace GGFramework.Demo
             var budgetCache = demo.BudgetCache;
             var budgetQueue = demo.BudgetRequests;
             var budgetLease = demo.EnqueueBudgetRequest("A");
+            demo.PlayDemoEffects();
+            var music = demo.DemoMusicSource;
+            var musicClip = music.clip;
+            demo.RunDemoSaveConflict();
+            string saveDirectory = System.IO.Path.GetDirectoryName(demo.DemoSavePath);
             demo.LoadResource();
             var address = new Uri(demo.ServerAddress);
             int background = demo.BackgroundCompletions;
@@ -164,6 +169,8 @@ namespace GGFramework.Demo
             yield return null;
             yield return null;
             Check(active.All(item => item == null), "Borrowed pool instances are destroyed with their owner", passed);
+            Check(music == null && musicClip == null && !System.IO.Directory.Exists(saveDirectory),
+                "Exit releases audio and removes temporary save files", passed);
             Check(oldAsset == null && resources.GetObject(ResourceSystem.Tag.Other, "ShowcaseConfig") == null,
                 "Exit releases all exclusive showcase cache holds", passed);
             Check(budgetTexture == null && budgetCache.Count == 0 && budgetCache.PinnedBytes == 0,

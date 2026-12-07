@@ -8,8 +8,15 @@
       "name": "core-editmode",
       "kind": "nunit",
       "platform": "EditMode",
-      "minimum": 110,
+      "minimum": 131,
       "graphics": false
+    },
+    {
+      "name": "optional-audio-playmode",
+      "kind": "nunit",
+      "platform": "PlayMode",
+      "minimum": 15,
+      "graphics": true
     },
     {
       "name": "sample-bundles",
@@ -31,8 +38,13 @@
       "reports": [
         {
           "source": "Logs/showcase-smoke-results.txt",
-          "minimum": 44,
+          "minimum": 49,
           "required": [
+            "Audio reuses two voices for three effect plays",
+            "Audio pauses music and holds its position",
+            "Audio resumes music from the paused position",
+            "Persistence rejects stale write and retains backup (run 1)",
+            "Persistence rejects stale write and retains backup (run 2)",
             "Hot update downloads the v1 manifest and Bundle over HTTP",
             "Hot update activates v1 and reads its real Bundle",
             "Hot update switches to v2 and keeps v1",
@@ -58,8 +70,9 @@
       "reports": [
         {
           "source": "Logs/showcase-lifecycle-cycle-1.txt",
-          "minimum": 38,
+          "minimum": 39,
           "required": [
+            "Exit releases audio and removes temporary save files",
             "Exit removes owned UI registrations",
             "Exit empties the owned page route",
             "Exit preserves another owner's UI registration",
@@ -78,8 +91,9 @@
         },
         {
           "source": "Logs/showcase-lifecycle-cycle-2.txt",
-          "minimum": 38,
+          "minimum": 39,
           "required": [
+            "Exit releases audio and removes temporary save files",
             "Exit removes owned UI registrations",
             "Exit empties the owned page route",
             "Exit preserves another owner's UI registration",
@@ -98,8 +112,9 @@
         },
         {
           "source": "Logs/showcase-lifecycle-results.txt",
-          "minimum": 38,
+          "minimum": 39,
           "required": [
+            "Exit releases audio and removes temporary save files",
             "Exit removes owned UI registrations",
             "Exit empties the owned page route",
             "Exit preserves another owner's UI registration",
@@ -147,8 +162,13 @@
       "reports": [
         {
           "source": "player-smoke-results.txt",
-          "minimum": 43,
+          "minimum": 48,
           "required": [
+            "Audio reuses two voices for three effect plays",
+            "Audio pauses music and holds its position",
+            "Audio resumes music from the paused position",
+            "Persistence rejects stale write and retains backup (run 1)",
+            "Persistence rejects stale write and retains backup (run 2)",
             "Hot update downloads the v1 manifest and Bundle over HTTP",
             "Hot update activates v1 and reads its real Bundle",
             "Hot update switches to v2 and keeps v1",
@@ -173,8 +193,9 @@
       "reports": [
         {
           "source": "lifecycle-results.txt",
-          "minimum": 38,
+          "minimum": 39,
           "required": [
+            "Exit releases audio and removes temporary save files",
             "Exit removes owned UI registrations",
             "Exit empties the owned page route",
             "Exit preserves another owner's UI registration",

@@ -1,7 +1,13 @@
 {
-  "testables": ["com.gonglei.ggframework.core"],
+  "testables": [
+    "com.gonglei.ggframework.core",
+    "com.gonglei.ggframework.core.audio",
+    "com.gonglei.ggframework.core.persistence"
+  ],
   "dependencies": {
     "com.gonglei.ggframework.core": "https://github.com/gonglei007/GGFramework-Core.git#v0.4.0-preview.2",
+    "com.gonglei.ggframework.core.audio": "https://github.com/gonglei007/GGFramework-Core.git?path=/Optional~/Audio#10dcb4e05dfaed3fdb683028c5400360c44bd49d",
+    "com.gonglei.ggframework.core.persistence": "https://github.com/gonglei007/GGFramework-Core.git?path=/Optional~/Persistence#10dcb4e05dfaed3fdb683028c5400360c44bd49d",
     "com.unity.2d.sprite": "1.0.0",
     "com.unity.2d.tilemap": "1.0.0",
     "com.unity.ads": "4.16.4",

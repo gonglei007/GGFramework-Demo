@@ -304,6 +304,7 @@ namespace GGFramework.Demo
             DisposeGroupExperience();
             DisposeHotUpdate();
             DisposeBudgetExperience();
+            DisposeOptionalCore();
             currentRequest?.Abort();
             server?.Dispose();
             localResources?.Dispose();

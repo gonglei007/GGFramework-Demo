@@ -14,6 +14,7 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 Core 由 Unity Package Manager 自动从公开 GitHub 仓库获取，固定依赖为
 `https://github.com/gonglei007/GGFramework-Core.git#v0.4.0-preview.2`。
+Audio 和 Persistence 可选包固定到 Core 提交 `10dcb4e`。[可选包体验指南](optional-core-showcase.md)
 无需将 Core 放在同级目录，也无需克隆其他模块仓库；其余模块源码继续使用 Demo 内的既有副本。
 
 用 Unity 6000.3.13f1 打开 `unity_project`。选择 **GGFramework → Demo → Play Showcase**。
@@ -45,6 +46,8 @@ Core 由 Unity Package Manager 自动从公开 GitHub 仓库获取，固定依�
 | HTTP | 服务不可用 503 → 取消 / 重试 → 成功 200 | 取消不会重发；手动重试再次收到 503；后续正常请求成功 | `onWaiting/onResponseError/onDialog` |
 | UI | 背包 → 详情 → 关闭所有窗口 → 再开详情 → 返回 | 页面栈恢复 Home，归属背包的窗口隐藏 | `UISystem.PresentPage/ShowWindow/HideAllWindows/DismissPage` |
 | UI | 启动加载并切页 | 新页资料应用后，旧页结果被忽略 | [Core 代次令牌](page-generation-showcase.md) |
+| 音频 / 存档 | 连续播 3 次音效 → 播放、暂停、续播音乐 | 复用两个声部，音乐从暂停位置继续 | `AudioChannels` |
+| 音频 / 存档 | 运行存档冲突 | B 的旧快照被拒绝，当前文件与备份各保留对应版本 | `CompareExchangeTextFile` |
 | 用户 | 注入一次登录失败 → 登录重试 | 收到失败事件，之后登录成功 | `UserSystem.ConfigureSDK/Login/onEvent` |
 | 用户 | 支付成功 / 失败 / 取消 → 登出 → 再登录 | 三种事件各触发一次；UID 保持一致 | `ISDK`、`SDKPay/SDKLogout` |
 | Lua | 修改倍率 → 执行 | C# 读取修改后的 Lua 返回值；语法错误显示原因 | `LuaState.DoString<string>` |
@@ -103,16 +106,23 @@ Start-Process $editor -WindowStyle Hidden -Wait -ArgumentList @(
 )
 # 冒烟测试由回调退出进程，不传 -quit。
 Start-Process $editor -WindowStyle Hidden -Wait -ArgumentList @(
-  '-batchmode', '-nographics', '-projectPath', $project,
+  '-batchmode', '-projectPath', $project,
   '-executeMethod', 'GGFramework.Demo.Editor.ShowcaseTools.RunSmokeTests',
   '-logFile', "$project/Logs/showcase-smoke.log"
 )
-# Core EditMode 测试；manifest 已把 Core 加入 testables。
+# Core、Persistence 和 Demo 的 Edit Mode 测试。
 Start-Process $editor -WindowStyle Hidden -Wait -ArgumentList @(
   '-batchmode', '-nographics', '-projectPath', $project,
   '-runTests', '-testPlatform', 'EditMode',
   '-testResults', "$project/Logs/core-tests.xml",
   '-logFile', "$project/Logs/core-tests.log"
+)
+# Audio 可选包的 Play Mode 测试。
+Start-Process $editor -WindowStyle Hidden -Wait -ArgumentList @(
+  '-batchmode', '-projectPath', $project,
+  '-runTests', '-testPlatform', 'PlayMode',
+  '-testResults', "$project/Logs/audio-tests.xml",
+  '-logFile', "$project/Logs/audio-tests.log"
 )
 ```
 

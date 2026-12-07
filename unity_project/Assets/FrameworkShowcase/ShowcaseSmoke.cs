@@ -75,6 +75,8 @@ namespace GGFramework.Demo
             yield return Until(() => demo.BackgroundCompletions == 1 && demo.CoroutineCompletions == 1, "Async completion");
             Check(GGFramework.Core.MainThreadDispatcher.IsMainThread, "Async completion observed on main thread", passed);
 
+            yield return ExerciseOptionalCore(demo, passed);
+
             demo.LoadResource();
             yield return Until(() => !demo.ResourceBusy, "Resource load");
             Check(demo.CachedResource != null && demo.CachedResource.refCount == 1, "GGResource loads bundled fixture", passed);
@@ -154,6 +156,33 @@ namespace GGFramework.Demo
             Check(!demo.HasNetworkDialog, "HTTP recovers after failure", passed);
             demo.RunLua();
             Check(demo.LuaResult == "Lua reward: 256", "ToLua executes editable rule and returns result", passed);
+        }
+
+        private static IEnumerator ExerciseOptionalCore(FrameworkShowcase demo, List<string> passed)
+        {
+            demo.PlayDemoEffects();
+            Check(demo.DemoEffectReused, "Audio reuses two voices for three effect plays", passed);
+
+            demo.SetDemoMusicEnabled(true);
+            AudioSource music = demo.DemoMusicSource;
+            yield return Until(() => music.isPlaying && music.time >= 0.6f, "Music reaches a nonzero position");
+            demo.SetDemoMusicEnabled(false);
+            int pausedSample = music.timeSamples;
+            yield return new WaitForSecondsRealtime(0.2f);
+            Check(!music.isPlaying && pausedSample > 0 && music.timeSamples == pausedSample,
+                "Audio pauses music and holds its position", passed);
+            demo.SetDemoMusicEnabled(true);
+            Check(music.isPlaying && music.timeSamples >= pausedSample,
+                "Audio resumes music from the paused position", passed);
+            yield return Until(() => music.timeSamples > pausedSample, "Music advances after resuming");
+            demo.SetDemoMusicEnabled(false);
+
+            for (int run = 0; run < 2; run++)
+            {
+                demo.RunDemoSaveConflict();
+                Check(demo.DemoSaveRejectedStaleWrite && demo.DemoSaveCurrent == "金币=20" &&
+                    demo.DemoSaveBackup == "金币=10", $"Persistence rejects stale write and retains backup (run {run + 1})", passed);
+            }
         }
 
         private static IEnumerator ExerciseBudget(FrameworkShowcase demo, List<string> passed)

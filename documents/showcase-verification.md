@@ -1,5 +1,11 @@
 # 体验大厅验收记录
 
+## Audio 与 Persistence 接入验证
+
+2026-12-07 在 Windows / Unity 6000.3.13f1 验证两个可选包从 Core 提交 `10dcb4e` 解析。Edit Mode 131/131，Audio Play Mode 15/15。Editor 与 Windows Player 的冒烟分别通过 49 项和 48 项，均包含声部复用、音乐暂停续播以及连续两轮旧写入冲突和备份保留。Editor 关闭 Domain Reload 连续退出两轮，Windows Player 退出一轮，三轮生命周期检查各通过 39 项，包含音源和临时存档清理。 [体验步骤](optional-core-showcase.md)
+
+## 历史验证
+
 2026-11-22 使用 Core **v0.4.0-preview.1** 的独立克隆通过了七阶段回归。结果对应当时的固定版本，可查阅 [完整记录](verification-2026-11-22/README.md) 和 [报告摘要](verification-2026-11-22/results.json)。当前 Demo 固定到 Core **v0.4.0-preview.2**，新增 [切页代次令牌体验](page-generation-showcase.md)。
 
 验证日期：2026-11-19（Asia/Shanghai）。环境：Windows 11、Unity 6000.3.13f1、Windows x64 Mono Development Player。

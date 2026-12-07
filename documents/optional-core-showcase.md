@@ -1,0 +1,27 @@
+# Core 可选包体验
+
+用 Unity 6000.3.13f1 打开 `unity_project`，选择 **GGFramework → Demo → Play Showcase**，点击左侧 **音频 / 存档**。
+
+## Audio
+
+1. 点击 **连续播放 3 次音效**。前两次占用两个声部，第三次在其中一个存量 AudioSource 上播放更高的音。操作记录显示被复用的音源实例 ID，声部总数保持为 2。
+2. 点击 **播放 / 续播音乐**，等待位置增加。点击 **暂停音乐**，观察位置保持不动。再次点击 **播放 / 续播音乐**，位置从暂停点继续增加。音乐以 8 秒为一轮循环。
+
+示例使用 `AudioChannels.PlayEffect`、`ReplaceMusicClip` 和 `SetEnabled`。音效和音乐在运行时生成，退出体验大厅时释放。
+
+## Persistence
+
+1. 点击 **运行存档冲突**。两个 `CompareExchangeTextFile` 实例先后读取同一个初始值 `金币=10`。
+2. A 先写入 `金币=20`。B 用旧快照尝试写入 `金币=99`，比较并交换返回 `false`。
+3. 面板会显示当前文件 `金币=20` 和 `.backup` 中的上一版 `金币=10`。示例比较了 B 提交前后的备份字节。可按面板给出的路径在本次播放期间查看文件，退出体验大厅时会清理该实例的临时目录。
+
+## 固定依赖与验证
+
+| 包 | 版本 | GitHub 包路径 |
+| --- | --- | --- |
+| Audio | `0.1.0-preview.2` | [Optional~/Audio](https://github.com/gonglei007/GGFramework-Core/tree/10dcb4e05dfaed3fdb683028c5400360c44bd49d/Optional~/Audio) |
+| Persistence | `0.1.0-preview.1` | [Optional~/Persistence](https://github.com/gonglei007/GGFramework-Core/tree/10dcb4e05dfaed3fdb683028c5400360c44bd49d/Optional~/Persistence) |
+
+Unity 读取 [manifest](../unity_project/Packages/manifest.json) 中的包路径与完整提交号。两包的 [UPM 锁文件](../unity_project/Packages/packages-lock.json) 都记录了提交 `10dcb4e05dfaed3fdb683028c5400360c44bd49d`。Core 主包仍使用 `v0.4.0-preview.2`。
+
+在 Unity Test Runner 中，Audio 的上游测试位于 **Play Mode**，Persistence 的上游测试位于 **Edit Mode**。Demo 的 Editor 与 Windows Player 冒烟均验证声部复用、播放位置暂停与续播、连续两次存档冲突及备份保留。生命周期回归检查退出后清理音源、音乐片段和临时文件。

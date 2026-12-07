@@ -14,6 +14,8 @@ GGFramework 的 Unity 集成演示与开发者体验大厅，覆盖 Core、资�
 
 Demo 通过公开 GitHub UPM 依赖固定使用 **Core v0.4.0-preview.2**，可单独克隆。大厅的固定版本体验包括 [Core 切页代次令牌](documents/page-generation-showcase.md)、[GGUI 页面与对话框](documents/ugui-showcase.md)、[GGResource 双组隔离](documents/resource-groups-showcase.md)、[GGNetwork WebSocket 长连接](documents/websocket-showcase.md) 和 [GGUser 游戏服认证](documents/game-server-auth-showcase.md)。
 
+[音频 / 存档](documents/optional-core-showcase.md)使用 Core 的 Audio 和 Persistence 可选包，固定到同一 GitHub 提交 `10dcb4e`。可体验音效声部复用、音乐暂停续播、旧存档写入被拒绝以及备份保留。
+
 完整依赖图、工程锁定版本和源码副本边界由[架构文档中心](https://github.com/gonglei007/GGFramework-Docs#模块关系)统一维护。
 
 ## 快速开始
@@ -75,4 +77,4 @@ Windows 11 / Unity 6000.3.13f1：Core 66/66、Editor 冒烟 28/28、Windows x64 
 
 共享执行器与一次性 runner 启动说明见 [tools/ci/README.md](tools/ci/README.md)，本仓契约为 [ci/unity-regression.json](ci/unity-regression.json)。分支 push 自动创建真实 Unity 回归 job；使用已激活的 Windows Unity 6000.3.13f1 一次性 runner，每轮结束后注销，不安装常驻服务。PR 的 GitHub 托管契约检查与真实 Unity 结果分别显示，未启动 runner 时不能算作 Unity 通过。
 
-Demo CI 覆盖固定预览 Core 至少 104 项、Editor 冒烟至少 44 项、关闭 Domain Reload 连续两次完整退出、专属资源/池/事件与 UI 归属清理、Prefab 实际导入，以及 Windows Mono Player 冒烟至少 43 项与生命周期。两套冒烟均要求热更端到端的五项结果。资源预算页还要求纹理销毁、租约清空及重开状态的具体证据。artifact 提供准确 SHA、逐项结果和报告摘要；完整授权日志不公开上传。其他模块按固定 Demo SHA 复用脚本，并保持各自运行时依赖。
+Demo CI 至少运行 131 项 Edit Mode 测试和 15 项 Audio Play Mode 测试。Editor 和 Windows Mono Player 冒烟覆盖热更、资源预算、音频暂停续播和存档冲突。生命周期回归在关闭 Domain Reload 的 Editor 中连续退出两次，并在 Player 中验证清理。artifact 提供准确 SHA、逐项结果和报告摘要；完整授权日志不公开上传。其他模块按固定 Demo SHA 复用脚本，并保持各自运行时依赖。

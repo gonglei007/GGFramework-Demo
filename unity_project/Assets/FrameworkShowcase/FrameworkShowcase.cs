@@ -256,7 +256,7 @@ namespace GGFramework.Demo
             DisposeHotUpdate();
             DisposeBudgetExperience();
             DisposeOptionalCore();
-            CancelLoopbackRequest();
+            DisposeLoopbackHttp();
             server?.Dispose();
             localResources?.Dispose();
             if (user != null) user.onEvent -= OnUserEvent;

@@ -8,6 +8,7 @@
     "com.gonglei.ggframework.core": "https://github.com/gonglei007/GGFramework-Core.git#v0.4.0-preview.2",
     "com.gonglei.ggframework.core.audio": "https://github.com/gonglei007/GGFramework-Core.git?path=/Optional~/Audio#10dcb4e05dfaed3fdb683028c5400360c44bd49d",
     "com.gonglei.ggframework.core.persistence": "https://github.com/gonglei007/GGFramework-Core.git?path=/Optional~/Persistence#10dcb4e05dfaed3fdb683028c5400360c44bd49d",
+    "com.gonglei.ggframework.ggnetwork.transport": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/Transport#ef2bfb2f9009808f8f4d1960bf54a1ae105d5c43",
     "com.unity.2d.sprite": "1.0.0",
     "com.unity.2d.tilemap": "1.0.0",
     "com.unity.ads": "4.16.4",

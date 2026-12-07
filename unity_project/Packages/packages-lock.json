@@ -23,6 +23,15 @@
       "dependencies": {},
       "hash": "10dcb4e05dfaed3fdb683028c5400360c44bd49d"
     },
+    "com.gonglei.ggframework.ggnetwork.transport": {
+      "version": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/Transport#ef2bfb2f9009808f8f4d1960bf54a1ae105d5c43",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.unity.modules.unitywebrequest": "1.0.0"
+      },
+      "hash": "ef2bfb2f9009808f8f4d1960bf54a1ae105d5c43"
+    },
     "com.unity.2d.sprite": {
       "version": "1.0.0",
       "depth": 0,

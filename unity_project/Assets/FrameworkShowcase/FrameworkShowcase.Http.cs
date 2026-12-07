@@ -1,15 +1,17 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using GGFramework.GGUser.Auth;
+using GGFramework.GGNetwork.Transport;
 using SimpleJson;
 
 namespace GGFramework.Demo
 {
     public partial class FrameworkShowcase
     {
-        private IGameServerTransport httpTransport;
+        private RawHttpClient httpClient;
         private CancellationTokenSource httpAttempt;
         private string retryRoute;
         private string dialogMessage;
@@ -26,7 +28,7 @@ namespace GGFramework.Demo
             if (route != "success" && route != "business-error" && route != "unavailable")
                 throw new ArgumentException("Unknown loopback fixture route.", nameof(route));
 
-            httpTransport ??= new GGNetworkGameServerTransport();
+            httpClient ??= new RawHttpClient();
             NetworkHttpStatus = NetworkCode = 0;
             var attempt = new CancellationTokenSource();
             httpAttempt = attempt;
@@ -39,18 +41,22 @@ namespace GGFramework.Demo
             try
             {
                 var uri = new Uri(new Uri(server.Address), route);
-                var reply = await httpTransport.PostAsync(uri, "{}", null, attempt.Token);
+                var headers = new Dictionary<string, string> { ["Content-Type"] = "application/json; charset=utf-8" };
+                using var request = httpClient.Create(new RawHttpRequest(
+                    uri.AbsoluteUri, "POST", Encoding.UTF8.GetBytes("{}"), headers, timeoutSeconds: 10));
+                var reply = await request.SendAsync(attempt.Token);
                 if (!ReferenceEquals(httpAttempt, attempt)) return;
 
-                NetworkHttpStatus = reply.StatusCode;
-                NetworkCode = reply.StatusCode;
-                if (!SimpleJson.SimpleJson.TryDeserializeObject(reply.Body, out var result) ||
+                NetworkHttpStatus = NetworkCode = (int)reply.StatusCode;
+                if (reply.StatusCode == 0) throw new IOException(reply.Error ?? "HTTP 请求失败。");
+
+                if (!SimpleJson.SimpleJson.TryDeserializeObject(reply.Text, out var result) ||
                     !(result is JsonObject json) || !json.TryGetValue("code", out var code))
                     throw new InvalidDataException("回环服务返回了无法识别的 JSON。");
 
                 NetworkCode = Convert.ToInt32(code);
-                Log($"HTTP {NetworkHttpStatus} / JSON {NetworkCode}: {reply.Body}");
-                if (!reply.IsSuccess || NetworkCode != 200)
+                Log($"HTTP {NetworkHttpStatus} / JSON {NetworkCode}: {reply.Text}");
+                if (!reply.Succeeded || NetworkCode != 200)
                 {
                     dialogMessage = json.TryGetValue("msg", out var message) ? message?.ToString() : null;
                     dialogMessage ??= "请求失败。";
@@ -92,6 +98,13 @@ namespace GGFramework.Demo
             var attempt = httpAttempt;
             httpAttempt = null;
             attempt?.Cancel();
+        }
+
+        private void DisposeLoopbackHttp()
+        {
+            CancelLoopbackRequest();
+            httpClient?.Dispose();
+            httpClient = null;
         }
     }
 }

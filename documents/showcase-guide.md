@@ -74,10 +74,12 @@ Core 0.4 的独立 **资源预算 / 队列** 页使用运行时纹理和受控�
 
 ## HTTP 与 SDK 的边界
 
-回环 HTTP 页复用 `GGNetworkGameServerTransport`，通过 GGNetwork 的主线程驱动发送 `UnityWebRequest`。
+回环 HTTP 页使用 GGNetwork Transport `0.1.0-preview.2` 的 `RawHttpClient`，由 Unity Package Manager 按提交解析。
+体验页持有客户端，每次操作创建一个请求，退出时取消剩余请求并释放客户端。在响应快照上读取 HTTP 状态和响应正文。
 `ShowcaseServer` 在 `127.0.0.1` 提供固定成功、业务失败和 503 响应。界面分别显示 HTTP 状态和业务码，
 所以库存不足会显示 HTTP 200、业务 409。503 可显式重试一次或取消，点击取消当前请求会使本次结果失效。
-旧 `ggsource` 的 HTTP 链路仍使用 BestHTTP。
+游戏服认证继续使用 GGUser 的会话适配器，旧 `ggsource` 的 HTTP 链路继续使用 BestHTTP。
+[GGNetwork Transport 接入说明](https://github.com/gonglei007/GGFramework-GGNetwork/blob/transport-v0.1.0-preview.2/Transport/README.md)
 
 `ShowcaseSDK` 显式注入 Demo `UserSystem`，不会被生产 `SDKFactory` 默认选中。
 UID 位于 `Application.persistentDataPath/GGFrameworkShowcase/demo-uid.txt`；不复用旧业务 UID 文件。

@@ -16,6 +16,8 @@ Demo 通过公开 GitHub UPM 依赖固定使用 **Core v0.4.0-preview.2**，可�
 
 [音频 / 存档](documents/optional-core-showcase.md)使用 Core 的 Audio 和 Persistence 可选包，固定到同一 GitHub 提交 `10dcb4e`。可体验音效声部复用、音乐暂停续播、旧存档写入被拒绝以及备份保留。
 
+「HTTP 请求」页通过 UPM 使用 GGNetwork Transport `0.1.0-preview.2`，可验证本地请求、业务错误、503 手动重试和取消。[HTTP 操作说明](documents/showcase-guide.md#http-与-sdk-的边界)
+
 完整依赖图、工程锁定版本和源码副本边界由[架构文档中心](https://github.com/gonglei007/GGFramework-Docs#模块关系)统一维护。
 
 ## 快速开始

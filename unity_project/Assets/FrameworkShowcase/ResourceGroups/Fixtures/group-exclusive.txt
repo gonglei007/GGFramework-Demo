@@ -1,0 +1,1 @@
+Lobby-only configuration released when Lobby closes.

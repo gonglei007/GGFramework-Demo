@@ -290,6 +290,7 @@ namespace GGFramework.Demo
         {
             disposed = true;
             StopAllCoroutines();
+            DisposeGroupExperience();
             DisposeHotUpdate();
             DisposeBudgetExperience();
             currentRequest?.Abort();

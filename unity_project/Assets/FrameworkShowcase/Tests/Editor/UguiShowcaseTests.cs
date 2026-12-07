@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Reflection;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -13,17 +14,21 @@ namespace GGFramework.Demo.Tests
     {
         const string DemoScene = "Assets/FrameworkShowcase/Scenes/UguiDemo.unity";
         const string LobbyScene = "Assets/FrameworkShowcase/Scenes/FrameworkShowcase.unity";
-        private Scene demo;
-        private Scene previous;
+        private const string OwnsLobbyKey = "GGFramework.Demo.ShowcaseTests.OwnsLobby";
+
+        private static void OpenLobby()
+        {
+            var lobby = EditorSceneManager.OpenScene(LobbyScene, OpenSceneMode.Additive);
+            SessionState.SetBool(OwnsLobbyKey, true);
+            SceneManager.SetActiveScene(lobby);
+        }
 
         [UnityTest]
         public IEnumerator DemoSceneRunsTheFrameworkFlowInPlayMode()
         {
             Assert.That(GameObject.FindWithTag("UIRoot"), Is.Null, "Run this test in an empty scene.");
             Assert.That(SceneManager.GetSceneByPath(LobbyScene).isLoaded, Is.False, "Close the showcase scene before running this test.");
-            previous = SceneManager.GetActiveScene();
-            demo = EditorSceneManager.OpenScene(LobbyScene, OpenSceneMode.Additive);
-            SceneManager.SetActiveScene(demo);
+            OpenLobby();
             yield return new EnterPlayMode();
             yield return null;
             var navigation = System.Type.GetType("GGFramework.Demo.ShowcaseUguiNavigation, Assembly-CSharp", true);
@@ -105,16 +110,62 @@ namespace GGFramework.Demo.Tests
             yield return null;
         }
 
+        [UnityTest]
+        public IEnumerator ResourceGroupsLoadInParallelAndKeepSharedAssetUntilLastRelease()
+        {
+            Assert.That(GameObject.FindWithTag("UIRoot"), Is.Null, "Run this test in an empty scene.");
+            Assert.That(SceneManager.GetSceneByPath(LobbyScene).isLoaded, Is.False, "Close the showcase scene before running this test.");
+            var fixture = System.IO.Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles", "groups-manifest.json");
+            if (!System.IO.File.Exists(fixture))
+                Assert.Ignore("Build Sample Bundles before running the resource group integration test.");
+            OpenLobby();
+            yield return new EnterPlayMode();
+            yield return null;
+            yield return ExerciseResourceGroups();
+            yield return new ExitPlayMode();
+        }
+
+        private static IEnumerator ExerciseResourceGroups()
+        {
+            var type = System.Type.GetType("GGFramework.Demo.FrameworkShowcase, Assembly-CSharp", true);
+            var showcase = Object.FindFirstObjectByType(type);
+            Assert.That(showcase, Is.Not.Null);
+            bool Flag(string name) => (bool)type.GetProperty(name).GetValue(showcase);
+            string Report() => (string)type.GetProperty("GroupReport").GetValue(showcase);
+
+            for (int run = 0; run < 2; run++)
+            {
+                type.GetMethod("StartGroupExperience").Invoke(showcase, null);
+                Assert.That(Flag("BothGroupBatchesPending"), Is.True, Report());
+                yield return WaitUntilGroupsIdle(() => Flag("GroupsBusy"));
+                Assert.That(Flag("GroupsLoaded"), Is.True, Report());
+                type.GetMethod("ReleaseLobbyGroup").Invoke(showcase, null);
+                yield return WaitUntilGroupsIdle(() => Flag("GroupsBusy"));
+                Assert.That(Flag("LobbyReleaseVerified"), Is.True, Report());
+                type.GetMethod("ReleaseRoomGroup").Invoke(showcase, null);
+                yield return WaitUntilGroupsIdle(() => Flag("GroupsBusy"));
+                Assert.That(Flag("RoomReleaseVerified"), Is.True, Report());
+            }
+        }
+
+        private static IEnumerator WaitUntilGroupsIdle(System.Func<bool> busy)
+        {
+            float deadline = Time.realtimeSinceStartup + 20;
+            while (busy() && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(busy(), Is.False, "Resource group exercise timed out.");
+        }
+
         [UnityTearDown]
         public IEnumerator RestoreScene()
         {
             if (Application.isPlaying) yield return new ExitPlayMode();
-            if (demo.IsValid())
+            // Fixture fields may be recreated during the Play Mode domain reload.
+            if (SessionState.GetBool(OwnsLobbyKey, false))
             {
-                demo = SceneManager.GetSceneByPath(LobbyScene);
-                if (demo.IsValid() && demo.isLoaded) EditorSceneManager.CloseScene(demo, true);
+                var lobby = SceneManager.GetSceneByPath(LobbyScene);
+                if (lobby.IsValid() && lobby.isLoaded) EditorSceneManager.CloseScene(lobby, true);
+                SessionState.EraseBool(OwnsLobbyKey);
             }
-            if (previous.IsValid() && previous.isLoaded) SceneManager.SetActiveScene(previous);
         }
 
         private static void Press(Transform owner, string path) =>

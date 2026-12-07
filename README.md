@@ -12,7 +12,7 @@ GGFramework 的 Unity 集成演示与开发者体验大厅，覆盖 Core、资�
 
 ## 模块关系
 
-Demo 通过公开 GitHub UPM 依赖固定使用 **Core v0.4.0-preview.1**，可单独克隆。大厅的 **新版 GGUI · UGUI 体验** 使用仓库内固定的 GGUI 源码快照，涵盖页面、模态对话框和加载等待流程。其余入口沿用工程内的模块源码副本。 [GGUI 来源与更新方式](documents/ugui-showcase.md)
+Demo 通过公开 GitHub UPM 依赖固定使用 **Core v0.4.0-preview.1**，可单独克隆。大厅另有两个基于固定源码快照的新体验：[新版 GGUI](documents/ugui-showcase.md) 演示页面、对话框及加载等待，[新版 GGResource](documents/resource-groups-showcase.md) 演示双组并行加载和共享资源释放。
 
 完整依赖图、工程锁定版本和源码副本边界由[架构文档中心](https://github.com/gonglei007/GGFramework-Docs#模块关系)统一维护。
 

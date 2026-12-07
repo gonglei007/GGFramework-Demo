@@ -69,6 +69,7 @@ namespace GGFramework.Demo.Editor
             var builds = new[]
             {
                 new AssetBundleBuild { assetBundleName = "showcaseconfig", assetNames = new[] { FrameworkShowcase.BundleAsset } },
+                new AssetBundleBuild { assetBundleName = FrameworkShowcase.GroupBundle, assetNames = FrameworkShowcase.GroupBundleAssets },
                 HotUpdateBuild("v1"),
                 HotUpdateBuild("v2")
             };
@@ -80,6 +81,14 @@ namespace GGFramework.Demo.Editor
                 crc, new FileInfo(bundleFile).Length, "showcaseconfig", true, new[] { FrameworkShowcase.BundleAsset }, new string[0]);
             var manifest = new Loxodon.Framework.Bundles.BundleManifest(new System.Collections.Generic.List<Loxodon.Framework.Bundles.BundleInfo> { info }, "1.0.0");
             File.WriteAllText(Path.Combine(directory, "manifest.json"), manifest.ToJson());
+            string groupsFile = Path.Combine(directory, FrameworkShowcase.GroupBundle);
+            BuildPipeline.GetCRCForAssetBundle(groupsFile, out uint groupsCrc);
+            var groupsInfo = new Loxodon.Framework.Bundles.BundleInfo(FrameworkShowcase.GroupBundle, "",
+                unityManifest.GetAssetBundleHash(FrameworkShowcase.GroupBundle), groupsCrc, new FileInfo(groupsFile).Length,
+                FrameworkShowcase.GroupBundle, true, FrameworkShowcase.GroupBundleAssets, Array.Empty<string>());
+            var groupsManifest = new Loxodon.Framework.Bundles.BundleManifest(
+                new System.Collections.Generic.List<Loxodon.Framework.Bundles.BundleInfo> { groupsInfo }, "1.0.0");
+            File.WriteAllText(Path.Combine(directory, FrameworkShowcase.GroupManifest), groupsManifest.ToJson());
             foreach (string version in new[] { "v1", "v2", "v3" })
                 PublishHotUpdateFixture(directory, unityManifest, version);
             Debug.Log("Sample bundles built for " + target + " at " + directory);

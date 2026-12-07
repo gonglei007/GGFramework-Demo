@@ -1,0 +1,1 @@
+Shared UI configuration owned by both Lobby and Room.

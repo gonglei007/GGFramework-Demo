@@ -204,6 +204,76 @@ namespace GGFramework.Demo.Tests
             Assert.That(ready(), Is.True, "The WebSocket step timed out.");
         }
 
+        [UnityTest]
+        public IEnumerator GameServerAuthRefreshesThenRelogsAndRevokesSession()
+        {
+            Assert.That(GameObject.FindWithTag("UIRoot"), Is.Null, "Run this test in an empty scene.");
+            Assert.That(SceneManager.GetSceneByPath(LobbyScene).isLoaded, Is.False, "Close the showcase scene before running this test.");
+            OpenLobby();
+            yield return new EnterPlayMode();
+            yield return null;
+            yield return ExerciseGameServerAuth();
+            yield return new ExitPlayMode();
+        }
+
+        private static IEnumerator ExerciseGameServerAuth()
+        {
+            var type = System.Type.GetType("GGFramework.Demo.FrameworkShowcase, Assembly-CSharp", true);
+            var showcase = Object.FindFirstObjectByType(type);
+            Assert.That(showcase, Is.Not.Null);
+            T Read<T>(string name) => (T)type.GetProperty(name).GetValue(showcase);
+            void Call(string name, params object[] args) => type.GetMethod(name).Invoke(showcase, args);
+
+            Call("LoginToShowcaseGameServer");
+            yield return AwaitAuth(() => Read<bool>("AuthBusy"));
+            Assert.That(Read<bool>("AuthSignedIn"), Is.True, Read<string>("AuthStatus"));
+            Assert.That(Read<bool>("AuthServerSessionActive"), Is.True);
+            Assert.That(Read<int>("AuthProfileReads"), Is.EqualTo(1));
+            int initialGeneration = Read<int>("AuthGeneration");
+            Assert.That(initialGeneration, Is.GreaterThan(0));
+
+            Call("ExpireShowcaseGameToken", false);
+            yield return AwaitAuth(() => Read<bool>("AuthBusy"));
+            Assert.That(Read<bool>("AuthSignedIn"), Is.True, Read<string>("AuthStatus"));
+            Assert.That(Read<int>("AuthUnauthorizedResponses"), Is.EqualTo(1));
+            Assert.That(Read<int>("AuthRefreshSuccesses"), Is.EqualTo(1));
+            Assert.That(Read<int>("AuthProfileReads"), Is.EqualTo(2));
+            int refreshedGeneration = Read<int>("AuthGeneration");
+            Assert.That(refreshedGeneration, Is.GreaterThan(initialGeneration));
+
+            Call("ExpireShowcaseGameToken", true);
+            yield return AwaitAuth(() => Read<bool>("AuthBusy"));
+            Assert.That(Read<bool>("AuthSignedIn"), Is.False);
+            Assert.That(Read<bool>("AuthNeedsLogin"), Is.True, Read<string>("AuthStatus"));
+            Assert.That(Read<bool>("AuthServerSessionActive"), Is.False);
+            Assert.That(Read<int>("AuthUnauthorizedResponses"), Is.EqualTo(2));
+            Assert.That(Read<int>("AuthRefreshFailures"), Is.EqualTo(1));
+            Assert.That(Read<int>("AuthProfileReads"), Is.EqualTo(2), "Rejected refresh must not retry the profile.");
+
+            Call("LoginToShowcaseGameServer");
+            yield return AwaitAuth(() => Read<bool>("AuthBusy"));
+            Assert.That(Read<bool>("AuthSignedIn"), Is.True, Read<string>("AuthStatus"));
+            Assert.That(Read<bool>("AuthNeedsLogin"), Is.False);
+            Assert.That(Read<int>("AuthGeneration"), Is.GreaterThan(refreshedGeneration));
+            Assert.That(Read<int>("AuthProfileReads"), Is.EqualTo(3));
+
+            Call("LogoutFromShowcaseGameServer");
+            yield return AwaitAuth(() => Read<bool>("AuthBusy"));
+            Assert.That(Read<bool>("AuthLogoutConfirmed"), Is.True, Read<string>("AuthStatus"));
+            Assert.That(Read<bool>("AuthSignedIn"), Is.False);
+            Assert.That(Read<bool>("AuthServerSessionActive"), Is.False);
+            Call("ReadShowcaseGameProfile");
+            Assert.That(Read<bool>("AuthBusy"), Is.False);
+            Assert.That(Read<int>("AuthProfileReads"), Is.EqualTo(3));
+        }
+
+        private static IEnumerator AwaitAuth(System.Func<bool> busy)
+        {
+            float deadline = Time.realtimeSinceStartup + 12;
+            while (busy() && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(busy(), Is.False, "The game server request did not finish.");
+        }
+
         [UnityTearDown]
         public IEnumerator RestoreScene()
         {

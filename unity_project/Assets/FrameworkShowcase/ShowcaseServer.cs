@@ -5,6 +5,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
+using SimpleJson;
 
 namespace GGFramework.Demo
 {
@@ -16,6 +17,7 @@ namespace GGFramework.Demo
         private readonly Thread worker;
         private readonly Dictionary<string, string> releaseFiles = new Dictionary<string, string>(StringComparer.Ordinal);
         private volatile bool stopped;
+        internal ShowcaseAuthFixture Auth { get; } = new ShowcaseAuthFixture();
         public string Address { get; private set; }
 
         public ShowcaseServer(string bundleDirectory)
@@ -42,18 +44,38 @@ namespace GGFramework.Demo
                         client.ReceiveTimeout = 1500;
                         client.SendTimeout = 1500;
                         using (var stream = client.GetStream())
-                        using (var reader = new StreamReader(stream, Encoding.ASCII, false, 1024, true))
                         {
-                            string first = reader.ReadLine() ?? "";
+                            string first = ReadHeaderLine(stream);
                             string header;
                             int length = 0;
-                            while (!string.IsNullOrEmpty(header = reader.ReadLine()))
+                            string authorization = null;
+                            int headerCount = 0;
+                            while ((header = ReadHeaderLine(stream)).Length > 0)
+                            {
+                                if (++headerCount > 64) throw new IOException("Too many fixture headers.");
                                 if (header.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))
-                                    int.TryParse(header.Substring(15).Trim(), out length);
-                            if (length > 65536) throw new IOException("Fixture request too large.");
-                            // Demo sends ASCII JSON; drain its body before closing the connection.
-                            for (int i = 0; i < length; i++) if (reader.Read() < 0) break;
+                                {
+                                    if (!int.TryParse(header.Substring(15).Trim(), out length) || length < 0 || length > 65536)
+                                        throw new IOException("Invalid fixture request size.");
+                                }
+                                else if (header.StartsWith("Authorization:", StringComparison.OrdinalIgnoreCase))
+                                    authorization = header.Substring("Authorization:".Length).Trim();
+                            }
+                            var payload = new byte[length];
+                            for (int offset = 0; offset < length;)
+                            {
+                                int read = stream.Read(payload, offset, length - offset);
+                                if (read == 0) throw new EndOfStreamException();
+                                offset += read;
+                            }
                             string[] request = first.Split(' ');
+                            if (request.Length >= 2 && request[0] == "POST" && request[1].StartsWith("/ggaccount/", StringComparison.Ordinal))
+                            {
+                                SimpleJson.SimpleJson.TryDeserializeObject(Encoding.UTF8.GetString(payload), out var decoded);
+                                var (status, response) = Auth.Post(request[1], authorization, decoded as JsonObject);
+                                WriteResponse(stream, status, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(response.ToString()));
+                                continue;
+                            }
                             if (request.Length >= 2 && request[1].StartsWith("/hot-update/", StringComparison.Ordinal))
                             {
                                 SendReleaseFile(stream, request[0], request[1]);
@@ -74,6 +96,19 @@ namespace GGFramework.Demo
                     // A canceled request or listener shutdown is normal for this fixture.
                 }
             }
+        }
+
+        private static string ReadHeaderLine(NetworkStream stream)
+        {
+            var line = new StringBuilder();
+            while (line.Length < 8192)
+            {
+                int value = stream.ReadByte();
+                if (value < 0) throw new EndOfStreamException();
+                if (value == '\n') return line.ToString();
+                if (value != '\r') line.Append((char)value);
+            }
+            throw new IOException("Fixture header too long.");
         }
 
         private void SendReleaseFile(NetworkStream stream, string method, string target)

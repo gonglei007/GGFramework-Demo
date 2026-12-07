@@ -294,6 +294,7 @@ namespace GGFramework.Demo
         {
             disposed = true;
             StopAllCoroutines();
+            DisposeAuthExperience();
             CloseShowcaseSocket();
             DisposeGroupExperience();
             DisposeHotUpdate();

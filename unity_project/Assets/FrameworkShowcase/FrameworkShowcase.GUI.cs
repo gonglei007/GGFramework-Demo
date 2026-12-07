@@ -208,6 +208,7 @@ namespace GGFramework.Demo
         }
         private void DrawUser()
         {
+            DrawGameServerAuth();
             Heading("用户：可替换 SDK 与完整回调", "模拟 SDK 注入 UserSystem，编辑器和桌面 Player 都能体验。登录失败后按登录重试；支付按钮只产生本地事件。UID 保存在独立示例目录，重启后保持一致。");
             GUILayout.Label("UID：" + SimulatedSDK.UID + "\n登录状态：" + (LoggedIn ? "已登录" : "未登录") + "    事件数：" + UserEventCount, textStyle);
             GUILayout.BeginHorizontal();

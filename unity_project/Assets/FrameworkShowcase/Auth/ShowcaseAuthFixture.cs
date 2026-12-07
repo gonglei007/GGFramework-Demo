@@ -1,0 +1,96 @@
+using System;
+using SimpleJson;
+
+namespace GGFramework.Demo
+{
+    // Single test account and in-memory credentials for the loopback fixture.
+    internal sealed class ShowcaseAuthFixture
+    {
+        internal const string Channel = "showcase";
+        internal const string ChannelUid = "local-player";
+        internal const string ChannelTicket = "showcase-local-ticket";
+        internal const string Login = "/ggaccount/token";
+        internal const string Profile = "/ggaccount/profile";
+        internal const string Refresh = "/ggaccount/refresh";
+        internal const string Logout = "/ggaccount/logout";
+
+        private readonly object gate = new object();
+        private string access;
+        private string refresh;
+        private DateTime expires;
+        private bool refreshRevoked;
+        private int generation;
+        internal bool HasSession { get { lock (gate) return !string.IsNullOrEmpty(refresh); } }
+
+        internal bool ExpireAccess(bool revokeRefresh)
+        {
+            lock (gate)
+            {
+                if (refresh == null) return false;
+                expires = DateTime.MinValue;
+                refreshRevoked = revokeRefresh;
+                return true;
+            }
+        }
+
+        internal (string status, JsonObject body) Post(string path, string authorization, JsonObject request)
+        {
+            lock (gate)
+            {
+                switch (path)
+                {
+                    case Login:
+                        if (Value(request, "channel") != Channel || Value(request, "channelUid") != ChannelUid ||
+                            Value(request, "channelToken") != ChannelTicket) return Rejected("invalid login ticket");
+                        return IssueTokens();
+                    case Profile:
+                        if (access == null || authorization != "Bearer " + access || DateTime.UtcNow >= expires)
+                            return Rejected("access token expired or invalid");
+                        return ("200 OK", new JsonObject { ["platformUid"] = ChannelUid, ["coins"] = 128, ["sessionGeneration"] = generation });
+                    case Refresh:
+                        if (refresh == null || Value(request, "refreshToken") != refresh) return Rejected("invalid refresh token");
+                        if (refreshRevoked)
+                        {
+                            Clear();
+                            return Rejected("refresh token revoked");
+                        }
+                        return IssueTokens();
+                    case Logout:
+                        if (refresh == null || Value(request, "refreshToken") != refresh) return Rejected("invalid session");
+                        Clear();
+                        return ("200 OK", new JsonObject { ["loggedOut"] = true });
+                    default:
+                        return ("404 Not Found", new JsonObject { ["error"] = "unknown auth route" });
+                }
+            }
+        }
+
+        private (string, JsonObject) IssueTokens()
+        {
+            access = Guid.NewGuid().ToString("N");
+            refresh = Guid.NewGuid().ToString("N");
+            expires = DateTime.UtcNow.AddMinutes(2);
+            refreshRevoked = false;
+            return ("200 OK", new JsonObject
+            {
+                ["platformUid"] = ChannelUid,
+                ["platformToken"] = access,
+                ["refreshToken"] = refresh,
+                ["sessionGeneration"] = ++generation
+            });
+        }
+
+        private void Clear()
+        {
+            access = refresh = null;
+            expires = DateTime.MinValue;
+            refreshRevoked = false;
+        }
+
+        private static (string, JsonObject) Rejected(string reason) =>
+            ("401 Unauthorized", new JsonObject { ["error"] = reason });
+
+        private static string Value(JsonObject body, string key) =>
+            body != null && body.TryGetValue(key, out var value) ? value?.ToString() : null;
+    }
+}

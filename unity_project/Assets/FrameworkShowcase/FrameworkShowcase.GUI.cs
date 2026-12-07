@@ -113,6 +113,7 @@ namespace GGFramework.Demo
         }
         private void DrawWelcome()
         {
+            Button("新版 GGUI · UGUI 体验", ShowcaseUguiNavigation.Open);
             Heading("从一个操作开始，观察框架怎样响应", "建议依次体验：Core → 资源 → HTTP → UI → 用户。每页给出操作顺序与预期结果，下方记录实际回调。");
             GUILayout.Label("01  Core：发布金币事件，解锁状态转移；取出与归还同一池对象。\n\n02  资源：异步读取本地配置，再次加载命中缓存，释放两个引用。\n\n03  HTTP：成功、业务失败、503、取消与手动重试。\n\n04  UI：主页 → 背包 → 详情窗口 → 返回，观察页面栈与窗口归属。\n\n05  SDK：登录失败后重试、稳定 UID、模拟支付三种结果、登出再登录。\n\n06  Lua：修改计算规则，执行脚本并获取 C# 返回值。", textStyle);
             GUILayout.Space(16);

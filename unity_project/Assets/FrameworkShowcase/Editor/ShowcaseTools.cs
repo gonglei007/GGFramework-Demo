@@ -125,7 +125,7 @@ namespace GGFramework.Demo.Editor
                 PlayerSettings.insecureHttpOption = InsecureHttpOption.DevelopmentOnly;
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
-                    scenes = new[] { ScenePath },
+                    scenes = new[] { ScenePath, ShowcaseUguiNavigation.ScenePath },
                     locationPathName = "output/showcase/GGFrameworkDemo.exe",
                     target = BuildTarget.StandaloneWindows64,
                     options = BuildOptions.Development

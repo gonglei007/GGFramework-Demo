@@ -155,6 +155,55 @@ namespace GGFramework.Demo.Tests
             Assert.That(busy(), Is.False, "Resource group exercise timed out.");
         }
 
+        [UnityTest]
+        public IEnumerator WebSocketEchoPushAndReconnectThroughLoopback()
+        {
+            Assert.That(GameObject.FindWithTag("UIRoot"), Is.Null, "Run this test in an empty scene.");
+            Assert.That(SceneManager.GetSceneByPath(LobbyScene).isLoaded, Is.False, "Close the showcase scene before running this test.");
+            OpenLobby();
+            yield return new EnterPlayMode();
+            yield return null;
+            yield return ExerciseWebSocket();
+            yield return new ExitPlayMode();
+        }
+
+        private static IEnumerator ExerciseWebSocket()
+        {
+            var type = System.Type.GetType("GGFramework.Demo.FrameworkShowcase, Assembly-CSharp", true);
+            var showcase = Object.FindFirstObjectByType(type);
+            Assert.That(showcase, Is.Not.Null);
+            T Read<T>(string name) => (T)type.GetProperty(name).GetValue(showcase);
+            void Call(string name, params object[] args) => type.GetMethod(name).Invoke(showcase, args);
+
+            Call("OpenShowcaseSocket");
+            yield return AwaitSocket(() => Read<bool>("SocketConnected") && Read<int>("SocketPushCount") >= 1);
+            int first = Read<int>("SocketConnectionId");
+            Assert.That(first, Is.GreaterThan(0));
+            Call("SendShowcaseSocketEcho", "你好 WebSocket");
+            yield return AwaitSocket(() => Read<string>("SocketEcho") == "你好 WebSocket");
+            Call("RequestShowcaseSocketPush");
+            yield return AwaitSocket(() => Read<string>("SocketPush") == "server push");
+            int pushes = Read<int>("SocketPushCount");
+
+            Call("DropShowcaseSocketFromServer");
+            yield return AwaitSocket(() => Read<int>("SocketDisconnects") == 1 &&
+                Read<bool>("SocketConnected") && Read<int>("SocketConnectionId") != first &&
+                Read<int>("SocketPushCount") > pushes);
+            Call("SendShowcaseSocketEcho", "after reconnect");
+            yield return AwaitSocket(() => Read<string>("SocketEcho") == "after reconnect");
+            Call("CloseShowcaseSocket");
+            yield return new WaitForSecondsRealtime(1);
+            Assert.That(Read<bool>("SocketConnected"), Is.False);
+            Assert.That(Read<string>("SocketStatus"), Is.EqualTo("已断开"));
+        }
+
+        private static IEnumerator AwaitSocket(System.Func<bool> ready)
+        {
+            float deadline = Time.realtimeSinceStartup + 12;
+            while (!ready() && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(ready(), Is.True, "The WebSocket step timed out.");
+        }
+
         [UnityTearDown]
         public IEnumerator RestoreScene()
         {

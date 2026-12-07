@@ -1,0 +1,197 @@
+using System;
+using System.Collections.Concurrent;
+using GGFramework.GGNetwork.Socket;
+using SimpleJson;
+using UnityEngine;
+
+namespace GGFramework.Demo
+{
+    public partial class FrameworkShowcase
+    {
+        private const float SocketRetryDelay = .65f;
+        private const int SocketRetryLimit = 3;
+        private readonly ConcurrentQueue<(int generation, Action update)> socketUpdates =
+            new ConcurrentQueue<(int generation, Action update)>();
+        private ShowcaseWebSocketServer socketServer;
+        private WebSocketPomeloClient socketClient;
+        private int socketGeneration;
+        private int socketRetries;
+        private float socketRetryAt = -1f;
+        private float socketConnectDeadline = -1f;
+        private bool socketWanted;
+        private string socketMessage = "你好，GGNetwork";
+        private int socketEchoRequest;
+        private float socketEchoDeadline = -1f;
+
+        public bool SocketConnected { get; private set; }
+        public int SocketConnectionId { get; private set; }
+        public int SocketDisconnects { get; private set; }
+        public int SocketPushCount { get; private set; }
+        public string SocketEcho { get; private set; } = "";
+        public string SocketPush { get; private set; } = "";
+        public string SocketStatus { get; private set; } = "未连接";
+
+        public void OpenShowcaseSocket()
+        {
+            if (socketWanted) return;
+            try
+            {
+                socketServer = new ShowcaseWebSocketServer();
+                socketWanted = true;
+                socketRetries = 0;
+                SocketDisconnects = SocketPushCount = SocketConnectionId = 0;
+                SocketEcho = SocketPush = "";
+                StartSocketAttempt(false);
+            }
+            catch (Exception error)
+            {
+                CloseShowcaseSocket();
+                SocketStatus = "无法启动本地 WebSocket：" + error.Message;
+                Log(SocketStatus);
+            }
+        }
+
+        private void StartSocketAttempt(bool retry)
+        {
+            InvalidateSocketAttempt();
+            int generation = socketGeneration;
+            int connection = 0;
+            var client = new WebSocketPomeloClient();
+            socketClient = client;
+            socketConnectDeadline = Time.realtimeSinceStartup + 10f;
+            SocketStatus = retry ? $"第 {socketRetries} 次重连中…" : "正在连接并握手…";
+            client.OnNetWorkStateChanged += state => socketUpdates.Enqueue((generation, () =>
+            {
+                if (state == WsNetWorkState.CONNECTED)
+                {
+                    SocketConnected = true;
+                    SocketConnectionId = connection;
+                    socketRetries = 0;
+                    socketConnectDeadline = -1f;
+                    SocketStatus = $"已连接 · 会话 #{SocketConnectionId}";
+                    Log(SocketStatus);
+                }
+                else if (state == WsNetWorkState.DISCONNECTED || state == WsNetWorkState.ERROR || state == WsNetWorkState.TIMEOUT)
+                    ScheduleSocketRetry();
+            }));
+            client.On("demo.event", data =>
+            {
+                string text = data.TryGetValue("text", out var value) ? value?.ToString() : "";
+                socketUpdates.Enqueue((generation, () =>
+                {
+                    SocketPush = text;
+                    SocketPushCount++;
+                    Log("WebSocket 推送：" + text);
+                }));
+            });
+            client.Connect(socketServer.Address, null, handshake =>
+            {
+                if (handshake.TryGetValue("connection", out var id)) connection = Convert.ToInt32(id);
+            });
+        }
+
+        public void SendShowcaseSocketEcho(string text)
+        {
+            if (!SocketConnected || socketEchoDeadline >= 0 || string.IsNullOrEmpty(text)) return;
+            int generation = socketGeneration;
+            int request = ++socketEchoRequest;
+            SocketEcho = "";
+            socketEchoDeadline = Time.realtimeSinceStartup + 5f;
+            socketClient.Request("demo.echo", new JsonObject { ["text"] = text }, data =>
+            {
+                string echo = data.TryGetValue("text", out var value) ? value?.ToString() : "";
+                socketUpdates.Enqueue((generation, () =>
+                {
+                    if (request != socketEchoRequest) return;
+                    socketEchoDeadline = -1f;
+                    SocketEcho = echo;
+                    Log("WebSocket 回显：" + echo);
+                }));
+            });
+        }
+
+        public void RequestShowcaseSocketPush()
+        {
+            if (SocketConnected) socketClient.Notify("demo.push", new JsonObject());
+        }
+
+        public void DropShowcaseSocketFromServer()
+        {
+            if (SocketConnected) socketClient.Notify("demo.drop", new JsonObject());
+        }
+
+        public void CloseShowcaseSocket()
+        {
+            socketWanted = false;
+            InvalidateSocketAttempt();
+            socketServer?.Dispose();
+            socketServer = null;
+            SocketStatus = "已断开";
+        }
+
+        private void InvalidateSocketAttempt()
+        {
+            socketGeneration++;
+            socketClient?.Dispose();
+            socketClient = null;
+            SocketConnected = false;
+            socketRetryAt = socketConnectDeadline = socketEchoDeadline = -1f;
+        }
+
+        private void ScheduleSocketRetry()
+        {
+            if (!socketWanted || socketRetryAt >= 0f) return;
+            if (SocketConnected) SocketDisconnects++;
+            SocketConnected = false;
+            socketConnectDeadline = socketEchoDeadline = -1f;
+            if (socketRetries >= SocketRetryLimit)
+            {
+                CloseShowcaseSocket();
+                SocketStatus = "达到重连上限，请重新连接。";
+                Log(SocketStatus);
+                return;
+            }
+            socketRetryAt = Time.realtimeSinceStartup + SocketRetryDelay;
+            SocketStatus = "连接中断，等待自动重连…";
+            Log(SocketStatus);
+        }
+
+        private void UpdateShowcaseSocket()
+        {
+            while (socketUpdates.TryDequeue(out var item))
+                if (socketWanted && item.generation == socketGeneration) item.update();
+            if (!socketWanted) return;
+            float now = Time.realtimeSinceStartup;
+            if (socketConnectDeadline >= 0f && now >= socketConnectDeadline) ScheduleSocketRetry();
+            if (socketRetryAt >= 0f && now >= socketRetryAt)
+            {
+                socketRetries++;
+                StartSocketAttempt(true);
+            }
+            if (socketEchoDeadline >= 0f && now >= socketEchoDeadline)
+            {
+                socketEchoDeadline = -1;
+                socketEchoRequest++;
+                Log("WebSocket 回显超时，可重新发送。");
+            }
+        }
+
+        private void DrawWebSocketExperience()
+        {
+            GUILayout.Space(18);
+            Heading("GGNetwork · WebSocket 长连接", "连接本地服务后发送消息或请求推送。让服务端断开连接，观察自动重连和新会话编号。");
+            GUILayout.Label(SocketStatus + (socketServer == null ? "" : "\n" + socketServer.Address), textStyle);
+            GUILayout.BeginHorizontal();
+            Button("连接本地 WebSocket", OpenShowcaseSocket, !socketWanted);
+            Button("主动断开", CloseShowcaseSocket, socketWanted);
+            Button("模拟服务端断线", DropShowcaseSocketFromServer, SocketConnected);
+            GUILayout.EndHorizontal();
+            socketMessage = GUILayout.TextField(socketMessage, 120);
+            GUILayout.BeginHorizontal();
+            Button("发送并接收回显", () => SendShowcaseSocketEcho(socketMessage), SocketConnected && socketEchoDeadline < 0);
+            Button("请求服务端推送", RequestShowcaseSocketPush, SocketConnected);
+            GUILayout.EndHorizontal();
+            GUILayout.Label($"回显：{SocketEcho}\n最近推送：{SocketPush}（共 {SocketPushCount} 条）", smallStyle);
+        }
+    }
+}

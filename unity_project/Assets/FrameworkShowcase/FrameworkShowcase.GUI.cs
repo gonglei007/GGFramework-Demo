@@ -171,6 +171,7 @@ namespace GGFramework.Demo
         }
         private void DrawNetwork()
         {
+            DrawWebSocketExperience();
             Heading("HTTP：本机服务与异常交互", "请求经过 Demo HttpNetworkSystem → TaskSystem → BestHTTP → 本机 TCP HTTP 服务。选择 503 后取消，确认不会再次请求；也可手动重试。");
             GUILayout.Label(ServerAddress + "\n请求状态：" + (NetworkBusy ? "等待响应…" : "空闲") + "    返回码：" + NetworkCode, textStyle);
             GUILayout.BeginHorizontal();

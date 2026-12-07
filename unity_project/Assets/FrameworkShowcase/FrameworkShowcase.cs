@@ -101,7 +101,11 @@ namespace GGFramework.Demo
             Log("体验大厅已就绪。所有示例只使用本机数据与回环 HTTP。");
         }
 
-        private void Update() { Machine.Update(Time.deltaTime); }
+        private void Update()
+        {
+            Machine.Update(Time.deltaTime);
+            UpdateShowcaseSocket();
+        }
 
         public void Log(string message)
         {
@@ -290,6 +294,7 @@ namespace GGFramework.Demo
         {
             disposed = true;
             StopAllCoroutines();
+            CloseShowcaseSocket();
             DisposeGroupExperience();
             DisposeHotUpdate();
             DisposeBudgetExperience();

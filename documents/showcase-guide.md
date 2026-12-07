@@ -1,8 +1,8 @@
 # 开发者体验指南
 
-![Windows Player 实际运行界面](images/showcase.png)
+![Windows Player 开发者体验大厅，显示功能侧栏、操作区与操作记录](images/showcase-current.jpg)
 
-上图为 2026-11-19 的初版大厅；Core 0.4 新页的[实际窗口画面与操作说明](resource-budget-guide.md)及[2026-11-22 完整回归](verification-2026-11-22/README.md)单独记录。
+上图为 Windows Player 的「开始体验」页，侧栏包含「资源预算 / 队列」和「音频 / 存档」入口。[2026-11-19 初版截图](images/showcase.png)及[2026-11-22 回归记录](verification-2026-11-22/README.md)保留了此前的界面与验证结果。
 
 ## 启动
 

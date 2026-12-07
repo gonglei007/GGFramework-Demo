@@ -20,6 +20,10 @@ Demo 通过公开 GitHub UPM 依赖固定使用 **Core v0.4.0-preview.2**，可�
 
 ## 快速开始
 
+![Windows Player 的开发者体验大厅，左侧为功能入口，右侧为操作说明，下方为操作记录](documents/images/showcase-current.jpg)
+
+从左侧选择功能页。右侧显示操作说明和当前状态，下方的「操作记录」显示实际回调和结果。
+
 1. 安装 Git 并单独克隆本仓库：`git clone https://github.com/gonglei007/GGFramework-Demo.git`。无需克隆 Core 或其他模块仓库。
 2. 用 **Unity 6000.3.13f1** 打开 `unity_project`，等待导入完成。
 3. 选择菜单 **GGFramework → Demo → Play Showcase**，或打开 `Assets/FrameworkShowcase/Scenes/FrameworkShowcase.unity` 后播放。

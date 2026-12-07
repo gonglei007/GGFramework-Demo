@@ -7,7 +7,7 @@
 3. 点击「模拟过期且刷新被拒」。资料请求收到 401，刷新也被服务拒绝。Demo 清空本地会话，显示「重新登录游戏服」。点击它可取得新会话并继续读取资料。
 4. 点击「登出游戏服」。服务端确认撤销会话后，本地 Token 清空。界面会区分服务端确认撤销与仅本地退出。
 
-登录复用 [GGUser 8416a9a](https://github.com/gonglei007/GGFramework-GGUser/commit/8416a9a96c818442e77aaaeecc2041c52ece1225) 的 `GGGatewayClient.ExchangeToken`。登录、资料读取、刷新和登出均通过 Demo 中 GGNetwork 的 HTTP 调度发送。每次认证请求单独绑定访问 Token 和 HTTP 状态回调，Demo 管理刷新和重试。游戏服会话与页面下方的模拟 SDK 登录各自独立。
+示例固定使用 [GGUser f0349f6](https://github.com/gonglei007/GGFramework-GGUser/commit/f0349f60bbccd741c6581889c7c05339bb1aec0e) 的 `GameServerSession` 和 `GGNetworkGameServerTransport`。会话组件持有 Token，收到 401 后负责刷新和重试，适配器通过 GGNetwork 的 HTTP 驱动发出请求。Demo 提供本地服务、界面和测试操作；刷新次数与 401 次数由服务端记录。游戏服会话与页面下方的模拟 SDK 登录各自独立。
 
 示例 HTTP 服务只监听本机回环地址。演示票据和 Token 只用于当前运行的本地服务，不需要账号、外部后端或样例 AssetBundle。Tokens 保存在内存中，界面和操作日志显示会话编号和状态。
 

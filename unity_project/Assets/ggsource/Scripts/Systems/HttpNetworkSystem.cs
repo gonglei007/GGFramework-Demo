@@ -123,8 +123,8 @@ public class HttpNetworkSystem: Singleton<HttpNetworkSystem>
         }
     }
 
-    private void DoSendRequest(HTTPRequest request, bool showWaiting = true) {
-        if (showWaiting && onWaiting != null) {
+    private void DoSendRequest(HTTPRequest request) {
+        if (onWaiting != null) {
             onWaiting(true);
         }
         TaskSystem.Instance.QueueJob(() => {
@@ -132,30 +132,6 @@ public class HttpNetworkSystem: Singleton<HttpNetworkSystem>
             HTTPManager.SendRequest(request);
             return null;
         });
-    }
-
-    // Session callers handle 401/refresh themselves. Return the per-request status without
-    // consulting the legacy static token or invoking the global error/retry UI.
-    internal HTTPRequest PostJsonWithStatus(Uri url, string json, string accessToken, Action<int, string> completed)
-    {
-        var request = new HTTPRequest(url, HTTPMethods.Post, (sent, response) =>
-        {
-            if (sent.State == HTTPRequestStates.Finished && response != null)
-                completed(response.StatusCode, response.DataAsText);
-            else
-                completed(0, "");
-        })
-        {
-            ConnectTimeout = TimeSpan.FromSeconds(HttpConnectTimeout),
-            Timeout = TimeSpan.FromSeconds(HttpRequestTimeout),
-            RawData = Encoding.UTF8.GetBytes(json),
-            DisableRetry = true,
-            DisableCache = true
-        };
-        request.AddHeader("Content-Type", "application/json; charset=utf-8");
-        if (!string.IsNullOrEmpty(accessToken)) request.AddHeader("Authorization", "Bearer " + accessToken);
-        DoSendRequest(request, false);
-        return request;
     }
 
     /// <summary>

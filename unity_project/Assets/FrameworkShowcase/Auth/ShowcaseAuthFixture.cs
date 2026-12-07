@@ -20,7 +20,13 @@ namespace GGFramework.Demo
         private DateTime expires;
         private bool refreshRevoked;
         private int generation;
+        private int unauthorizedProfiles;
+        private int acceptedRefreshes;
+        private int rejectedRefreshes;
         internal bool HasSession { get { lock (gate) return !string.IsNullOrEmpty(refresh); } }
+        internal int UnauthorizedProfiles { get { lock (gate) return unauthorizedProfiles; } }
+        internal int AcceptedRefreshes { get { lock (gate) return acceptedRefreshes; } }
+        internal int RejectedRefreshes { get { lock (gate) return rejectedRefreshes; } }
 
         internal bool ExpireAccess(bool revokeRefresh)
         {
@@ -45,15 +51,24 @@ namespace GGFramework.Demo
                         return IssueTokens();
                     case Profile:
                         if (access == null || authorization != "Bearer " + access || DateTime.UtcNow >= expires)
+                        {
+                            unauthorizedProfiles++;
                             return Rejected("access token expired or invalid");
+                        }
                         return ("200 OK", new JsonObject { ["platformUid"] = ChannelUid, ["coins"] = 128, ["sessionGeneration"] = generation });
                     case Refresh:
-                        if (refresh == null || Value(request, "refreshToken") != refresh) return Rejected("invalid refresh token");
+                        if (refresh == null || Value(request, "refreshToken") != refresh)
+                        {
+                            rejectedRefreshes++;
+                            return Rejected("invalid refresh token");
+                        }
                         if (refreshRevoked)
                         {
+                            rejectedRefreshes++;
                             Clear();
                             return Rejected("refresh token revoked");
                         }
+                        acceptedRefreshes++;
                         return IssueTokens();
                     case Logout:
                         if (refresh == null || Value(request, "refreshToken") != refresh) return Rejected("invalid session");

@@ -4,14 +4,14 @@
 
 ## 执行范围
 
-| 仓库 | 实际执行 |
-|---|---|
-| Demo | Core EditMode 至少 104 项；构建本地 Bundle；Editor 冒烟至少 39 项；关闭 Domain Reload 两个完整播放周期各至少 38 项；三个旧 Prefab 实际导入；Windows x64 Mono Development Player 构建、冒烟至少 38 项、生命周期至少 38 项 |
-| Core main | 临时 Unity 宿主以绝对 `file:` 路径加载当前检出的包，运行预览版至少 104 项 EditMode；与 Demo 固定预览标签的包测试分别验证 |
-| GGResource | EditMode 至少 15 项；新增 PlayMode 至少 2 项，验证最后持有释放后的原生 TextAsset 销毁，以及显式独占组清理后的缓存和原生对象释放 |
-| GGNetwork | EditMode 至少 162 项，含未安装 BestHTTP 的明确失败 / 诊断关闭 |
-| GGUI | 现有 EditMode 至少 11 项，不宣称覆盖全部页面栈或 UGUI 后端 |
-| GGUser | EditMode 至少 71 项、PlayMode 至少 11 项；仍为本地假渠道 / 网关 |
+| 仓库 | 实际执行 | 当前契约 |
+|---|---|---|
+| Demo | 固定版本包和 Demo 的 Edit Mode、Audio Play Mode、示例 Bundle、Editor 冒烟与关闭 Domain Reload 的双轮生命周期、Prefab 导入、Windows x64 Mono Player 冒烟和生命周期 | [Demo](../../ci/unity-regression.json) |
+| Core | 临时 Unity 宿主以绝对 `file:` 路径加载当前检出的包，运行 Edit Mode | [Core](https://github.com/gonglei007/GGFramework-Core/blob/main/ci/unity-regression.json) |
+| GGResource | Edit Mode 和真实资源释放的 Play Mode | [GGResource](https://github.com/gonglei007/GGFramework-GGResource/blob/main/ci/unity-regression.json) |
+| GGNetwork | Edit Mode，含默认后端和可选依赖诊断 | [GGNetwork](https://github.com/gonglei007/GGFramework-GGNetwork/blob/main/ci/unity-regression.json) |
+| GGUI | 模块 Edit Mode | [GGUI](https://github.com/gonglei007/GGFramework-GGUI/blob/master/ci/unity-regression.json) |
+| GGUser | Edit Mode 和 Play Mode，使用本地模拟渠道与网关 | [GGUser](https://github.com/gonglei007/GGFramework-GGUser/blob/main/ci/unity-regression.json) |
 
 阈值用于防止空跑和整批用例丢失，新用例可增加数量。报告检查同时核对每个 case 的结果，拒绝任何 Failed / Skipped / Inconclusive。Demo 还必须包含 UI 归属、资源与池销毁、事件退订、迟到结果隔离、监听关闭、重开以及“两次实际退出且设置恢复”的证据，不能只统计 PASS 行。
 

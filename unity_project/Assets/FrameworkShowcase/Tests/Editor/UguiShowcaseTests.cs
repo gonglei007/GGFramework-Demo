@@ -52,8 +52,8 @@ namespace GGFramework.Demo.Tests
             nested.transform.SetParent(home, false);
             nested.overrideSorting = true;
             nested.sortingOrder = 30000;
-            var systemType = System.Type.GetType("GGFramework.GGUI.UISystem, Assembly-CSharp", true);
-            var pageType = System.Type.GetType("GGFramework.GGUI.UIPage, Assembly-CSharp", true);
+            var systemType = System.Type.GetType("GGFramework.GGUI.UISystem, GGFramework.GGUI.Runtime", true);
+            var pageType = System.Type.GetType("GGFramework.GGUI.UIPage, GGFramework.GGUI.Runtime", true);
             Assert.That(home.GetComponent(pageType), Is.Not.Null);
             var system = Object.FindFirstObjectByType(systemType);
             var pageLayer = System.Enum.Parse(systemType.GetNestedType("UILayer"), "Page");
@@ -99,6 +99,11 @@ namespace GGFramework.Demo.Tests
             navigation.GetMethod("ReturnToLobby").Invoke(null, null);
             yield return WaitForScene(LobbyScene);
             Assert.That(GameObject.FindWithTag("UIRoot").name, Is.EqualTo("Showcase UI Root"));
+            var review = System.Type.GetType("GGFramework.Demo.ShowcaseUguiSmoke, Assembly-CSharp", true);
+            var evidence = new System.Collections.Generic.List<string>();
+            yield return (IEnumerator)review.GetMethod("Exercise").Invoke(null, new object[] { evidence });
+            Assert.That(evidence, Has.Count.EqualTo(10));
+            System.IO.File.WriteAllLines("Logs/showcase-ugui-editor.txt", evidence);
             yield return new ExitPlayMode();
         }
 

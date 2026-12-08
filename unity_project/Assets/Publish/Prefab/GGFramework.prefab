@@ -155,7 +155,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 2215771998518820718}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e83145471bee44146b4287df4fa4c077, type: 3}
+  m_Script: {fileID: 11500000, guid: 241e16a8b6df7ef174afc14a7fdcd5f9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   uiAnimationRoot: {fileID: 2215771998518820718}

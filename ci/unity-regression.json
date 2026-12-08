@@ -213,6 +213,28 @@
       ]
     },
     {
+      "name": "player-ugui",
+      "kind": "player",
+      "mode": "ugui",
+      "graphics": true,
+      "reports": [
+        {
+          "source": "showcase-ugui-player.txt",
+          "minimum": 10,
+          "required": [
+            "UGUI scene binds the packaged runtime",
+            "Dialog Canvas stays above an overridden Page Canvas",
+            "Switching pages hides the previous page-owned window",
+            "Closing a modal restores the previous focus",
+            "Waiting appears and dismisses through the packaged overlay",
+            "Loading reports progress and dismisses",
+            "Return restores the legacy showcase lobby"
+          ],
+          "successHeader": true
+        }
+      ]
+    },
+    {
       "name": "player-lifecycle",
       "kind": "player",
       "mode": "lifecycle",

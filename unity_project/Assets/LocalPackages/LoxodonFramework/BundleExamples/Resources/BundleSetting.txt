@@ -1,2 +1,2 @@
  manifestFilename = manifest.dat
- bundleRoot = bundles
+ bundleRoot = bundles/ugui_v1

@@ -10,7 +10,8 @@ namespace Loxodon.Framework.Bundles
 #endif
     public class BundleSetting
     {
-        private const string DEFAULT_ROOT_DIR_NAME = "bundles";
+        // Use the same root before the Editor imports the project Resources settings.
+        private const string DEFAULT_ROOT_DIR_NAME = "bundles/ugui_v1";
         private const string MANIFEST_FILENAME = "manifest.dat";
 
         private static string manifestFilename;

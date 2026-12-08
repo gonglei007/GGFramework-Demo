@@ -30,6 +30,7 @@ public class AssetBuilder : EditorWindow {
     public static string BuildOutputPath = "output";
     public static string AssetBundlesOutputPath = BuildOutputPath + "/AssetBundles";
     public static string LuasOutputPath = BuildOutputPath + "/lua";
+    public const string LegacyBundleVersion = "1.1.0";
 
     ///-----------------------------------------------------------
     //static string[] exts = { ".txt", ".xml", ".lua", ".assetbundle", ".json" };
@@ -234,9 +235,9 @@ public class AssetBuilder : EditorWindow {
 
         List<IBundleModifier> bundleModifierChain = CreateBundleModifierChain();
         BundleBuilder builder = new BundleBuilder();
-        builder.Build(path, target, options, "1.0.0", bundleModifierChain);
+        builder.Build(path, target, options, LegacyBundleVersion, bundleModifierChain);
 
-        CopyTo(path, target, "1.0.0", targetPath);
+        CopyTo(path, target, LegacyBundleVersion, targetPath);
     }
 
     protected static List<IBundleModifier> CreateBundleModifierChain()

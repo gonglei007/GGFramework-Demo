@@ -30,7 +30,7 @@ public sealed class UguiDemo : MonoBehaviour
         system.SetActive(false);
         system.transform.SetParent(transform, false);
         ui = system.AddComponent<UISystem>();
-        ui.Init(new UGUIImplementation());
+        ui.Init(new UGUIImplementation(), root);
         system.SetActive(true);
 
         // Build local prefab sources under an inactive root, then register their instances.

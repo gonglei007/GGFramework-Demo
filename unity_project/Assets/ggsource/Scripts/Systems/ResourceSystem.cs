@@ -155,15 +155,8 @@ public class ResourceSystem : Singleton<ResourceSystem>
             IBundleManifestLoader manifestLoader = new BundleManifestLoader();
 
             /* Loads BundleManifest. */
-            string manifestFilePath = BundleUtil.GetStorableDirectory() + BundleSetting.ManifestFilename;
-            if (!File.Exists(manifestFilePath)) {
-                manifestFilePath = BundleUtil.GetReadOnlyDirectory() + BundleSetting.ManifestFilename;
-                //if (!BetterStreamingAssets.FileExists(manifestFilePath)) {
-                //    throw new Exception("包里和本地都找不到manifest文件！-" + manifestFilePath);
-                //}
-            }
-
-            BundleManifest manifest = manifestLoader.Load(manifestFilePath);
+            BundleManifest manifest = manifestLoader.Load(SelectBundleManifest(
+                BundleUtil.persistentDataPath, BundleUtil.streamingAssetsPath));
 
             //manifest.ActiveVariants = new string[] { "", "sd" };
             manifest.ActiveVariants = new string[] { "", "hd" };
@@ -195,6 +188,14 @@ public class ResourceSystem : Singleton<ResourceSystem>
 
     public bool IsHighResourceLoaded() {
         return isHighResourceLoaded;
+    }
+
+    // Query only the current script-compatible Bundle namespace. Never reuse an older loose manifest.
+    internal static string SelectBundleManifest(string persistentRoot, string installedRoot)
+    {
+        string relative = System.IO.Path.Combine(BundleSetting.BundleRoot, BundleSetting.ManifestFilename);
+        string cached = System.IO.Path.Combine(persistentRoot, relative);
+        return File.Exists(cached) ? cached : System.IO.Path.Combine(installedRoot, relative);
     }
 
     public bool IsAllResourceLoaded() {

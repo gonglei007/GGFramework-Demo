@@ -9,6 +9,7 @@ using LuaFramework;
 using System.Xml.Linq;
 //using AssetBundles;
 using ICSharpCode.SharpZipLib.Zip;
+using BundleSetting = Loxodon.Framework.Bundles.BundleSetting;
 
 /// <summary>
 /// 游戏打包生产线。
@@ -51,7 +52,7 @@ public class GameBuilder
     {
         string outputPath = Path.Combine(System.Environment.CurrentDirectory, AssetBuilder.BuildOutputPath);
         string[] assetPaths = { Global.StreamingAssetsPath,  outputPath};
-        string[] assetResources = { "bundles", "lua" };
+        string[] assetResources = { BundleSetting.BundleRoot, "lua" };
         string newFilePath = Path.Combine(System.Environment.CurrentDirectory, AssetBuilder.BuildOutputPath + "/" + Global.AssetPlistName);
         AssetBuilder.BuildResourcePList(assetPaths, assetResources, newFilePath);
         string inPackageFilePath = Path.Combine(Application.streamingAssetsPath, Global.AssetPlistName);
@@ -110,10 +111,10 @@ public class GameBuilder
             return;
         }
         LuaBuilder.BuildLuaAssets(target, Path.Combine(gitPath, "lua"));
-        AssetBuilder.BuildBundles(target, Path.Combine(gitPath, "bundles"));
+        AssetBuilder.BuildBundles(target, Path.Combine(gitPath, BundleSetting.BundleRoot));
         string outputPath = Path.Combine(System.Environment.CurrentDirectory, AssetBuilder.BuildOutputPath);
         string[] assetPaths = { gitPath, gitPath };
-        string[] assetResources = { "bundles", "lua" };
+        string[] assetResources = { BundleSetting.BundleRoot, "lua" };
         string newFilePath = Path.Combine(gitPath, Global.AssetPlistName);
         AssetBuilder.BuildResourcePList(assetPaths, assetResources, newFilePath);
     }
@@ -132,7 +133,7 @@ public class GameBuilder
         AssetBuilder.BuildBundles(target, Loxodon.Framework.Bundles.BundleUtil.GetReadOnlyDirectory());
         string outputPath = Path.Combine(System.Environment.CurrentDirectory, AssetBuilder.BuildOutputPath);
         string[] assetPaths = { Global.StreamingAssetsPath, outputPath };
-        string[] assetResources = { "bundles", "lua" };
+        string[] assetResources = { BundleSetting.BundleRoot, "lua" };
         string newFilePath = Path.Combine(System.Environment.CurrentDirectory, AssetBuilder.BuildOutputPath + "/" + Global.AssetPlistName);
         UnityEngine.Debug.LogWarning("newFilePath:" + newFilePath);
         AssetBuilder.BuildResourcePList(assetPaths, assetResources, newFilePath);

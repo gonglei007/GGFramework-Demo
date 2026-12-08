@@ -3,45 +3,42 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using BestHTTP;
-using System.IO;
-using System.Net;
-using System.Net.Sockets;
-using System.Threading;
+using System.Runtime.CompilerServices;
 using SimpleJson;
 using System.Text;
 using LuaInterface;
 using GGFramework;
-using GGFramework.GGTask;
+using GGFramework.GGNetwork.Transport;
+using UnityEngine.Networking;
 
-public static class HTTPRequestAdapter{
-    private static Dictionary<HTTPRequest, string> serviceTypeMap = new Dictionary<HTTPRequest, string>();
-
-    public static void SetServiceType(this HTTPRequest request, string serviceType) {
-        serviceTypeMap[request] = serviceType;
-        Debug.Log(">>set service type:" + request.Uri.ToString());
+public static class HTTPRequestAdapter
+{
+    private sealed class ServiceMetadata
+    {
+        public string Type;
     }
 
-    public static string GetServiceType(this HTTPRequest request) {
-        if (request == null) {
+    private static readonly ConditionalWeakTable<HTTPRequest, ServiceMetadata> Services =
+        new ConditionalWeakTable<HTTPRequest, ServiceMetadata>();
+
+    public static void SetServiceType(this HTTPRequest request, string serviceType)
+    {
+        Services.GetValue(request, _ => new ServiceMetadata()).Type = serviceType;
+    }
+
+    public static string GetServiceType(this HTTPRequest request)
+    {
+        if (request == null)
+        {
             throw new Exception("Illegal http request!");
         }
-        Debug.Log(">>get service type:" + request.Uri.ToString());
-        if (!serviceTypeMap.ContainsKey(request)) {
-            return null;
-            //throw new Exception("http request in map lost!!!");
-        }
-        return serviceTypeMap[request];
+
+        return Services.TryGetValue(request, out var service) ? service.Type : null;
     }
 }
 
 /// <summary>
-/// Htpp请求的Manager。
-/// 实现了超时重试，暂时只确保一次一个请求。
-/// TODO: GL - 异常：1. 网络异常，弹出确认框；2. 服务器异常，弹出确认框，点击确定退出、以后做点击确认跳转官网。
-/// TODO: GL - 将来视需求来决定是否需要实现并行多个请求。
-/// TODO: CWW 1.将客户端逻辑错误从网络错误的try中分离 2.RequestItem改为队列模式 3.服务器错误弹窗 4.客户端网络错误分三种情况：
-/// TODO: 异常信息的文本Key
-/// (1)自动重试(斐波那契数列) 重试过程中跑马 (2)无响应 (3)弹窗反馈无按钮
+/// 旧 C# 和 ToLua 服务接口。请求由 GGNetwork Transport 发送。
 /// </summary>
 public class HttpNetworkSystem: Singleton<HttpNetworkSystem>
 {
@@ -68,7 +65,7 @@ public class HttpNetworkSystem: Singleton<HttpNetworkSystem>
         ConfirmRetry,
         // 弹出消息框，等玩家操作。
         AutoRetry,
-        // 自动静默重试。  //TODO: GL - 先别用这个Type，这个可能会立即无限尝试。将来要改造成定时尝试（如果是在主线程，就放到Update中定时检测）。
+        // 沿用旧实现，由调用方确认后重试。
         Silence,
         // 静默，只发，无UI响应。
         Tips,
@@ -80,9 +77,33 @@ public class HttpNetworkSystem: Singleton<HttpNetworkSystem>
     public Action<int> onResponseError = null;
     public LuaFunction onResponseErrorX = null;
 
+    private readonly Dictionary<HTTPRequest, RawHttpExchange> activeRequests =
+        new Dictionary<HTTPRequest, RawHttpExchange>();
+    private RawHttpClient client;
+    private int lifetime;
+
     public void Awake()
     {
-        HTTPManager.Setup();
+        client ??= new RawHttpClient();
+    }
+
+    private void OnDisable()
+    {
+        lifetime++;
+        StopAllCoroutines();
+        foreach (var pair in activeRequests)
+        {
+            pair.Value.Dispose();
+            pair.Key.AbortExternalTransport = null;
+            pair.Key.State = HTTPRequestStates.Aborted;
+        }
+        activeRequests.Clear();
+    }
+
+    public new void OnDestroy()
+    {
+        client?.Dispose();
+        base.OnDestroy();
     }
 
     public void SetServiceUrl(string service, string url) {
@@ -123,15 +144,80 @@ public class HttpNetworkSystem: Singleton<HttpNetworkSystem>
         }
     }
 
-    private void DoSendRequest(HTTPRequest request) {
-        if (onWaiting != null) {
-            onWaiting(true);
+    private void DoSendRequest(HTTPRequest request)
+    {
+        if (!isActiveAndEnabled || activeRequests.ContainsKey(request))
+        {
+            return;
         }
-        TaskSystem.Instance.QueueJob(() => {
-            Debug.LogFormat("[thread-{0}]开始请求:{1}", Thread.CurrentThread.ManagedThreadId, request.Uri.ToString());
-            HTTPManager.SendRequest(request);
-            return null;
+
+        var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        request.EnumerateStoredHeaders((name, values) =>
+        {
+            // Unity calculates Content-Length from the byte payload.
+            if (!name.Equals("Content-Length", StringComparison.OrdinalIgnoreCase))
+            {
+                headers[name] = string.Join(", ", values);
+            }
         });
+        // Transport uses a single overall deadline. Keep the legacy fields
+        // and use the connection deadline as a fallback when Timeout is disabled.
+        int timeout = (int)(request.Timeout > TimeSpan.Zero
+            ? request.Timeout.TotalSeconds : Math.Max(0, request.ConnectTimeout.TotalSeconds));
+        var descriptor = new RawHttpRequest(request.Uri.AbsoluteUri,
+            request.MethodType.ToString().ToUpperInvariant(), request.RawData, headers, timeout);
+        var exchange = client.Create(descriptor);
+        activeRequests.Add(request, exchange);
+        request.Response = null;
+        request.Exception = null;
+        request.State = HTTPRequestStates.Processing;
+        request.AbortExternalTransport = exchange.Abort;
+        StartCoroutine(SendRequest(request, exchange));
+        onWaiting?.Invoke(true);
+    }
+
+    private IEnumerator SendRequest(HTTPRequest request, RawHttpExchange exchange)
+    {
+        using (exchange)
+        {
+            yield return exchange.Send();
+        }
+
+        activeRequests.Remove(request);
+        request.AbortExternalTransport = null;
+        RawHttpResponse result = exchange.Response;
+        if (result.Cancelled)
+        {
+            request.State = HTTPRequestStates.Aborted;
+        }
+        else if (result.Succeeded || result.Result == UnityWebRequest.Result.ProtocolError || result.StatusCode == 304)
+        {
+            request.State = HTTPRequestStates.Finished;
+            request.Response = new TransportResponse(request, result);
+        }
+        else
+        {
+            bool timedOut = result.Error?.IndexOf("timed out", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                result.Error?.IndexOf("timeout", StringComparison.OrdinalIgnoreCase) >= 0;
+            request.State = timedOut ? HTTPRequestStates.TimedOut : HTTPRequestStates.Error;
+            request.Exception = new InvalidOperationException(result.Error);
+        }
+        request.CallCallback();
+    }
+
+    // Keep the response observable through the existing C# handle and Lua binding.
+    private sealed class TransportResponse : HTTPResponse
+    {
+        public TransportResponse(HTTPRequest request, RawHttpResponse response) : base(request, null, false, false)
+        {
+            StatusCode = (int)response.StatusCode;
+            Message = response.Error ?? string.Empty;
+            Data = response.Bytes;
+            foreach (var header in response.Headers)
+            {
+                AddHeader(header.Key, header.Value);
+            }
+        }
     }
 
     /// <summary>
@@ -147,55 +233,39 @@ public class HttpNetworkSystem: Singleton<HttpNetworkSystem>
         Debug.Assert(httpAddress != null && paramObject != null, "Illegal parameters!!!");
         paramObject["__timestamp"] = NetworkUtil.GetTimeStamp();
         paramObject["__sign"] = NetworkUtil.Sign(paramObject, Global.HttpSecretKey) ;
-        return PostWebRequest(httpAddress, command, paramObject.ToString(), "application/json; charset=UTF-8", null, exceptionAction, callback);
+        return PostWebRequest(httpAddress, command, Encoding.UTF8.GetBytes(paramObject.ToString()),
+            new Dictionary<string, string> { ["Content-Type"] = "application/json; charset=UTF-8" }, exceptionAction, callback);
     }
 
     public HTTPRequest PostWebRequest(string httpAddress, string command, string paramString, ExceptionAction exceptionAction = ExceptionAction.ConfirmRetry, Action<JsonObject> callback = null)
     {
-        return PostWebRequest(httpAddress, command, paramString, "application/x-www-form-urlencoded; charset=UTF-8", null, exceptionAction, callback);
+        return PostWebRequest(httpAddress, command, Encoding.UTF8.GetBytes(paramString),
+            new Dictionary<string, string> { ["Content-Type"] = "application/x-www-form-urlencoded; charset=UTF-8" }, exceptionAction, callback);
     }
 
     public HTTPRequest PostWebRequest(string httpAddress, string command, WWWForm form, ExceptionAction exceptionAction = ExceptionAction.ConfirmRetry, Action<JsonObject> callback = null)
     {
-        return PostWebRequest(httpAddress, command, "", "application/x-www-form-urlencoded; charset=UTF-8", new BestHTTP.Forms.UnityForm(form), exceptionAction, callback);
+        return PostWebRequest(httpAddress, command, form.data, form.headers, exceptionAction, callback);
     }
 
-    private HTTPRequest PostWebRequest(string httpAddress, string command, string paramString, string contentType, BestHTTP.Forms.HTTPFormBase form = null, ExceptionAction exceptionAction = ExceptionAction.ConfirmRetry, Action<JsonObject> callback = null) 
+    private HTTPRequest PostWebRequest(string httpAddress, string command, byte[] body,
+        Dictionary<string, string> headers, ExceptionAction exceptionAction, Action<JsonObject> callback)
     {
-        if(httpAddress == null) {
-            Debug.LogWarning("http address is null!!!command-"+ command);
+        if (httpAddress == null)
+        {
+            Debug.LogWarning("http address is null!!!command-" + command);
             return null;
         }
-        Debug.Assert(paramString != null, "Illegal parameters!!!");
-        Uri baseUri = new Uri(httpAddress);
-        //Debug.Log("ready to request:" + baseUri.ToString());
 
-        //Debug.Log("++++>执行http线程");
-        byte[] byteArray = Encoding.UTF8.GetBytes(paramString);
-        HTTPRequest postRequest = new HTTPRequest(new Uri(baseUri, command));
-        //TODO: 这个时间设定是给普通的post、get消息请求的。对于下载请求，需要另外设置超时。
-        postRequest.ConnectTimeout = TimeSpan.FromSeconds(HttpConnectTimeout);
-        postRequest.Timeout = TimeSpan.FromSeconds(HttpRequestTimeout);
-        postRequest.MethodType = HTTPMethods.Post;
-        postRequest.AddHeader("Content-Type", contentType);
-        postRequest.AddHeader("Content-Length", byteArray.Length.ToString());
-        if (HttpNetworkSystem.Token != null)
+        var request = CreateRequest(httpAddress, command, HTTPMethods.Post, exceptionAction, callback);
+        foreach (var header in headers)
         {
-            postRequest.AddHeader("Authorization", "Bearer " + HttpNetworkSystem.Token);
+            request.AddHeader(header.Key, header.Value);
         }
-
-        postRequest.AddHeader("x-deviceId", Global.GetDeviceUID());
-        postRequest.AddHeader("x-channel", Global.GetChannel());
-        postRequest.AddHeader("x-version", Global.GetClientVersion());
-        if(form != null) {
-            postRequest.SetForm(form);
-        }
-        postRequest.RawData = byteArray;
-        postRequest.Callback = (HTTPRequest originalRequest, HTTPResponse response) => {
-            OnRequestFinished(originalRequest, response, exceptionAction, callback);
-        };
-        DoSendRequest(postRequest);
-        return postRequest;
+        request.AddHeader("Content-Length", body.Length.ToString());
+        request.RawData = body;
+        DoSendRequest(request);
+        return request;
     }
 
     public HTTPRequest GetWebRequest(string httpAddress, string command, ExceptionAction exceptionAction = ExceptionAction.ConfirmRetry, Action<JsonObject> callback = null)
@@ -206,25 +276,28 @@ public class HttpNetworkSystem: Singleton<HttpNetworkSystem>
         }
         command += "&__timestamp=" + NetworkUtil.GetTimeStamp().ToString();
         command += "&__sign=" + NetworkUtil.Sign(command, Global.HttpSecretKey);
-        GameDebugger.sPushLog(string.Format("url:{0} - command:{1}", httpAddress, command));
-        Uri baseUri = new Uri(httpAddress);
+        var request = CreateRequest(httpAddress, command, HTTPMethods.Get, exceptionAction, callback);
+        DoSendRequest(request);
+        return request;
+    }
 
-        HTTPRequest postRequest = new HTTPRequest(new Uri(baseUri, command));
-        postRequest.ConnectTimeout = TimeSpan.FromSeconds(HttpConnectTimeout);
-        postRequest.Timeout = TimeSpan.FromSeconds(HttpRequestTimeout);
-        postRequest.MethodType = HTTPMethods.Get;
-        if (HttpNetworkSystem.Token != null)
+    private HTTPRequest CreateRequest(string httpAddress, string command, HTTPMethods method,
+        ExceptionAction exceptionAction, Action<JsonObject> callback)
+    {
+        var request = new HTTPRequest(new Uri(new Uri(httpAddress), command), method)
         {
-            postRequest.AddHeader("Authorization", "Bearer " + HttpNetworkSystem.Token);
-        }
-        postRequest.AddHeader("x-deviceId", Global.GetDeviceUID());
-        postRequest.AddHeader("x-channel", Global.GetChannel());
-        postRequest.AddHeader("x-version", Global.GetClientVersion());
-        postRequest.Callback = (HTTPRequest originalRequest, HTTPResponse response) => {
-            OnRequestFinished(originalRequest, response, exceptionAction, callback);
+            ConnectTimeout = TimeSpan.FromSeconds(HttpConnectTimeout),
+            Timeout = TimeSpan.FromSeconds(HttpRequestTimeout),
+            Callback = (originalRequest, response) => OnRequestFinished(originalRequest, response, exceptionAction, callback)
         };
-        DoSendRequest(postRequest);
-        return postRequest;
+        if (Token != null)
+        {
+            request.AddHeader("Authorization", "Bearer " + Token);
+        }
+        request.AddHeader("x-deviceId", Global.GetDeviceUID());
+        request.AddHeader("x-channel", Global.GetChannel());
+        request.AddHeader("x-version", Global.GetClientVersion());
+        return request;
     }
 
     /// <summary>
@@ -265,154 +338,88 @@ public class HttpNetworkSystem: Singleton<HttpNetworkSystem>
         }
     }
 
-    private void OnExceptionHandler(HTTPRequest originalRequest, string message, ExceptionAction exceptionAction) {
-        if (exceptionAction == ExceptionAction.AutoRetry || exceptionAction == ExceptionAction.ConfirmRetry) {
-            string serviceType = originalRequest.GetServiceType();
-            RefereshServiceHost(serviceType);
+    private void OnExceptionHandler(HTTPRequest request, string message, ExceptionAction exceptionAction)
+    {
+        if (exceptionAction == ExceptionAction.AutoRetry || exceptionAction == ExceptionAction.ConfirmRetry)
+        {
+            RefereshServiceHost(request.GetServiceType());
+            int requestLifetime = lifetime;
+            bool decided = false;
+            onDialog?.Invoke(TextSystem.GetText("server_error"), message, true, retry =>
+            {
+                if (decided)
+                {
+                    return;
+                }
+
+                decided = true;
+                if (retry && this != null && requestLifetime == lifetime)
+                {
+                    DoSendRequest(request);
+                }
+            });
         }
-        switch (exceptionAction) {
-            case ExceptionAction.AutoRetry:
-                //TODO: GL - 先测试出来，那些情况会有非超时类的异常。超时类的异常本身时间比较长，所以不用自动重试。非超时类的异常如果比较频繁，再处理定时重试的功能。
-                //CommonTools.SetTimeout(2.0f, () => {
-                //});
-                if (onDialog != null)
-                {
-                    onDialog(TextSystem.GetText("server_error"), message, true, (bool retry) => {
-                        if (retry) DoSendRequest(originalRequest);
-                    });
-                }
-                break;
-            case ExceptionAction.ConfirmRetry:
-                if (onDialog != null)
-                {
-                    onDialog(TextSystem.GetText("server_error"), message, true, (bool retry) => {
-                        if (retry) DoSendRequest(originalRequest);
-                    });
-                }
-                break;
-            case ExceptionAction.Tips:
-                if (onDialog != null)
-                {
-                    onDialog(TextSystem.GetText("server_error"), message, false, (bool retry) => {
-                        Debug.LogFormat("[http-error]只告知异常:{0}", originalRequest.Uri.ToString());
-                    });
-                }
-                break;
-            default:
-                break;
+        else if (exceptionAction == ExceptionAction.Tips)
+        {
+            onDialog?.Invoke(TextSystem.GetText("server_error"), message, false, _ => { });
         }
     }
 
-    /// <summary>
-    /// 处理HTTP返回的结果（和状态）。
-    /// </summary>
-    /// <param name="originalRequest"></param>
-    /// <param name="response"></param>
-    /// <param name="callback"></param>
-    public void OnRequestFinished(HTTPRequest originalRequest, HTTPResponse response, ExceptionAction exceptionAction, Action<JsonObject> callback) {
-        Debug.LogFormat("<=thread id:{0}", Thread.CurrentThread.ManagedThreadId);
-        Debug.Log("http response:" + originalRequest.Uri.ToString());
-        //string serviceType = originalRequest.GetServiceType();
-        //Debug.LogFormat(">>>>>>>>>>>>>>>>>请求返回, service type:{0}：", serviceType);
-        if (onWaiting != null)
+    public void OnRequestFinished(HTTPRequest originalRequest, HTTPResponse response, ExceptionAction exceptionAction, Action<JsonObject> callback)
+    {
+        onWaiting?.Invoke(false);
+        if (originalRequest.State == HTTPRequestStates.Finished && response != null)
         {
-            onWaiting(false);
+            if (response.IsSuccess)
+            {
+                DeliverResponse(originalRequest, response, callback);
+            }
+            else
+            {
+                TriggerResponseError(response.StatusCode);
+                OnExceptionHandler(originalRequest, TextSystem.GetText("Error Status Code:\n{0};\n{1};\n{2}.",
+                    response.StatusCode.ToString(), response.Message, response.DataAsText), ExceptionAction.ConfirmRetry);
+            }
         }
-        switch (originalRequest.State)
+        else if (originalRequest.State == HTTPRequestStates.Error ||
+                 originalRequest.State == HTTPRequestStates.ConnectionTimedOut)
         {
-            // The request finished without any problem.
-            case HTTPRequestStates.Finished:
-                if (response.IsSuccess)
-                {
-                    // Everything went as expected!
-                    if (response == null)
-                    {
-                        Debug.LogWarning("http response is null!");
-                        return;
-                    }
-                    Debug.Log("http response status:" + response.StatusCode.ToString());
-                    //Debug.Log("http response data:" + response.DataAsText);
-                    if (callback != null)
-                    {
-                        Debug.LogFormat("==:thread id:{0}", Thread.CurrentThread.ManagedThreadId);
-                        JsonObject responseObj = null;
-                        int code = NetworkConst.CODE_FAILED;
-                        try
-                        {
-                            responseObj = SimpleJson.SimpleJson.DeserializeObject<JsonObject>(response.DataAsText);
-                            code = Convert.ToInt32(responseObj["code"]);
-                            if (code != NetworkConst.CODE_OK) {
-                                if (onDialog != null)
-                                {
-                                    string message = responseObj["msg"].ToString();
-                                    onDialog(TextSystem.GetText("server_warning"), message, true, (bool retry) =>
-                                    {
-                                        //DoSendRequest(originalRequest);
-                                    });
-                                }
-                            }
-                        }
-                        catch (Exception e)
-                        {
-                            // 由于是后端的错误（严重错误），直接弹框，让后端去解决此问题。
-                            OnExceptionHandler(originalRequest, TextSystem.GetText("ask-server-developer-to-fix", e.ToString()), ExceptionAction.ConfirmRetry);
-                        }
-                        finally {
-                            // 发生异常情况就不进行回调了。
-                            if (responseObj != null) {
-                                callback(responseObj);
-                            }
-                        }
-                    }
-                }
-                else
-                {
-                    Debug.LogWarning(string.Format("Request finished Successfully, but the server sent an error. Status Code: {0}-{1} Message: {2}",
-                                                    response.StatusCode,
-                                                    response.Message,
-                                                    response.DataAsText));
-                    if (response.StatusCode != 200)
-                    {
-                        TriggerResponseError(response.StatusCode);
-                        OnExceptionHandler(originalRequest, TextSystem.GetText("Error Status Code:\n{0};\n{1};\n{2}.", response.StatusCode.ToString(), response.Message, response.DataAsText), ExceptionAction.ConfirmRetry);
-                        return;
-                    }
-                    //OnExceptionHandler(originalRequest, TextSystem.GetText("Error Status Code:\n{0};\n{1};\n{2}.", response.StatusCode.ToString(), response.Message, response.DataAsText), ExceptionAction.Tips);
-                    //因为后端判断有严重异常，所以处理异常后不要再继续调callback了。
-                }
-                break;
+            OnExceptionHandler(originalRequest, TextSystem.GetText("Connection Timed Out!"), exceptionAction);
+        }
+        else if (originalRequest.State == HTTPRequestStates.TimedOut)
+        {
+            OnExceptionHandler(originalRequest, TextSystem.GetText("Processing the request Timed Out!"), exceptionAction);
+        }
+    }
 
-            // The request finished with an unexpected error. The request's Exception property may contain more info about the error.
-            case HTTPRequestStates.Error:
-                Debug.LogError("Request Finished with Error! " + (originalRequest.Exception != null ? (originalRequest.Exception.Message + "\n" + originalRequest.Exception.StackTrace) : "No Exception"));
-                OnExceptionHandler(originalRequest, TextSystem.GetText("Connection Timed Out!"), exceptionAction);
-                break;
+    private void DeliverResponse(HTTPRequest request, HTTPResponse response, Action<JsonObject> callback)
+    {
+        if (callback == null)
+        {
+            return;
+        }
 
-            // The request aborted, initiated by the user.
-            case HTTPRequestStates.Aborted:
-                //TODO:GL
-                Debug.LogWarning("Request Aborted!");
-                break;
-
-            // Connecting to the server is timed out.
-            case HTTPRequestStates.ConnectionTimedOut:
-                Debug.LogError("Connection Timed Out!");
-                if (exceptionAction == ExceptionAction.AutoRetry)
-                {
-                    exceptionAction = ExceptionAction.ConfirmRetry;
-                }
-                OnExceptionHandler(originalRequest, TextSystem.GetText("Connection Timed Out!"), exceptionAction);
-                break;
-
-            // The request didn't finished in the given time.
-            case HTTPRequestStates.TimedOut:
-                Debug.LogError("Processing the request Timed Out!");
-                if (exceptionAction == ExceptionAction.AutoRetry)
-                {
-                    exceptionAction = ExceptionAction.ConfirmRetry;
-                }
-                OnExceptionHandler(originalRequest, TextSystem.GetText("Processing the request Timed Out!"), exceptionAction);
-                break;
+        JsonObject body = null;
+        try
+        {
+            body = SimpleJson.SimpleJson.DeserializeObject<JsonObject>(response.DataAsText);
+            int code = Convert.ToInt32(body["code"]);
+            if (code != NetworkConst.CODE_OK && onDialog != null)
+            {
+                onDialog(TextSystem.GetText("server_warning"), body["msg"].ToString(), true, _ => { });
+            }
+        }
+        catch (Exception error)
+        {
+            OnExceptionHandler(request, TextSystem.GetText("ask-server-developer-to-fix", error.ToString()),
+                ExceptionAction.ConfirmRetry);
+        }
+        finally
+        {
+            if (body != null)
+            {
+                callback(body);
+            }
         }
     }
 
@@ -440,7 +447,7 @@ public class HttpNetworkSystem: Singleton<HttpNetworkSystem>
         {
             JsonObject jsonObject = SimpleJson.SimpleJson.DeserializeObject<JsonObject>(jsonParams);
             PostServiceRequest(service, command, jsonObject, exceptionAction, (JsonObject responseObject)=> {
-                callback(responseObject.ToString());
+                callback?.Invoke(responseObject.ToString());
             });
         }
         catch (Exception e) {

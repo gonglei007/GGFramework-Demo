@@ -79,7 +79,12 @@ Core 0.4 的独立 **资源预算 / 队列** 页使用运行时纹理和受控�
 体验页持有客户端，每次操作创建一个请求，退出时取消剩余请求并释放客户端。在响应快照上读取 HTTP 状态和响应正文。
 `ShowcaseServer` 在 `127.0.0.1` 提供固定成功、业务失败和 503 响应。界面分别显示 HTTP 状态和业务码，
 所以库存不足会显示 HTTP 200、业务 409。503 可显式重试一次或取消，点击取消当前请求会使本次结果失效。
-游戏服认证继续使用 GGUser 的会话适配器，旧 `ggsource` 的 HTTP 链路继续使用 BestHTTP。
+游戏服认证使用 GGUser 的会话适配器。旧 `ggsource` 的 C# 启动流程通过 `GameSystem` 和 `SubGameSystem` 调用
+`HttpNetworkSystem`。Lua 的 `HttpNetworkManager` 通过 `GetServiceRequestX` 和 `PostServiceRequestX` 调用同一实例，
+回调仍接收 JSON 字符串。这些请求现在由 GGNetwork Transport 的 `RawHttpClient` 发送，沿用设备与授权请求头、
+业务错误回调和确认重试流程。旧请求句柄仍可用于观察状态、读取响应和取消正在发送的请求。
+`HttpRequestTimeout` 配置整体请求时限，关闭该时限时使用 `HttpConnectTimeout` 作为后备。Editor 和 Windows Player 的
+回归使用本地服务覆盖 GET 和 JSON 签名、表单、Lua 回调、业务错误、确认和拒绝重试、请求超时及主动取消。
 [GGNetwork Transport 接入说明](https://github.com/gonglei007/GGFramework-GGNetwork/blob/transport-v0.1.0-preview.5/Transport/README.md)
 
 大厅向 GGUser 的 `ChannelSdkSession` 注入本地 `ShowcaseSDK`。点击「注入一次登录失败」后可重试。登录后依次选择支付成功、失败和取消，每笔模拟订单产生一次结果事件。登出后可以再次登录，重开大厅时会创建新的渠道会话。

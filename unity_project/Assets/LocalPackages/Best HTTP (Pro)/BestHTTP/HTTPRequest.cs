@@ -250,6 +250,9 @@ namespace BestHTTP
         /// </summary>
         public HTTPResponse Response { get; internal set; }
 
+        // Used by the legacy Demo API when a different transport owns the request.
+        internal Action AbortExternalTransport { get; set; }
+
 #if !BESTHTTP_DISABLE_PROXY
         /// <summary>
         /// Response from the Proxy server. It's null with transparent proxies.
@@ -860,6 +863,15 @@ namespace BestHTTP
 
         #endregion
 
+        internal void EnumerateStoredHeaders(OnHeaderEnumerationDelegate callback)
+        {
+            if (Headers == null)
+                return;
+
+            foreach (var header in Headers)
+                callback(header.Key, header.Value);
+        }
+
         public void EnumerateHeaders(OnHeaderEnumerationDelegate callback)
         {
             EnumerateHeaders(callback, false);
@@ -1309,6 +1321,13 @@ namespace BestHTTP
         /// </summary>
         public void Abort()
         {
+            var abort = AbortExternalTransport;
+            if (abort != null)
+            {
+                abort();
+                return;
+            }
+
             if (System.Threading.Monitor.TryEnter(HTTPManager.Locker, TimeSpan.FromMilliseconds(100)))
             {
                 try

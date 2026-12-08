@@ -39,7 +39,7 @@
       "reports": [
         {
           "source": "Logs/showcase-smoke-results.txt",
-          "minimum": 86,
+          "minimum": 92,
           "required": [
             "Audio reuses two voices for three effect plays",
             "Audio pauses music and holds its position",
@@ -89,6 +89,12 @@
             "Back restores page and hides owned window without dialog",
             "Packaged GGUI ignores the previous page result when opening Inventory",
             "Packaged GGUI ignores the previous page result when opening Home",
+            "Legacy HTTP GET keeps signing, headers, handle state and main-thread callbacks",
+            "Legacy ToLua POST keeps JSON signing, UTF-8 body and string callback",
+            "Legacy HTTP POST overloads preserve string form and WWWForm multipart data",
+            "Legacy HTTP retry reports HTTP status to C# and ToLua and sends one confirmed retry",
+            "Legacy HTTP business warnings, declined retries and aborts preserve callback behavior",
+            "Legacy HTTP timeouts complete the handle and request retry confirmation",
             "Legacy PackageSystem startup callbacks still complete immediately",
             "Legacy PackageSystem retries and syncs the manifest, file and version",
             "Legacy PackageSystem preserves its progress and completion callbacks",
@@ -220,7 +226,7 @@
       "reports": [
         {
           "source": "player-smoke-results.txt",
-          "minimum": 85,
+          "minimum": 91,
           "required": [
             "Audio reuses two voices for three effect plays",
             "Audio pauses music and holds its position",
@@ -270,6 +276,12 @@
             "Back restores page and hides owned window without dialog",
             "Packaged GGUI ignores the previous page result when opening Inventory",
             "Packaged GGUI ignores the previous page result when opening Home",
+            "Legacy HTTP GET keeps signing, headers, handle state and main-thread callbacks",
+            "Legacy ToLua POST keeps JSON signing, UTF-8 body and string callback",
+            "Legacy HTTP POST overloads preserve string form and WWWForm multipart data",
+            "Legacy HTTP retry reports HTTP status to C# and ToLua and sends one confirmed retry",
+            "Legacy HTTP business warnings, declined retries and aborts preserve callback behavior",
+            "Legacy HTTP timeouts complete the handle and request retry confirmation",
             "Legacy PackageSystem startup callbacks still complete immediately",
             "Legacy PackageSystem retries and syncs the manifest, file and version",
             "Legacy PackageSystem preserves its progress and completion callbacks",

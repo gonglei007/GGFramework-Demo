@@ -48,6 +48,11 @@ namespace GGFramework.Demo
                         using (var stream = client.GetStream())
                         {
                             string first = ReadHeaderLine(stream);
+                            string[] request = first.Split(' ');
+                            bool legacyHttp = request.Length >= 2 &&
+                                request[1].StartsWith("/legacy-http-check/", StringComparison.Ordinal);
+                            var legacyHeaders = legacyHttp
+                                ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) : null;
                             string header;
                             int length = 0;
                             string authorization = null;
@@ -55,6 +60,12 @@ namespace GGFramework.Demo
                             while ((header = ReadHeaderLine(stream)).Length > 0)
                             {
                                 if (++headerCount > 64) throw new IOException("Too many fixture headers.");
+                                if (legacyHeaders != null)
+                                {
+                                    int separator = header.IndexOf(':');
+                                    if (separator > 0)
+                                        legacyHeaders[header.Substring(0, separator)] = header.Substring(separator + 1).Trim();
+                                }
                                 if (header.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))
                                 {
                                     if (!int.TryParse(header.Substring(15).Trim(), out length) || length < 0 || length > 65536)
@@ -70,7 +81,11 @@ namespace GGFramework.Demo
                                 if (read == 0) throw new EndOfStreamException();
                                 offset += read;
                             }
-                            string[] request = first.Split(' ');
+                            if (legacyHttp)
+                            {
+                                SendLegacyHttpFixture(stream, request[0], request[1], legacyHeaders, payload);
+                                continue;
+                            }
                             if (request.Length >= 2 && request[0] == "POST" && request[1].StartsWith("/ggaccount/", StringComparison.Ordinal))
                             {
                                 SimpleJson.SimpleJson.TryDeserializeObject(Encoding.UTF8.GetString(payload), out var decoded);

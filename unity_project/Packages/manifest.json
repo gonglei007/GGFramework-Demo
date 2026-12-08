@@ -9,6 +9,7 @@
     "com.gonglei.ggframework.core.audio": "https://github.com/gonglei007/GGFramework-Core.git?path=/Optional~/Audio#10dcb4e05dfaed3fdb683028c5400360c44bd49d",
     "com.gonglei.ggframework.core.persistence": "https://github.com/gonglei007/GGFramework-Core.git?path=/Optional~/Persistence#10dcb4e05dfaed3fdb683028c5400360c44bd49d",
     "com.gonglei.ggframework.ggnetwork.transport": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/Transport#6cffb548ece7068e66fe8e3b187971e7eed7c65c",
+    "com.gonglei.ggframework.ggnetwork.websocket": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/GGNetwork/Packages/com.gonglei.ggframework.ggnetwork.websocket#faaf563ac508046e2b88c02e8c33be65392bfa4e",
     "com.gonglei.ggframework.ggresource.groups": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/GGResource/Packages/com.gonglei.ggframework.ggresource.groups#747d8a0dc0897d4e116f434cf1a2a0c07aea7995",
     "com.gonglei.ggframework.ggresource.nativebundles": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/GGResource/Packages/com.gonglei.ggframework.ggresource.nativebundles#666856737c5a4653ebd8dcea181aae4edcd69c79",
     "com.gonglei.ggframework.ggui.ugui": "https://github.com/gonglei007/GGFramework-GGUI.git?path=/UGUI#e9fd344bde99ac684ffe63c7fc21e8a278a23066",

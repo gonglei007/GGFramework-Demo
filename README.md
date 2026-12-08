@@ -20,6 +20,8 @@ Demo 通过公开 GitHub UPM 依赖固定使用 **Core v0.4.0-preview.2**，可�
 
 双组隔离通过 UPM 使用 GGResource Groups `0.1.0-preview.1`。双组和热更示例均使用 Native AssetBundles `0.1.0-preview.1`。[资源分组与释放](documents/resource-groups-showcase.md)
 
+WebSocket 长连接通过 UPM 使用 GGNetwork WebSocket `0.1.0-preview.1`。Demo 负责重连和界面状态，通过本地服务体验握手、回显、推送和断线恢复。 [长连接体验指南](documents/websocket-showcase.md)
+
 完整依赖图、工程锁定版本和源码副本边界由[架构文档中心](https://github.com/gonglei007/GGFramework-Docs#模块关系)统一维护。
 
 ## 快速开始

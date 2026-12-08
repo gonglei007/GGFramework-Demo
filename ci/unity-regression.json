@@ -39,7 +39,7 @@
       "reports": [
         {
           "source": "Logs/showcase-smoke-results.txt",
-          "minimum": 62,
+          "minimum": 69,
           "required": [
             "Audio reuses two voices for three effect plays",
             "Audio pauses music and holds its position",
@@ -53,6 +53,13 @@
             "Game server logout revokes the session",
             "Concurrent game server 401 responses share one refresh",
             "Late successful refresh cannot restore a logged-out game server session",
+            "WebSocket handshake returns a session and initial push",
+            "WebSocket request echoes Unicode",
+            "WebSocket notification receives server push",
+            "WebSocket peer close reconnects with a new session",
+            "WebSocket request succeeds after reconnect",
+            "WebSocket disconnect cancels a pending reconnect",
+            "WebSocket ignores a late push from a previous session",
             "Both group batches complete in parallel",
             "First group release preserves the shared asset and its bundles",
             "Final group release destroys the shared asset and unloads both bundles",
@@ -176,7 +183,7 @@
       "reports": [
         {
           "source": "player-smoke-results.txt",
-          "minimum": 61,
+          "minimum": 68,
           "required": [
             "Audio reuses two voices for three effect plays",
             "Audio pauses music and holds its position",
@@ -190,6 +197,13 @@
             "Game server logout revokes the session",
             "Concurrent game server 401 responses share one refresh",
             "Late successful refresh cannot restore a logged-out game server session",
+            "WebSocket handshake returns a session and initial push",
+            "WebSocket request echoes Unicode",
+            "WebSocket notification receives server push",
+            "WebSocket peer close reconnects with a new session",
+            "WebSocket request succeeds after reconnect",
+            "WebSocket disconnect cancels a pending reconnect",
+            "WebSocket ignores a late push from a previous session",
             "Both group batches complete in parallel",
             "First group release preserves the shared asset and its bundles",
             "Final group release destroys the shared asset and unloads both bundles",

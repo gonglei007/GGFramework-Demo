@@ -77,12 +77,7 @@ namespace GGFramework.Demo
             client.On("demo.event", data =>
             {
                 string text = data.TryGetValue("text", out var value) ? value?.ToString() : "";
-                socketUpdates.Enqueue((generation, () =>
-                {
-                    SocketPush = text;
-                    SocketPushCount++;
-                    Log("WebSocket 推送：" + text);
-                }));
+                QueueSocketPush(generation, text);
             });
             client.Connect(socketServer.Address, null, handshake =>
             {
@@ -142,8 +137,7 @@ namespace GGFramework.Demo
         {
             if (!socketWanted || socketRetryAt >= 0f) return;
             if (SocketConnected) SocketDisconnects++;
-            SocketConnected = false;
-            socketConnectDeadline = socketEchoDeadline = -1f;
+            InvalidateSocketAttempt();
             if (socketRetries >= SocketRetryLimit)
             {
                 CloseShowcaseSocket();

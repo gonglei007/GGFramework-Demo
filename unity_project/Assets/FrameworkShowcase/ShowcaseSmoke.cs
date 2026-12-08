@@ -151,6 +151,7 @@ namespace GGFramework.Demo
             Check(demo.SimulatedSDK.UID == uid, "UID stable on relogin", passed);
 
             yield return demo.VerifyGameServerAuth(passed);
+            yield return demo.VerifyWebSocket(passed);
 
             demo.SendRequest("success");
             yield return Until(() => demo.NetworkCode == 200, "HTTP success");

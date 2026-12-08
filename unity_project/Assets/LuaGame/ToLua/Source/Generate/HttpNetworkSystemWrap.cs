@@ -8,6 +8,7 @@ public class HttpNetworkSystemWrap
 	{
 		L.BeginClass(typeof(HttpNetworkSystem), typeof(Singleton<HttpNetworkSystem>));
 		L.RegFunction("Awake", Awake);
+		L.RegFunction("OnDestroy", OnDestroy);
 		L.RegFunction("SetServiceUrl", SetServiceUrl);
 		L.RegFunction("GetServiceUrl", GetServiceUrl);
 		L.RegFunction("PostWebRequest", PostWebRequest);
@@ -43,6 +44,22 @@ public class HttpNetworkSystemWrap
 			ToLua.CheckArgsCount(L, 1);
 			HttpNetworkSystem obj = (HttpNetworkSystem)ToLua.CheckObject<HttpNetworkSystem>(L, 1);
 			obj.Awake();
+			return 0;
+		}
+		catch (Exception e)
+		{
+			return LuaDLL.toluaL_exception(L, e);
+		}
+	}
+
+	[MonoPInvokeCallbackAttribute(typeof(LuaCSFunction))]
+	static int OnDestroy(IntPtr L)
+	{
+		try
+		{
+			ToLua.CheckArgsCount(L, 1);
+			HttpNetworkSystem obj = (HttpNetworkSystem)ToLua.CheckObject<HttpNetworkSystem>(L, 1);
+			obj.OnDestroy();
 			return 0;
 		}
 		catch (Exception e)
@@ -100,7 +117,7 @@ public class HttpNetworkSystemWrap
 				string arg0 = ToLua.CheckString(L, 2);
 				string arg1 = ToLua.CheckString(L, 3);
 				SimpleJson.JsonObject arg2 = (SimpleJson.JsonObject)ToLua.ToObject(L, 4);
-				BestHTTP.HTTPRequest o = obj.PostWebRequest(arg0, arg1, arg2);
+				DemoHttpRequest o = obj.PostWebRequest(arg0, arg1, arg2);
 				ToLua.PushSealed(L, o);
 				return 1;
 			}
@@ -110,7 +127,7 @@ public class HttpNetworkSystemWrap
 				string arg0 = ToLua.CheckString(L, 2);
 				string arg1 = ToLua.CheckString(L, 3);
 				string arg2 = ToLua.ToString(L, 4);
-				BestHTTP.HTTPRequest o = obj.PostWebRequest(arg0, arg1, arg2);
+				DemoHttpRequest o = obj.PostWebRequest(arg0, arg1, arg2);
 				ToLua.PushSealed(L, o);
 				return 1;
 			}
@@ -120,7 +137,7 @@ public class HttpNetworkSystemWrap
 				string arg0 = ToLua.CheckString(L, 2);
 				string arg1 = ToLua.CheckString(L, 3);
 				UnityEngine.WWWForm arg2 = (UnityEngine.WWWForm)ToLua.ToObject(L, 4);
-				BestHTTP.HTTPRequest o = obj.PostWebRequest(arg0, arg1, arg2);
+				DemoHttpRequest o = obj.PostWebRequest(arg0, arg1, arg2);
 				ToLua.PushSealed(L, o);
 				return 1;
 			}
@@ -131,7 +148,7 @@ public class HttpNetworkSystemWrap
 				string arg1 = ToLua.CheckString(L, 3);
 				SimpleJson.JsonObject arg2 = (SimpleJson.JsonObject)ToLua.ToObject(L, 4);
 				HttpNetworkSystem.ExceptionAction arg3 = (HttpNetworkSystem.ExceptionAction)ToLua.ToObject(L, 5);
-				BestHTTP.HTTPRequest o = obj.PostWebRequest(arg0, arg1, arg2, arg3);
+				DemoHttpRequest o = obj.PostWebRequest(arg0, arg1, arg2, arg3);
 				ToLua.PushSealed(L, o);
 				return 1;
 			}
@@ -142,7 +159,7 @@ public class HttpNetworkSystemWrap
 				string arg1 = ToLua.CheckString(L, 3);
 				string arg2 = ToLua.ToString(L, 4);
 				HttpNetworkSystem.ExceptionAction arg3 = (HttpNetworkSystem.ExceptionAction)ToLua.ToObject(L, 5);
-				BestHTTP.HTTPRequest o = obj.PostWebRequest(arg0, arg1, arg2, arg3);
+				DemoHttpRequest o = obj.PostWebRequest(arg0, arg1, arg2, arg3);
 				ToLua.PushSealed(L, o);
 				return 1;
 			}
@@ -153,7 +170,7 @@ public class HttpNetworkSystemWrap
 				string arg1 = ToLua.CheckString(L, 3);
 				UnityEngine.WWWForm arg2 = (UnityEngine.WWWForm)ToLua.ToObject(L, 4);
 				HttpNetworkSystem.ExceptionAction arg3 = (HttpNetworkSystem.ExceptionAction)ToLua.ToObject(L, 5);
-				BestHTTP.HTTPRequest o = obj.PostWebRequest(arg0, arg1, arg2, arg3);
+				DemoHttpRequest o = obj.PostWebRequest(arg0, arg1, arg2, arg3);
 				ToLua.PushSealed(L, o);
 				return 1;
 			}
@@ -165,7 +182,7 @@ public class HttpNetworkSystemWrap
 				SimpleJson.JsonObject arg2 = (SimpleJson.JsonObject)ToLua.ToObject(L, 4);
 				HttpNetworkSystem.ExceptionAction arg3 = (HttpNetworkSystem.ExceptionAction)ToLua.ToObject(L, 5);
 				System.Action<SimpleJson.JsonObject> arg4 = (System.Action<SimpleJson.JsonObject>)ToLua.ToObject(L, 6);
-				BestHTTP.HTTPRequest o = obj.PostWebRequest(arg0, arg1, arg2, arg3, arg4);
+				DemoHttpRequest o = obj.PostWebRequest(arg0, arg1, arg2, arg3, arg4);
 				ToLua.PushSealed(L, o);
 				return 1;
 			}
@@ -177,7 +194,7 @@ public class HttpNetworkSystemWrap
 				string arg2 = ToLua.ToString(L, 4);
 				HttpNetworkSystem.ExceptionAction arg3 = (HttpNetworkSystem.ExceptionAction)ToLua.ToObject(L, 5);
 				System.Action<SimpleJson.JsonObject> arg4 = (System.Action<SimpleJson.JsonObject>)ToLua.ToObject(L, 6);
-				BestHTTP.HTTPRequest o = obj.PostWebRequest(arg0, arg1, arg2, arg3, arg4);
+				DemoHttpRequest o = obj.PostWebRequest(arg0, arg1, arg2, arg3, arg4);
 				ToLua.PushSealed(L, o);
 				return 1;
 			}
@@ -189,7 +206,7 @@ public class HttpNetworkSystemWrap
 				UnityEngine.WWWForm arg2 = (UnityEngine.WWWForm)ToLua.ToObject(L, 4);
 				HttpNetworkSystem.ExceptionAction arg3 = (HttpNetworkSystem.ExceptionAction)ToLua.ToObject(L, 5);
 				System.Action<SimpleJson.JsonObject> arg4 = (System.Action<SimpleJson.JsonObject>)ToLua.ToObject(L, 6);
-				BestHTTP.HTTPRequest o = obj.PostWebRequest(arg0, arg1, arg2, arg3, arg4);
+				DemoHttpRequest o = obj.PostWebRequest(arg0, arg1, arg2, arg3, arg4);
 				ToLua.PushSealed(L, o);
 				return 1;
 			}
@@ -216,7 +233,7 @@ public class HttpNetworkSystemWrap
 				HttpNetworkSystem obj = (HttpNetworkSystem)ToLua.CheckObject<HttpNetworkSystem>(L, 1);
 				string arg0 = ToLua.CheckString(L, 2);
 				string arg1 = ToLua.CheckString(L, 3);
-				BestHTTP.HTTPRequest o = obj.GetWebRequest(arg0, arg1);
+				DemoHttpRequest o = obj.GetWebRequest(arg0, arg1);
 				ToLua.PushSealed(L, o);
 				return 1;
 			}
@@ -226,7 +243,7 @@ public class HttpNetworkSystemWrap
 				string arg0 = ToLua.CheckString(L, 2);
 				string arg1 = ToLua.CheckString(L, 3);
 				HttpNetworkSystem.ExceptionAction arg2 = (HttpNetworkSystem.ExceptionAction)ToLua.CheckObject(L, 4, typeof(HttpNetworkSystem.ExceptionAction));
-				BestHTTP.HTTPRequest o = obj.GetWebRequest(arg0, arg1, arg2);
+				DemoHttpRequest o = obj.GetWebRequest(arg0, arg1, arg2);
 				ToLua.PushSealed(L, o);
 				return 1;
 			}
@@ -237,7 +254,7 @@ public class HttpNetworkSystemWrap
 				string arg1 = ToLua.CheckString(L, 3);
 				HttpNetworkSystem.ExceptionAction arg2 = (HttpNetworkSystem.ExceptionAction)ToLua.CheckObject(L, 4, typeof(HttpNetworkSystem.ExceptionAction));
 				System.Action<SimpleJson.JsonObject> arg3 = (System.Action<SimpleJson.JsonObject>)ToLua.CheckDelegate<System.Action<SimpleJson.JsonObject>>(L, 5);
-				BestHTTP.HTTPRequest o = obj.GetWebRequest(arg0, arg1, arg2, arg3);
+				DemoHttpRequest o = obj.GetWebRequest(arg0, arg1, arg2, arg3);
 				ToLua.PushSealed(L, o);
 				return 1;
 			}
@@ -259,8 +276,8 @@ public class HttpNetworkSystemWrap
 		{
 			ToLua.CheckArgsCount(L, 5);
 			HttpNetworkSystem obj = (HttpNetworkSystem)ToLua.CheckObject<HttpNetworkSystem>(L, 1);
-			BestHTTP.HTTPRequest arg0 = (BestHTTP.HTTPRequest)ToLua.CheckObject(L, 2, typeof(BestHTTP.HTTPRequest));
-			BestHTTP.HTTPResponse arg1 = (BestHTTP.HTTPResponse)ToLua.CheckObject<BestHTTP.HTTPResponse>(L, 3);
+			DemoHttpRequest arg0 = (DemoHttpRequest)ToLua.CheckObject(L, 2, typeof(DemoHttpRequest));
+			DemoHttpResponse arg1 = (DemoHttpResponse)ToLua.CheckObject(L, 3, typeof(DemoHttpResponse));
 			HttpNetworkSystem.ExceptionAction arg2 = (HttpNetworkSystem.ExceptionAction)ToLua.CheckObject(L, 4, typeof(HttpNetworkSystem.ExceptionAction));
 			System.Action<SimpleJson.JsonObject> arg3 = (System.Action<SimpleJson.JsonObject>)ToLua.CheckDelegate<System.Action<SimpleJson.JsonObject>>(L, 5);
 			obj.OnRequestFinished(arg0, arg1, arg2, arg3);

@@ -20,6 +20,11 @@ public static class LuaBinder
 		UISystemWrap.Register(L);
 		NetworkSystemWrap.Register(L);
 		VFXSystemWrap.Register(L);
+		DemoHttpRequestWrap.Register(L);
+		DemoHttpResponseWrap.Register(L);
+		DemoHttpRequestStateWrap.Register(L);
+		DemoHttpMethodWrap.Register(L);
+		DownloadSystemWrap.Register(L);
 		HttpNetworkSystemWrap.Register(L);
 		TextSystemWrap.Register(L);
 		UserSystemWrap.Register(L);
@@ -189,6 +194,7 @@ public static class LuaBinder
 		Singleton_UISystemWrap.Register(L);
 		Singleton_NetworkSystemWrap.Register(L);
 		Singleton_VFXSystemWrap.Register(L);
+		Singleton_DownloadSystemWrap.Register(L);
 		Singleton_HttpNetworkSystemWrap.Register(L);
 		Singleton_UserSystemWrap.Register(L);
 		UIButtonColorExWrap.Register(L);
@@ -434,6 +440,7 @@ public static class LuaBinder
 		L.RegFunction("Action_UnityEngine_AsyncOperation", System_Action_UnityEngine_AsyncOperation);
 		L.RegFunction("Action_LuaInterface_LuaTable", System_Action_LuaInterface_LuaTable);
 		L.RegFunction("Action_NotiData", System_Action_NotiData);
+		L.RegFunction("Action_DemoHttpRequest_DemoHttpResponse", System_Action_DemoHttpRequest_DemoHttpResponse);
 		L.RegFunction("Action_SimpleJson_JsonObject", System_Action_SimpleJson_JsonObject);
 		L.RegFunction("Action_System_Collections_Generic_Dictionary_string_SimpleJson_JsonObject", System_Action_System_Collections_Generic_Dictionary_string_SimpleJson_JsonObject);
 		L.RegFunction("Action_System_Exception", System_Action_System_Exception);
@@ -2590,6 +2597,33 @@ public static class LuaBinder
 			{
 				LuaTable self = ToLua.CheckLuaTable(L, 2);
 				Delegate arg1 = DelegateTraits<System.Action<NotiData>>.Create(func, self);
+				ToLua.Push(L, arg1);
+			}
+			return 1;
+		}
+		catch(Exception e)
+		{
+			return LuaDLL.toluaL_exception(L, e);
+		}
+	}
+
+	[MonoPInvokeCallbackAttribute(typeof(LuaCSFunction))]
+	static int System_Action_DemoHttpRequest_DemoHttpResponse(IntPtr L)
+	{
+		try
+		{
+			int count = LuaDLL.lua_gettop(L);
+			LuaFunction func = ToLua.CheckLuaFunction(L, 1);
+
+			if (count == 1)
+			{
+				Delegate arg1 = DelegateTraits<System.Action<DemoHttpRequest,DemoHttpResponse>>.Create(func);
+				ToLua.Push(L, arg1);
+			}
+			else
+			{
+				LuaTable self = ToLua.CheckLuaTable(L, 2);
+				Delegate arg1 = DelegateTraits<System.Action<DemoHttpRequest,DemoHttpResponse>>.Create(func, self);
 				ToLua.Push(L, arg1);
 			}
 			return 1;

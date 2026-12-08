@@ -39,7 +39,7 @@
       "reports": [
         {
           "source": "Logs/showcase-smoke-results.txt",
-          "minimum": 97,
+          "minimum": 99,
           "required": [
             "Audio reuses two voices for three effect plays",
             "Audio pauses music and holds its position",
@@ -95,6 +95,8 @@
             "Legacy HTTP retry reports HTTP status to C# and ToLua and sends one confirmed retry",
             "Legacy HTTP business warnings, declined retries and aborts preserve callback behavior",
             "Legacy HTTP timeouts complete the handle and request retry confirmation",
+            "ToLua low-level GET and POST return readable Demo request handles",
+            "ToLua HTTP and download Abort notify their handle callbacks exactly once",
             "Legacy DownloadSystem leaves .NET certificate validation untouched",
             "Legacy DownloadSystem reports progress while preserving the installed file",
             "Legacy DownloadSystem reports total bytes and completes once after committing the file",
@@ -231,7 +233,7 @@
       "reports": [
         {
           "source": "player-smoke-results.txt",
-          "minimum": 96,
+          "minimum": 98,
           "required": [
             "Audio reuses two voices for three effect plays",
             "Audio pauses music and holds its position",
@@ -287,6 +289,8 @@
             "Legacy HTTP retry reports HTTP status to C# and ToLua and sends one confirmed retry",
             "Legacy HTTP business warnings, declined retries and aborts preserve callback behavior",
             "Legacy HTTP timeouts complete the handle and request retry confirmation",
+            "ToLua low-level GET and POST return readable Demo request handles",
+            "ToLua HTTP and download Abort notify their handle callbacks exactly once",
             "Legacy DownloadSystem leaves .NET certificate validation untouched",
             "Legacy DownloadSystem reports progress while preserving the installed file",
             "Legacy DownloadSystem reports total bytes and completes once after committing the file",

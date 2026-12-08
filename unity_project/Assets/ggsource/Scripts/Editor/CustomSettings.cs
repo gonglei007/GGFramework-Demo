@@ -223,6 +223,11 @@ public static class CustomSettings
         _GT(typeof(NetworkSystem)),
         _GT(typeof(VFXSystem)),
         _GT(typeof(HttpNetworkSystem)),
+        _GT(typeof(DemoHttpRequest)),
+        _GT(typeof(DemoHttpResponse)),
+        _GT(typeof(DemoHttpRequestState)),
+        _GT(typeof(DemoHttpMethod)),
+        _GT(typeof(DownloadSystem)),
         _GT(typeof(TextSystem)),
         _GT(typeof(UserSystem)),
 

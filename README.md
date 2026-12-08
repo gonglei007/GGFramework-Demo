@@ -100,6 +100,9 @@ Windows 11 / Unity 6000.3.13f1：Core 66/66、Editor 冒烟 28/28、Windows x64 
   - `Systems/`：各功能单例系统（`ResourceSystem` / `NetworkSystem` / `UISystem` / `UserSystem` / `DownloadSystem` / `GameSystem` / `LuaSystem` / `SoundSystem` / `PackageSystem` / `ExtractSystem` 等），均继承自 Core 的 `Singleton<T>`。
   - `UI/`、`User/`（SDK 接入）、`Network/`、`Resource/`、`Platform/`、`Hotfix/`、`Utils/`、`VFX/`、`Animation/`、`Editor/` 等。
 
+旧 `HttpNetworkSystem` 和 `DownloadSystem` 通过 GGNetwork Transport 发请求。C# 和 Lua 继续使用原入口；
+请求句柄提供状态、响应读取与取消。[旧接口与句柄类型](documents/showcase-guide.md#http-与-sdk-的边界)
+
 ## 关于「副本对齐」（ADR-0003）
 
 按 GGFramework Phase 3 的 ADR-0003，`GameDebugger.cs`、`ZipUtil.cs` 等含第三方耦合的工具**不纳入 Core**，改为以「副本对齐」方式保留在各消费方仓库内：消除无意义漂移、修复缺陷，同时**保留有意的行为分叉**。

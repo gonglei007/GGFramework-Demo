@@ -73,7 +73,7 @@ Core 0.4 的独立 **资源预算 / 队列** 页使用运行时纹理和受控�
 
 旧 `ggsource` 的 `DownloadSystem.RequestDownload` 通过独立的 `FileDownloadClient` 下载文件。原进度、
 总字节数和成功 URL 回调仍可调用。旧请求句柄的 `Abort()` 可取消单个任务，`ClearDownLoad()` 可清空待处理下载。
-失败和取消会保留目标文件，并通过句柄的状态和 `Callback` 通知。文件下载接口不提供原始 HTTP 响应，句柄的
+失败和取消会保留目标文件，并通过 `DemoHttpRequest.State` 和 `Callback` 通知。文件下载接口不提供原始 HTTP 响应，句柄的
 `Response` 为空。默认最多重试三次，每次等待三秒，并采用平台的证书校验。Editor 和 Windows Player 的回归会
 从旧接口验证进度、总量、成功只回调一次、重试等待时取消和失败保留文件。
 
@@ -94,7 +94,10 @@ Core 0.4 的独立 **资源预算 / 队列** 页使用运行时纹理和受控�
 游戏服认证使用 GGUser 的会话适配器。旧 `ggsource` 的 C# 启动流程通过 `GameSystem` 和 `SubGameSystem` 调用
 `HttpNetworkSystem`。Lua 的 `HttpNetworkManager` 通过 `GetServiceRequestX` 和 `PostServiceRequestX` 调用同一实例，
 回调仍接收 JSON 字符串。这些请求现在由 GGNetwork Transport 的 `RawHttpClient` 发送，沿用设备与授权请求头、
-业务错误回调和确认重试流程。旧请求句柄仍可用于观察状态、读取响应和取消正在发送的请求。
+业务错误回调和确认重试流程。旧方法继续返回可观察、可取消的请求句柄。C# 使用 `DemoHttpRequest`、`DemoHttpRequestState` 和
+`DemoHttpResponse`；显式声明旧第三方类型的源码需要更新类型名。返回句柄可读取 `State`、`Response.StatusCode`、
+`Response.DataAsText`、响应字节与响应头，`Abort()` 后由 `Callback` 通知。Lua 可以继续调用旧方法，并从新生成的
+ToLua 绑定读取上述属性与调用 `Abort()`。低层 `PostWebRequest` 的重载沿用 ToLua 显式委托，使用 `System.Action_SimpleJson_JsonObject(fn)` 传入回调。Demo 的 HTTP 与下载均由 GGNetwork Transport 发送。
 `HttpRequestTimeout` 配置整体请求时限，关闭该时限时使用 `HttpConnectTimeout` 作为后备。Editor 和 Windows Player 的
 回归使用本地服务覆盖 GET 和 JSON 签名、表单、Lua 回调、业务错误、确认和拒绝重试、请求超时及主动取消。
 [GGNetwork Transport 接入说明](https://github.com/gonglei007/GGFramework-GGNetwork/blob/transport-v0.1.0-preview.5/Transport/README.md)

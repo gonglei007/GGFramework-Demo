@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Threading;
-using BestHTTP;
 using UnityEngine;
 using Path = System.IO.Path;
 
@@ -32,7 +31,7 @@ namespace GGFramework.Demo
                 int mainThread = Thread.CurrentThread.ManagedThreadId;
                 var progress = new List<float>();
                 var totals = new List<int>();
-                var handles = new List<HTTPRequestStates>();
+                var handles = new List<DemoHttpRequestState>();
                 string result = null;
                 int completeCount = 0;
                 bool onMainThread = true;
@@ -50,7 +49,7 @@ namespace GGFramework.Demo
                 {
                     yield return Until(() => progress.Exists(value => value > 0 && value < 1) && HasPartialBytes(directory),
                         "Legacy DownloadSystem streaming progress");
-                    Check(File.ReadAllText(path) == "previous" && download.State == HTTPRequestStates.Processing,
+                    Check(File.ReadAllText(path) == "previous" && download.State == DemoHttpRequestState.Processing,
                         "Legacy DownloadSystem reports progress while preserving the installed file", passed);
                 }
                 finally
@@ -58,10 +57,10 @@ namespace GGFramework.Demo
                     server.ReleaseHeldDownload();
                 }
 
-                yield return Until(() => download.State == HTTPRequestStates.Finished, "Legacy DownloadSystem file commit");
+                yield return Until(() => download.State == DemoHttpRequestState.Finished, "Legacy DownloadSystem file commit");
                 Check(result == url + "held" && completeCount == 1 && totals.Count == 1 &&
                     totals[0] == ShowcaseServer.DownloadFixtureSize && progress[progress.Count - 1] == 1 &&
-                    handles.Count == 1 && handles[0] == HTTPRequestStates.Finished && onMainThread &&
+                    handles.Count == 1 && handles[0] == DemoHttpRequestState.Finished && onMainThread &&
                     MatchesLargeFixture(path) && !HasParts(directory),
                     "Legacy DownloadSystem reports total bytes and completes once after committing the file", passed);
 
@@ -73,22 +72,22 @@ namespace GGFramework.Demo
                 int abortEvents = 0;
                 var abort = legacy.RequestDownload(url + "retry", path, null, _ => retryTotals++, _ => unexpectedSuccesses++);
                 var clear = legacy.RequestDownload(url + "retry", secondPath, null, _ => retryTotals++, _ => unexpectedSuccesses++);
-                abort.Callback += (request, _) => { if (request.State == HTTPRequestStates.Aborted) abortEvents++; };
-                clear.Callback += (request, _) => { if (request.State == HTTPRequestStates.Aborted) abortEvents++; };
+                abort.Callback += (request, _) => { if (request.State == DemoHttpRequestState.Aborted) abortEvents++; };
+                clear.Callback += (request, _) => { if (request.State == DemoHttpRequestState.Aborted) abortEvents++; };
                 // The failed responses have reached the client and it has already
                 // removed the temporary files before entering the retry delay.
                 yield return Until(() => retryTotals == 2 && !HasParts(directory), "Legacy DownloadSystem retry delay");
                 abort.Abort();
-                yield return Until(() => abort.State == HTTPRequestStates.Aborted, "Legacy DownloadSystem handle cancellation");
+                yield return Until(() => abort.State == DemoHttpRequestState.Aborted, "Legacy DownloadSystem handle cancellation");
                 legacy.ClearDownLoad();
-                Check(clear.State == HTTPRequestStates.Aborted && abortEvents == 2 && unexpectedSuccesses == 0 &&
+                Check(clear.State == DemoHttpRequestState.Aborted && abortEvents == 2 && unexpectedSuccesses == 0 &&
                     File.ReadAllText(path) == "previous" && File.ReadAllText(secondPath) == "other" && !HasParts(directory),
                     "Legacy DownloadSystem Abort and ClearDownLoad each notify cancellation once after cleanup", passed);
 
                 int failureEvents = 0;
                 var failed = legacy.RequestDownload(url + "failed", path, null, null, _ => unexpectedSuccesses++);
-                failed.Callback += (request, _) => { if (request.State == HTTPRequestStates.Error) failureEvents++; };
-                yield return Until(() => failed.State == HTTPRequestStates.Error, "Legacy DownloadSystem exhausted retries", 22);
+                failed.Callback += (request, _) => { if (request.State == DemoHttpRequestState.Error) failureEvents++; };
+                yield return Until(() => failed.State == DemoHttpRequestState.Error, "Legacy DownloadSystem exhausted retries", 22);
                 Check(failureEvents == 1 && failed.Exception != null && unexpectedSuccesses == 0 && completeCount == 1 &&
                     server.DownloadFailureRequests == 4 && server.DownloadRetryRequests == 2 && abortEvents == 2 &&
                     File.ReadAllText(path) == "previous" && !HasParts(directory),

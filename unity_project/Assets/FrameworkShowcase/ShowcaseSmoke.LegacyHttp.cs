@@ -2,9 +2,9 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
 using System.Text;
 using System.Threading;
-using BestHTTP;
 using LuaInterface;
 using SimpleJson;
 using UnityEngine;
@@ -17,9 +17,9 @@ namespace GGFramework.Demo
         {
             using var server = new ShowcaseServer(bundleDirectory);
             using var lua = new LuaState();
-            // The generated network bindings only use scalar and string values here.
-            // Bind them without booting the legacy game or loading its Lua scripts.
+            // Exercise the generated bindings without booting the legacy game.
             LuaBinder.Bind(lua);
+            DelegateFactory.Init();
 
             string previousToken = HttpNetworkSystem.Token;
             string previousProductAddress = Global.productAddress;
@@ -63,8 +63,10 @@ namespace GGFramework.Demo
                     captured.Headers["x-deviceId"] == Global.GetDeviceUID() &&
                     captured.Headers["x-channel"] == Global.GetChannel() &&
                     captured.Headers["x-version"] == Global.GetClientVersion() &&
-                    completionThread == mainThread && get.State == HTTPRequestStates.Finished &&
-                    get.Response.StatusCode == 200 && waiting.SequenceEqual(new[] { true, false }),
+                    completionThread == mainThread && get.State == DemoHttpRequestState.Finished &&
+                    get.Response.StatusCode == 200 && get.Response.Data.Length > 0 &&
+                    get.Response.GetFirstHeaderValue("content-type").StartsWith("application/json") &&
+                    waiting.SequenceEqual(new[] { true, false }),
                     "Legacy HTTP GET keeps signing, headers, handle state and main-thread callbacks", passed);
 
                 string json = "{\"hello\":\"你好\"}";
@@ -158,7 +160,7 @@ namespace GGFramework.Demo
                 yield return Until(() => server.LegacyHttpRequests.Any(req => req.Target.StartsWith("/" + prefix + "abort?")),
                     "Legacy HTTP request to abort", 10);
                 aborted.Abort();
-                yield return Until(() => aborted.State == HTTPRequestStates.Aborted, "Legacy HTTP abort callback", 10);
+                yield return Until(() => aborted.State == DemoHttpRequestState.Aborted, "Legacy HTTP abort callback", 10);
                 Check(warned && businessCallbacks == 1 && declinedCallbacks == 0 && dialogs == 3 &&
                     server.LegacyHttpRequests.Count(req => req.Target.StartsWith("/" + prefix + "business?")) == 1 &&
                     server.LegacyHttpRequests.Count(req => req.Target == "/" + prefix + "decline") == 1 &&
@@ -172,9 +174,62 @@ namespace GGFramework.Demo
                     HttpNetworkSystem.ExceptionAction.AutoRetry, _ => timeoutCallbacks++);
                 yield return Until(() => confirm != null, "Legacy HTTP request timeout", 10);
                 confirm(false);
-                Check(timedOut.State == HTTPRequestStates.TimedOut && timedOut.Response == null && canRetry &&
+                Check(timedOut.State == DemoHttpRequestState.TimedOut && timedOut.Response == null && canRetry &&
                     timeoutCallbacks == 0 && errors.Count == 2 && waiting.Last() == false,
                     "Legacy HTTP timeouts complete the handle and request retry confirmation", passed);
+
+                http.HttpRequestTimeout = 10;
+                lua["legacyAddress"] = server.Address;
+                lua.DoString<bool>(@"
+                    rawGet = legacyHttp:GetWebRequest(legacyAddress, 'legacy-http-check/lua-get?test=1')
+                    rawPost = legacyHttp:PostWebRequest(legacyAddress, 'legacy-http-check/lua-post', 'hello=world',
+                        HttpNetworkSystem.ExceptionAction.ConfirmRetry, System.Action_SimpleJson_JsonObject(function(body)
+                            rawPostCallbacks = (rawPostCallbacks or 0) + 1
+                        end))
+                    return rawGet.State == DemoHttpRequestState.Processing
+                ");
+                yield return Until(() => lua.DoString<bool>(
+                    "return rawGet.State == DemoHttpRequestState.Finished and rawPost.State == DemoHttpRequestState.Finished"),
+                    "Low-level ToLua HTTP handles", 10);
+                Check(lua.DoString<bool>(@"
+                    return rawGet.Response.StatusCode == 200 and rawGet.Response.IsSuccess
+                        and rawGet.Response:GetFirstHeaderValue('content-type'):find('application/json', 1, true) ~= nil
+                        and rawGet.Response.DataAsText:find('""code"":200', 1, true) ~= nil
+                        and rawPost.Response.StatusCode == 200 and rawPostCallbacks == 1
+                ") && Encoding.UTF8.GetString(LastLegacyRequest(server, "/lua-post").Body) == "hello=world",
+                    "ToLua low-level GET and POST return readable Demo request handles", passed);
+
+                var downloader = host.AddComponent<DownloadSystem>();
+                string downloadPath = Path.Combine(Application.temporaryCachePath, "LuaAbort-" + Guid.NewGuid().ToString("N"));
+                lua["legacyDownloader"] = downloader;
+                lua["legacyDownloadPath"] = downloadPath;
+                lua.DoString<bool>(@"
+                    rawAbort = legacyHttp:GetWebRequest(legacyAddress, 'legacy-http-check/abort?test=lua')
+                    rawAbort.Callback = rawAbort.Callback + function(request, response)
+                        if request.State == DemoHttpRequestState.Aborted and response == nil then
+                            rawAbortCallbacks = (rawAbortCallbacks or 0) + 1
+                        end
+                    end
+                    rawDownload = legacyDownloader:RequestDownload(legacyAddress .. 'download-check/small',
+                        legacyDownloadPath, nil, nil, function() rawDownloadSuccess = true end)
+                    rawDownload.Callback = rawDownload.Callback + function(request, response)
+                        if request.State == DemoHttpRequestState.Aborted and response == nil then
+                            rawDownloadAborts = (rawDownloadAborts or 0) + 1
+                        end
+                    end
+                    rawDownload:Abort()
+                    return true
+                ");
+                yield return Until(() => server.LegacyHttpRequests.Any(req =>
+                    req.Target.StartsWith("/" + prefix + "abort?test=lua")),
+                    "Low-level ToLua abort reaches the server", 10);
+                lua.DoString<bool>("rawAbort:Abort(); rawAbort:Abort(); return true");
+                yield return Until(() => lua.DoString<bool>(@"
+                    return rawAbort.State == DemoHttpRequestState.Aborted and rawDownload.State == DemoHttpRequestState.Aborted
+                "), "ToLua HTTP and download cancellation callbacks", 10);
+                Check(lua.DoString<bool>("return rawAbortCallbacks == 1 and rawDownloadAborts == 1 and not rawDownloadSuccess") &&
+                    !File.Exists(downloadPath) && waiting.Last() == false,
+                    "ToLua HTTP and download Abort notify their handle callbacks exactly once", passed);
             }
             finally
             {

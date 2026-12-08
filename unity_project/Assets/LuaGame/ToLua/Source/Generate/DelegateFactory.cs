@@ -71,6 +71,7 @@ public class DelegateFactory
 		dict.Add(typeof(System.Action<UnityEngine.AsyncOperation>), factory.System_Action_UnityEngine_AsyncOperation);
 		dict.Add(typeof(System.Action<LuaInterface.LuaTable>), factory.System_Action_LuaInterface_LuaTable);
 		dict.Add(typeof(System.Action<NotiData>), factory.System_Action_NotiData);
+		dict.Add(typeof(System.Action<DemoHttpRequest,DemoHttpResponse>), factory.System_Action_DemoHttpRequest_DemoHttpResponse);
 		dict.Add(typeof(System.Action<SimpleJson.JsonObject>), factory.System_Action_SimpleJson_JsonObject);
 		dict.Add(typeof(System.Action<System.Collections.Generic.Dictionary<string,SimpleJson.JsonObject>>), factory.System_Action_System_Collections_Generic_Dictionary_string_SimpleJson_JsonObject);
 		dict.Add(typeof(System.Action<System.Exception>), factory.System_Action_System_Exception);
@@ -207,6 +208,7 @@ public class DelegateFactory
 		DelegateTraits<System.Action<UnityEngine.AsyncOperation>>.Init(factory.System_Action_UnityEngine_AsyncOperation);
 		DelegateTraits<System.Action<LuaInterface.LuaTable>>.Init(factory.System_Action_LuaInterface_LuaTable);
 		DelegateTraits<System.Action<NotiData>>.Init(factory.System_Action_NotiData);
+		DelegateTraits<System.Action<DemoHttpRequest,DemoHttpResponse>>.Init(factory.System_Action_DemoHttpRequest_DemoHttpResponse);
 		DelegateTraits<System.Action<SimpleJson.JsonObject>>.Init(factory.System_Action_SimpleJson_JsonObject);
 		DelegateTraits<System.Action<System.Collections.Generic.Dictionary<string,SimpleJson.JsonObject>>>.Init(factory.System_Action_System_Collections_Generic_Dictionary_string_SimpleJson_JsonObject);
 		DelegateTraits<System.Action<System.Exception>>.Init(factory.System_Action_System_Exception);
@@ -343,6 +345,7 @@ public class DelegateFactory
 		TypeTraits<System.Action<UnityEngine.AsyncOperation>>.Init(factory.Check_System_Action_UnityEngine_AsyncOperation);
 		TypeTraits<System.Action<LuaInterface.LuaTable>>.Init(factory.Check_System_Action_LuaInterface_LuaTable);
 		TypeTraits<System.Action<NotiData>>.Init(factory.Check_System_Action_NotiData);
+		TypeTraits<System.Action<DemoHttpRequest,DemoHttpResponse>>.Init(factory.Check_System_Action_DemoHttpRequest_DemoHttpResponse);
 		TypeTraits<System.Action<SimpleJson.JsonObject>>.Init(factory.Check_System_Action_SimpleJson_JsonObject);
 		TypeTraits<System.Action<System.Collections.Generic.Dictionary<string,SimpleJson.JsonObject>>>.Init(factory.Check_System_Action_System_Collections_Generic_Dictionary_string_SimpleJson_JsonObject);
 		TypeTraits<System.Action<System.Exception>>.Init(factory.Check_System_Action_System_Exception);
@@ -479,6 +482,7 @@ public class DelegateFactory
 		StackTraits<System.Action<UnityEngine.AsyncOperation>>.Push = factory.Push_System_Action_UnityEngine_AsyncOperation;
 		StackTraits<System.Action<LuaInterface.LuaTable>>.Push = factory.Push_System_Action_LuaInterface_LuaTable;
 		StackTraits<System.Action<NotiData>>.Push = factory.Push_System_Action_NotiData;
+		StackTraits<System.Action<DemoHttpRequest,DemoHttpResponse>>.Push = factory.Push_System_Action_DemoHttpRequest_DemoHttpResponse;
 		StackTraits<System.Action<SimpleJson.JsonObject>>.Push = factory.Push_System_Action_SimpleJson_JsonObject;
 		StackTraits<System.Action<System.Collections.Generic.Dictionary<string,SimpleJson.JsonObject>>>.Push = factory.Push_System_Action_System_Collections_Generic_Dictionary_string_SimpleJson_JsonObject;
 		StackTraits<System.Action<System.Exception>>.Push = factory.Push_System_Action_System_Exception;
@@ -3815,6 +3819,65 @@ public class DelegateFactory
 	}
 
 	void Push_System_Action_NotiData(IntPtr L, System.Action<NotiData> o)
+	{
+		ToLua.Push(L, o);
+	}
+
+	class System_Action_DemoHttpRequest_DemoHttpResponse_Event : LuaDelegate
+	{
+		public System_Action_DemoHttpRequest_DemoHttpResponse_Event(LuaFunction func) : base(func) { }
+		public System_Action_DemoHttpRequest_DemoHttpResponse_Event(LuaFunction func, LuaTable self) : base(func, self) { }
+
+		public void Call(DemoHttpRequest param0, DemoHttpResponse param1)
+		{
+			func.BeginPCall();
+			func.PushSealed(param0);
+			func.PushSealed(param1);
+			func.PCall();
+			func.EndPCall();
+		}
+
+		public void CallWithSelf(DemoHttpRequest param0, DemoHttpResponse param1)
+		{
+			func.BeginPCall();
+			func.Push(self);
+			func.PushSealed(param0);
+			func.PushSealed(param1);
+			func.PCall();
+			func.EndPCall();
+		}
+	}
+
+	public System.Action<DemoHttpRequest,DemoHttpResponse> System_Action_DemoHttpRequest_DemoHttpResponse(LuaFunction func, LuaTable self, bool flag)
+	{
+		if (func == null)
+		{
+			System.Action<DemoHttpRequest,DemoHttpResponse> fn = delegate(DemoHttpRequest param0, DemoHttpResponse param1) { };
+			return fn;
+		}
+
+		if(!flag)
+		{
+			System_Action_DemoHttpRequest_DemoHttpResponse_Event target = new System_Action_DemoHttpRequest_DemoHttpResponse_Event(func);
+			System.Action<DemoHttpRequest,DemoHttpResponse> d = target.Call;
+			target.method = d.Method;
+			return d;
+		}
+		else
+		{
+			System_Action_DemoHttpRequest_DemoHttpResponse_Event target = new System_Action_DemoHttpRequest_DemoHttpResponse_Event(func, self);
+			System.Action<DemoHttpRequest,DemoHttpResponse> d = target.CallWithSelf;
+			target.method = d.Method;
+			return d;
+		}
+	}
+
+	bool Check_System_Action_DemoHttpRequest_DemoHttpResponse(IntPtr L, int pos)
+	{
+		return TypeChecker.CheckDelegateType(typeof(System.Action<DemoHttpRequest,DemoHttpResponse>), L, pos);
+	}
+
+	void Push_System_Action_DemoHttpRequest_DemoHttpResponse(IntPtr L, System.Action<DemoHttpRequest,DemoHttpResponse> o)
 	{
 		ToLua.Push(L, o);
 	}

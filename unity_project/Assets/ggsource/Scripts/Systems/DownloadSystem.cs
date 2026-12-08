@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using BestHTTP;
 using GGFramework.GGNetwork.Transport;
 
 public class DownloadSystem : Singleton<DownloadSystem>
@@ -29,8 +28,8 @@ public class DownloadSystem : Singleton<DownloadSystem>
     public static int DOWNLOAD_SERVER_DATA_COUNT = 0;
     public static int DOWNLOAD_TIMEOUT = 25000;
 
-    private readonly Dictionary<HTTPRequest, FileDownloadClient.DownloadTask> activeRequests =
-        new Dictionary<HTTPRequest, FileDownloadClient.DownloadTask>();
+    private readonly Dictionary<DemoHttpRequest, FileDownloadClient.DownloadTask> activeRequests =
+        new Dictionary<DemoHttpRequest, FileDownloadClient.DownloadTask>();
     private FileDownloadClient downloads;
 
     public void Awake()
@@ -39,27 +38,26 @@ public class DownloadSystem : Singleton<DownloadSystem>
         downloads ??= new FileDownloadClient(timeoutSeconds: timeoutSeconds);
     }
 
-    public HTTPRequest RequestDownload(string url, string downloadPath, Action<float> progress, Action<int> total, Action<string> complete)
+    public DemoHttpRequest RequestDownload(string url, string downloadPath, Action<float> progress, Action<int> total, Action<string> complete)
     {
         // Keep the legacy handle for state, callback and Abort(). The scoped
         // download client owns the actual request and the destination file.
-        var request = new HTTPRequest(new Uri(url), HTTPMethods.Get);
+        var request = new DemoHttpRequest(new Uri(url), DemoHttpMethod.Get);
         if (!isActiveAndEnabled)
         {
-            request.State = HTTPRequestStates.Aborted;
+            request.Discard();
             return request;
         }
 
-        request.State = HTTPRequestStates.Processing;
         request.Callback = (originalRequest, response) => OnRequestFinished(originalRequest, response, downloadPath, complete);
         var task = downloads.Download(request.Uri.AbsoluteUri, downloadPath, progress, total, committedUrl =>
         {
-            if (committedUrl == null)
-                request.Exception = new IOException("The download did not commit to its destination.");
-            FinishRequest(request, committedUrl != null ? HTTPRequestStates.Finished : HTTPRequestStates.Error);
+            FinishRequest(request, committedUrl != null ? DemoHttpRequestState.Finished : DemoHttpRequestState.Error);
         });
         activeRequests.Add(request, task);
-        request.AbortExternalTransport = () => task.Cancel();
+        request.Begin(() => task.Cancel());
+        if (task.IsDone && !task.IsCancellationRequested)
+            FinishRequest(request, DemoHttpRequestState.Error);
         return request;
     }
 
@@ -67,12 +65,12 @@ public class DownloadSystem : Singleton<DownloadSystem>
     {
         // Transport suppresses completion for cancellation. Notify legacy
         // handle listeners once cleanup has released the destination.
-        List<HTTPRequest> cancelled = null;
+        List<DemoHttpRequest> cancelled = null;
         foreach (var pair in activeRequests)
         {
             if (pair.Value.IsDone && pair.Value.IsCancellationRequested)
             {
-                cancelled ??= new List<HTTPRequest>();
+                cancelled ??= new List<DemoHttpRequest>();
                 cancelled.Add(pair.Key);
             }
         }
@@ -81,7 +79,7 @@ public class DownloadSystem : Singleton<DownloadSystem>
             return;
 
         foreach (var request in cancelled)
-            FinishRequest(request, HTTPRequestStates.Aborted);
+            FinishRequest(request, DemoHttpRequestState.Aborted);
     }
 
     public void ClearDownLoad()
@@ -107,19 +105,18 @@ public class DownloadSystem : Singleton<DownloadSystem>
         Update();
     }
 
-    public void OnRequestFinished(HTTPRequest originalRequest, HTTPResponse response, string downloadPath, Action<string> callback)
+    public void OnRequestFinished(DemoHttpRequest originalRequest, DemoHttpResponse response, string downloadPath, Action<string> callback)
     {
-        if (originalRequest.State == HTTPRequestStates.Finished && (response == null || response.IsSuccess))
+        if (originalRequest.State == DemoHttpRequestState.Finished && (response == null || response.IsSuccess))
             callback?.Invoke(originalRequest.Uri.ToString());
     }
 
-    private void FinishRequest(HTTPRequest request, HTTPRequestStates state)
+    private void FinishRequest(DemoHttpRequest request, DemoHttpRequestState state)
     {
         if (!activeRequests.Remove(request))
             return;
 
-        request.AbortExternalTransport = null;
-        request.State = state;
-        request.CallCallback();
+        request.Publish(state, error: state == DemoHttpRequestState.Error
+            ? new IOException("The download did not commit to its destination.") : null);
     }
 }

@@ -2,8 +2,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using BestHTTP;
-using System.Runtime.CompilerServices;
 using SimpleJson;
 using System.Text;
 using LuaInterface;
@@ -13,27 +11,16 @@ using UnityEngine.Networking;
 
 public static class HTTPRequestAdapter
 {
-    private sealed class ServiceMetadata
+    public static void SetServiceType(this DemoHttpRequest request, string serviceType)
     {
-        public string Type;
+        if (request == null) throw new ArgumentNullException(nameof(request));
+        request.ServiceType = serviceType;
     }
 
-    private static readonly ConditionalWeakTable<HTTPRequest, ServiceMetadata> Services =
-        new ConditionalWeakTable<HTTPRequest, ServiceMetadata>();
-
-    public static void SetServiceType(this HTTPRequest request, string serviceType)
+    public static string GetServiceType(this DemoHttpRequest request)
     {
-        Services.GetValue(request, _ => new ServiceMetadata()).Type = serviceType;
-    }
-
-    public static string GetServiceType(this HTTPRequest request)
-    {
-        if (request == null)
-        {
-            throw new Exception("Illegal http request!");
-        }
-
-        return Services.TryGetValue(request, out var service) ? service.Type : null;
+        if (request == null) throw new ArgumentNullException(nameof(request));
+        return request.ServiceType;
     }
 }
 
@@ -77,8 +64,8 @@ public class HttpNetworkSystem: Singleton<HttpNetworkSystem>
     public Action<int> onResponseError = null;
     public LuaFunction onResponseErrorX = null;
 
-    private readonly Dictionary<HTTPRequest, RawHttpExchange> activeRequests =
-        new Dictionary<HTTPRequest, RawHttpExchange>();
+    private readonly Dictionary<DemoHttpRequest, RawHttpExchange> activeRequests =
+        new Dictionary<DemoHttpRequest, RawHttpExchange>();
     private RawHttpClient client;
     private int lifetime;
 
@@ -94,8 +81,7 @@ public class HttpNetworkSystem: Singleton<HttpNetworkSystem>
         foreach (var pair in activeRequests)
         {
             pair.Value.Dispose();
-            pair.Key.AbortExternalTransport = null;
-            pair.Key.State = HTTPRequestStates.Aborted;
+            pair.Key.Discard();
         }
         activeRequests.Clear();
     }
@@ -144,7 +130,7 @@ public class HttpNetworkSystem: Singleton<HttpNetworkSystem>
         }
     }
 
-    private void DoSendRequest(HTTPRequest request)
+    private void DoSendRequest(DemoHttpRequest request)
     {
         if (!isActiveAndEnabled || activeRequests.ContainsKey(request))
         {
@@ -168,15 +154,12 @@ public class HttpNetworkSystem: Singleton<HttpNetworkSystem>
             request.MethodType.ToString().ToUpperInvariant(), request.RawData, headers, timeout);
         var exchange = client.Create(descriptor);
         activeRequests.Add(request, exchange);
-        request.Response = null;
-        request.Exception = null;
-        request.State = HTTPRequestStates.Processing;
-        request.AbortExternalTransport = exchange.Abort;
+        request.Begin(exchange.Abort);
         StartCoroutine(SendRequest(request, exchange));
         onWaiting?.Invoke(true);
     }
 
-    private IEnumerator SendRequest(HTTPRequest request, RawHttpExchange exchange)
+    private IEnumerator SendRequest(DemoHttpRequest request, RawHttpExchange exchange)
     {
         using (exchange)
         {
@@ -184,39 +167,21 @@ public class HttpNetworkSystem: Singleton<HttpNetworkSystem>
         }
 
         activeRequests.Remove(request);
-        request.AbortExternalTransport = null;
         RawHttpResponse result = exchange.Response;
         if (result.Cancelled)
         {
-            request.State = HTTPRequestStates.Aborted;
+            request.Publish(DemoHttpRequestState.Aborted);
         }
         else if (result.Succeeded || result.Result == UnityWebRequest.Result.ProtocolError || result.StatusCode == 304)
         {
-            request.State = HTTPRequestStates.Finished;
-            request.Response = new TransportResponse(request, result);
+            request.Publish(DemoHttpRequestState.Finished, new DemoHttpResponse(result));
         }
         else
         {
             bool timedOut = result.Error?.IndexOf("timed out", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 result.Error?.IndexOf("timeout", StringComparison.OrdinalIgnoreCase) >= 0;
-            request.State = timedOut ? HTTPRequestStates.TimedOut : HTTPRequestStates.Error;
-            request.Exception = new InvalidOperationException(result.Error);
-        }
-        request.CallCallback();
-    }
-
-    // Keep the response observable through the existing C# handle and Lua binding.
-    private sealed class TransportResponse : HTTPResponse
-    {
-        public TransportResponse(HTTPRequest request, RawHttpResponse response) : base(request, null, false, false)
-        {
-            StatusCode = (int)response.StatusCode;
-            Message = response.Error ?? string.Empty;
-            Data = response.Bytes;
-            foreach (var header in response.Headers)
-            {
-                AddHeader(header.Key, header.Value);
-            }
+            request.Publish(timedOut ? DemoHttpRequestState.TimedOut : DemoHttpRequestState.Error,
+                error: new InvalidOperationException(result.Error));
         }
     }
 
@@ -228,7 +193,7 @@ public class HttpNetworkSystem: Singleton<HttpNetworkSystem>
     /// <param name="paramObject"></param>
     /// <param name="exceptionAction">应用层定义不同的请求接口，根据消息类型（游戏消息、内购消息、流程消息、帐号消息）来决定异常响应类型。</param>
     /// <param name="callback"></param>
-    public HTTPRequest PostWebRequest (string httpAddress, string command, JsonObject paramObject, ExceptionAction exceptionAction = ExceptionAction.ConfirmRetry, Action<JsonObject> callback = null)
+    public DemoHttpRequest PostWebRequest (string httpAddress, string command, JsonObject paramObject, ExceptionAction exceptionAction = ExceptionAction.ConfirmRetry, Action<JsonObject> callback = null)
 	{
         Debug.Assert(httpAddress != null && paramObject != null, "Illegal parameters!!!");
         paramObject["__timestamp"] = NetworkUtil.GetTimeStamp();
@@ -237,18 +202,18 @@ public class HttpNetworkSystem: Singleton<HttpNetworkSystem>
             new Dictionary<string, string> { ["Content-Type"] = "application/json; charset=UTF-8" }, exceptionAction, callback);
     }
 
-    public HTTPRequest PostWebRequest(string httpAddress, string command, string paramString, ExceptionAction exceptionAction = ExceptionAction.ConfirmRetry, Action<JsonObject> callback = null)
+    public DemoHttpRequest PostWebRequest(string httpAddress, string command, string paramString, ExceptionAction exceptionAction = ExceptionAction.ConfirmRetry, Action<JsonObject> callback = null)
     {
         return PostWebRequest(httpAddress, command, Encoding.UTF8.GetBytes(paramString),
             new Dictionary<string, string> { ["Content-Type"] = "application/x-www-form-urlencoded; charset=UTF-8" }, exceptionAction, callback);
     }
 
-    public HTTPRequest PostWebRequest(string httpAddress, string command, WWWForm form, ExceptionAction exceptionAction = ExceptionAction.ConfirmRetry, Action<JsonObject> callback = null)
+    public DemoHttpRequest PostWebRequest(string httpAddress, string command, WWWForm form, ExceptionAction exceptionAction = ExceptionAction.ConfirmRetry, Action<JsonObject> callback = null)
     {
         return PostWebRequest(httpAddress, command, form.data, form.headers, exceptionAction, callback);
     }
 
-    private HTTPRequest PostWebRequest(string httpAddress, string command, byte[] body,
+    private DemoHttpRequest PostWebRequest(string httpAddress, string command, byte[] body,
         Dictionary<string, string> headers, ExceptionAction exceptionAction, Action<JsonObject> callback)
     {
         if (httpAddress == null)
@@ -257,7 +222,7 @@ public class HttpNetworkSystem: Singleton<HttpNetworkSystem>
             return null;
         }
 
-        var request = CreateRequest(httpAddress, command, HTTPMethods.Post, exceptionAction, callback);
+        var request = CreateRequest(httpAddress, command, DemoHttpMethod.Post, exceptionAction, callback);
         foreach (var header in headers)
         {
             request.AddHeader(header.Key, header.Value);
@@ -268,7 +233,7 @@ public class HttpNetworkSystem: Singleton<HttpNetworkSystem>
         return request;
     }
 
-    public HTTPRequest GetWebRequest(string httpAddress, string command, ExceptionAction exceptionAction = ExceptionAction.ConfirmRetry, Action<JsonObject> callback = null)
+    public DemoHttpRequest GetWebRequest(string httpAddress, string command, ExceptionAction exceptionAction = ExceptionAction.ConfirmRetry, Action<JsonObject> callback = null)
     {
         if (httpAddress == null)
         {
@@ -276,15 +241,15 @@ public class HttpNetworkSystem: Singleton<HttpNetworkSystem>
         }
         command += "&__timestamp=" + NetworkUtil.GetTimeStamp().ToString();
         command += "&__sign=" + NetworkUtil.Sign(command, Global.HttpSecretKey);
-        var request = CreateRequest(httpAddress, command, HTTPMethods.Get, exceptionAction, callback);
+        var request = CreateRequest(httpAddress, command, DemoHttpMethod.Get, exceptionAction, callback);
         DoSendRequest(request);
         return request;
     }
 
-    private HTTPRequest CreateRequest(string httpAddress, string command, HTTPMethods method,
+    private DemoHttpRequest CreateRequest(string httpAddress, string command, DemoHttpMethod method,
         ExceptionAction exceptionAction, Action<JsonObject> callback)
     {
-        var request = new HTTPRequest(new Uri(new Uri(httpAddress), command), method)
+        var request = new DemoHttpRequest(new Uri(new Uri(httpAddress), command), method)
         {
             ConnectTimeout = TimeSpan.FromSeconds(HttpConnectTimeout),
             Timeout = TimeSpan.FromSeconds(HttpRequestTimeout),
@@ -338,7 +303,7 @@ public class HttpNetworkSystem: Singleton<HttpNetworkSystem>
         }
     }
 
-    private void OnExceptionHandler(HTTPRequest request, string message, ExceptionAction exceptionAction)
+    private void OnExceptionHandler(DemoHttpRequest request, string message, ExceptionAction exceptionAction)
     {
         if (exceptionAction == ExceptionAction.AutoRetry || exceptionAction == ExceptionAction.ConfirmRetry)
         {
@@ -365,10 +330,10 @@ public class HttpNetworkSystem: Singleton<HttpNetworkSystem>
         }
     }
 
-    public void OnRequestFinished(HTTPRequest originalRequest, HTTPResponse response, ExceptionAction exceptionAction, Action<JsonObject> callback)
+    public void OnRequestFinished(DemoHttpRequest originalRequest, DemoHttpResponse response, ExceptionAction exceptionAction, Action<JsonObject> callback)
     {
         onWaiting?.Invoke(false);
-        if (originalRequest.State == HTTPRequestStates.Finished && response != null)
+        if (originalRequest.State == DemoHttpRequestState.Finished && response != null)
         {
             if (response.IsSuccess)
             {
@@ -381,18 +346,18 @@ public class HttpNetworkSystem: Singleton<HttpNetworkSystem>
                     response.StatusCode.ToString(), response.Message, response.DataAsText), ExceptionAction.ConfirmRetry);
             }
         }
-        else if (originalRequest.State == HTTPRequestStates.Error ||
-                 originalRequest.State == HTTPRequestStates.ConnectionTimedOut)
+        else if (originalRequest.State == DemoHttpRequestState.Error ||
+                 originalRequest.State == DemoHttpRequestState.ConnectionTimedOut)
         {
             OnExceptionHandler(originalRequest, TextSystem.GetText("Connection Timed Out!"), exceptionAction);
         }
-        else if (originalRequest.State == HTTPRequestStates.TimedOut)
+        else if (originalRequest.State == DemoHttpRequestState.TimedOut)
         {
             OnExceptionHandler(originalRequest, TextSystem.GetText("Processing the request Timed Out!"), exceptionAction);
         }
     }
 
-    private void DeliverResponse(HTTPRequest request, HTTPResponse response, Action<JsonObject> callback)
+    private void DeliverResponse(DemoHttpRequest request, DemoHttpResponse response, Action<JsonObject> callback)
     {
         if (callback == null)
         {
@@ -429,7 +394,7 @@ public class HttpNetworkSystem: Singleton<HttpNetworkSystem>
         {
             throw new Exception(string.Format("Illegal service URL!!!service:{0}", service));
         }
-        HTTPRequest request = PostWebRequest(url, command, jsonParams, exceptionAction, callback);
+        DemoHttpRequest request = PostWebRequest(url, command, jsonParams, exceptionAction, callback);
         request.SetServiceType(service);
     }
 

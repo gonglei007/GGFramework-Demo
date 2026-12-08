@@ -16,7 +16,7 @@ Demo 通过公开 GitHub UPM 依赖固定使用 **Core v0.4.0-preview.2**，可�
 
 [音频 / 存档](documents/optional-core-showcase.md)使用 Core 的 Audio 和 Persistence 可选包，固定到同一 GitHub 提交 `10dcb4e`。可体验音效声部复用、音乐暂停续播、旧存档写入被拒绝以及备份保留。
 
-「HTTP 请求」页和游戏服认证通过 UPM 使用 GGNetwork Transport `0.1.0-preview.3`。认证页还固定引用 GGUser 的会话和 GGNetwork 适配包 `0.1.0-preview.1`。[HTTP 操作说明](documents/showcase-guide.md#http-与-sdk-的边界) · [游戏服认证体验](documents/game-server-auth-showcase.md)
+「HTTP 请求」页和游戏服认证通过 UPM 使用 GGNetwork Transport `0.1.0-preview.5`。认证页还固定引用 GGUser 的会话和 GGNetwork 适配包 `0.1.0-preview.1`。[HTTP 操作说明](documents/showcase-guide.md#http-与-sdk-的边界) · [游戏服认证体验](documents/game-server-auth-showcase.md)
 
 双组隔离通过 UPM 使用 GGResource Groups `0.1.0-preview.1`。双组和热更示例均使用 Native AssetBundles `0.1.0-preview.1`。[资源分组与释放](documents/resource-groups-showcase.md)
 
@@ -40,7 +40,7 @@ WebSocket 长连接通过 UPM 使用 GGNetwork WebSocket `0.1.0-preview.1`。Dem
 
 默认构建入口已设为体验大厅。无需旧业务服务器、热更包或渠道账号；本机 HTTP 服务随播放启停。模拟支付仅产生本地事件。
 
-热更示例通过 UPM 使用 **GGResource Bundle Version Store 0.1.0-preview.1**。下载器和主线程驱动的源码快照来自 GGNetwork `04c4277`。示例构建会生成完整清单及发布端 SHA-256。Editor 和 Windows Player 的冒烟回归使用独立临时版本库，验证 v1 安装、v2 激活、v3 校验失败和 v2 缺失后的 v1 回退。 [版本库说明](https://github.com/gonglei007/GGFramework-GGResource/tree/versioning-v0.1.0-preview.1/GGResource/Packages/com.gonglei.ggframework.ggresource.versioning) · [GGNetwork 来源](https://github.com/gonglei007/GGFramework-GGNetwork/commit/04c4277)
+热更示例通过 UPM 使用 **GGResource Bundle Version Store 0.1.0-preview.1**。文件下载通过 GGNetwork Transport 的 `FileDownloadClient` 直接落盘，热更示例独立管理自己的下载任务。示例构建会生成完整清单及发布端 SHA-256。Editor 和 Windows Player 的冒烟回归使用独立临时版本库，验证 v1 安装、v2 激活、v3 校验失败和 v2 缺失后的 v1 回退。 [版本库说明](https://github.com/gonglei007/GGFramework-GGResource/tree/versioning-v0.1.0-preview.1/GGResource/Packages/com.gonglei.ggframework.ggresource.versioning) · [下载 API](https://github.com/gonglei007/GGFramework-GGNetwork/blob/transport-v0.1.0-preview.5/Transport/README.md#streaming-file-downloads)
 
 完整操作步骤、API 对照、测试命令和接入边界见 [开发者体验指南](documents/showcase-guide.md)。
 

@@ -24,13 +24,13 @@
       "hash": "10dcb4e05dfaed3fdb683028c5400360c44bd49d"
     },
     "com.gonglei.ggframework.ggnetwork.transport": {
-      "version": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/Transport#6cffb548ece7068e66fe8e3b187971e7eed7c65c",
+      "version": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/Transport#c9883069717586a478aa5c21b57b15553da566f1",
       "depth": 0,
       "source": "git",
       "dependencies": {
         "com.unity.modules.unitywebrequest": "1.0.0"
       },
-      "hash": "6cffb548ece7068e66fe8e3b187971e7eed7c65c"
+      "hash": "c9883069717586a478aa5c21b57b15553da566f1"
     },
     "com.gonglei.ggframework.ggnetwork.websocket": {
       "version": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/GGNetwork/Packages/com.gonglei.ggframework.ggnetwork.websocket#faaf563ac508046e2b88c02e8c33be65392bfa4e",

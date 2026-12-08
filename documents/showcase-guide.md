@@ -39,7 +39,7 @@ Audio 和 Persistence 可选包固定到 Core 提交 `10dcb4e`。[可选包体�
 | 资源 | 加载缺失资源 → 加载正常资源 | 失败状态可恢复，不阻塞后续加载 | 同上 |
 | 资源 | Simulation 模拟加载 | 不打包即可读取工程内配置 | `SimulationResources`、`SimplePathInfoParser` |
 | 资源 | Build Sample Bundles → 加载真实 AssetBundle | 清单与真实 Bundle 读取成功 | `BundleManifestLoader`、`BundleManager`、`FileAsyncBundleLoaderBuilder`、`BundleResources` |
-| 资源 | Build Sample Bundles → 验证热更切换与回退 | 通过 HTTP 直接打开普通 Bundle，再校验并切换 v1、v2，拒绝损坏的 v3，最后从缺文件的 v2 回退至 v1 | `NativeBundleLoader`、`DownloadSystem.RequestDownloadTask`、`BundleVersionStore.Activate/ReadActiveVersion` |
+| 资源 | Build Sample Bundles → 验证热更切换与回退 | 通过 HTTP 直接打开普通 Bundle，再校验并切换 v1、v2，拒绝损坏的 v3，最后从缺文件的 v2 回退至 v1 | `NativeBundleLoader`、`FileDownloadClient.Download`、`BundleVersionStore.Activate/ReadActiveVersion` |
 | 资源预算 / 队列 | 加载 A / B → trim → 结束旧范围只保留 A | 保护范围可超预算；空闲 B 被驱逐，实际纹理销毁 | `BudgetedResourceCache.Add/TryGet/UnpinAll/TrimToBudget` |
 | 资源预算 / 队列 | 入队 A / 重复 A / B / C → 完成 → 取消 → 同键替换 → 重放旧回调 | 去重、最多两项、FIFO 续接；过时租约不改变新请求 | `ResourceRequestQueue.GetOrCreate/Pump/Complete/CancelAll` |
 | HTTP | 成功 200 → 业务失败 409 | 记录 JSON，业务失败显示反馈 | `HttpNetworkSystem.PostWebRequest` |
@@ -74,12 +74,12 @@ Core 0.4 的独立 **资源预算 / 队列** 页使用运行时纹理和受控�
 
 ## HTTP 与 SDK 的边界
 
-回环 HTTP 页使用 GGNetwork Transport `0.1.0-preview.3` 的 `RawHttpClient`，由 Unity Package Manager 按提交解析。
+回环 HTTP 页使用 GGNetwork Transport `0.1.0-preview.5` 的 `RawHttpClient`，由 Unity Package Manager 按提交解析。
 体验页持有客户端，每次操作创建一个请求，退出时取消剩余请求并释放客户端。在响应快照上读取 HTTP 状态和响应正文。
 `ShowcaseServer` 在 `127.0.0.1` 提供固定成功、业务失败和 503 响应。界面分别显示 HTTP 状态和业务码，
 所以库存不足会显示 HTTP 200、业务 409。503 可显式重试一次或取消，点击取消当前请求会使本次结果失效。
 游戏服认证继续使用 GGUser 的会话适配器，旧 `ggsource` 的 HTTP 链路继续使用 BestHTTP。
-[GGNetwork Transport 接入说明](https://github.com/gonglei007/GGFramework-GGNetwork/blob/transport-v0.1.0-preview.3/Transport/README.md)
+[GGNetwork Transport 接入说明](https://github.com/gonglei007/GGFramework-GGNetwork/blob/transport-v0.1.0-preview.5/Transport/README.md)
 
 `ShowcaseSDK` 显式注入 Demo `UserSystem`，不会被生产 `SDKFactory` 默认选中。
 UID 位于 `Application.persistentDataPath/GGFrameworkShowcase/demo-uid.txt`；不复用旧业务 UID 文件。
@@ -164,7 +164,7 @@ Player 自动测试会写入报告与主要页面截图，然后用 0（成功�
 - `ShowcaseSDK.cs`：增加 SDK 故障注入；`ShowcaseSmoke.cs`：同步增加结果断言。
 - `Editor/ShowcaseTools.cs`：打开场景、播放、构建示例资源、批处理验证。
 
-热更版本库通过 UPM 固定到 GGResource 预览版。Demo 提供清单解析和临时版本库根目录，下载器和主线程驱动仍使用 GGNetwork 源码快照。固定提交记录在 [Unity manifest](../unity_project/Packages/manifest.json)。
+热更版本库通过 UPM 固定到 GGResource 预览版。Demo 提供清单解析和临时版本库根目录。热更示例持有独立的 GGNetwork `FileDownloadClient`，退出时清理本次下载。Editor 与 Windows Player 的冒烟回归都验证 16 MiB 文件落盘、两种取消时机、原文件保留和重新打开下载实例。固定提交记录在 [Unity manifest](../unity_project/Packages/manifest.json)。
 共享能力使用公开的 Core v0.4.0-preview.2 固定标签。SDK 注入与事件修复同时维护 Demo 和独立 GGUser。
 
 ## 自动化回归与 CI

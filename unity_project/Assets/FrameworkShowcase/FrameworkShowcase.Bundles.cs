@@ -5,7 +5,6 @@ using System.IO;
 using Loxodon.Framework.Bundles;
 using UnityEngine;
 using Path = System.IO.Path;
-using SafeDownloadSystem = GGFramework.GGNetwork.DownloadSystem;
 
 namespace GGFramework.Demo
 {
@@ -21,7 +20,6 @@ namespace GGFramework.Demo
         internal IReadOnlyList<string> HotUpdateChecks => hotUpdateChecks;
         private readonly List<string> hotUpdateChecks = new List<string>();
         private ShowcaseHotUpdate hotUpdate;
-        private SafeDownloadSystem hotUpdateDownloads;
 
         public void RunHotUpdate()
         {
@@ -36,8 +34,7 @@ namespace GGFramework.Demo
             }
 
             DisposeHotUpdate();
-            if (hotUpdateDownloads == null) hotUpdateDownloads = gameObject.AddComponent<ShowcaseDownloadOwner>();
-            hotUpdate = new ShowcaseHotUpdate(hotUpdateDownloads, server.Address);
+            hotUpdate = new ShowcaseHotUpdate(server.Address);
             hotUpdateChecks.Clear();
             HotUpdateBusy = true;
             HotUpdateReport = "正在通过 HTTP 下载并验证版本…";

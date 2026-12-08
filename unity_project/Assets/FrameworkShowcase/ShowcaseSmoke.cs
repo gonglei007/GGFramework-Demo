@@ -6,7 +6,7 @@ using UnityEngine;
 namespace GGFramework.Demo
 {
     /// <summary>Runs against the real scene and APIs in Play Mode, without clicking GUI controls.</summary>
-    public static class ShowcaseSmoke
+    public static partial class ShowcaseSmoke
     {
         internal static void Check(bool value, string name, List<string> passed)
         {
@@ -109,6 +109,8 @@ namespace GGFramework.Demo
             demo.ReleaseRoomGroup();
             yield return Until(() => !demo.GroupsBusy, "Final group release");
             Check(demo.RoomReleaseVerified, "Final group release destroys the shared asset and unloads both bundles", passed);
+
+            yield return ExerciseFileDownloads(System.IO.Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles"), passed);
 
             demo.RunHotUpdate();
             yield return Until(() => !demo.HotUpdateBusy, "Hot update end-to-end", 40);

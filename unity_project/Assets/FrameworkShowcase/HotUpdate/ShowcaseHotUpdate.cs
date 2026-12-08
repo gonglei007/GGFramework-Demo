@@ -9,7 +9,7 @@ using GGFramework.GGResource.Versioning;
 using Loxodon.Framework.Bundles;
 using UnityEngine;
 using Path = System.IO.Path;
-using SafeDownloadSystem = GGFramework.GGNetwork.DownloadSystem;
+using GGFramework.GGNetwork.Transport;
 
 namespace GGFramework.Demo
 {
@@ -21,21 +21,20 @@ namespace GGFramework.Demo
         internal const string Rejected = "Hot update rejects corrupt v3 and still reads v2";
         internal const string Recovered = "Hot update recovers the v1 Bundle after active v2 is lost";
 
-        private readonly SafeDownloadSystem downloads;
+        private readonly FileDownloadClient downloads;
         private readonly string server;
         private readonly string cacheRoot;
         private readonly string root;
         private readonly BundleVersionStore<BundleManifest> store;
-        private SafeDownloadSystem.DownloadTask currentDownload;
         private NativeBundleLoader currentLoader;
 
-        internal ShowcaseHotUpdate(SafeDownloadSystem downloads, string server)
+        internal ShowcaseHotUpdate(string server)
         {
-            this.downloads = downloads;
             this.server = server;
             cacheRoot = Path.GetFullPath(Application.temporaryCachePath).TrimEnd('/', '\\');
             root = Path.Combine(cacheRoot, "GGFrameworkShowcaseHotUpdate-" + Guid.NewGuid().ToString("N"));
             store = OpenVersionStore();
+            downloads = new FileDownloadClient();
         }
 
         private BundleVersionStore<BundleManifest> OpenVersionStore() =>
@@ -115,10 +114,8 @@ namespace GGFramework.Demo
         {
             string url = server + "hot-update/" + version + "/" + file;
             string completed = null;
-            var task = downloads.RequestDownloadTask(url, destination, null, null, result => completed = result);
-            currentDownload = task;
+            var task = downloads.Download(url, destination, complete: result => completed = result);
             yield return ShowcaseSmoke.Until(() => task.IsDone, "Download " + url);
-            currentDownload = null;
             if (completed != url) throw new IOException("Download failed for " + url);
         }
 
@@ -147,10 +144,7 @@ namespace GGFramework.Demo
 
         public void Dispose()
         {
-            currentDownload?.Cancel();
-            // The component is owned by this showcase, so clearing it does not affect other callers.
-            if (downloads != null) downloads.ClearDownLoad();
-            currentDownload = null;
+            downloads.Dispose();
             currentLoader?.Dispose();
             currentLoader = null;
             var directory = new DirectoryInfo(root);

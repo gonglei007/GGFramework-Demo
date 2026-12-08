@@ -39,7 +39,7 @@
       "reports": [
         {
           "source": "Logs/showcase-smoke-results.txt",
-          "minimum": 69,
+          "minimum": 77,
           "required": [
             "Audio reuses two voices for three effect plays",
             "Audio pauses music and holds its position",
@@ -66,6 +66,11 @@
             "Native HTTP loader reads the loopback Bundle",
             "Persistence rejects stale write and retains backup (run 1)",
             "Persistence rejects stale write and retains backup (run 2)",
+            "File download streams and commits the complete large payload",
+            "File download cancels an active transfer and removes its temporary file",
+            "File download cancels during retry wait without another request",
+            "File download failure preserves the original file and removes its temporary file",
+            "File download owner closes independently and can reopen the same destination",
             "Hot update downloads the v1 manifest and Bundle over HTTP",
             "Hot update activates v1 and reads its real Bundle",
             "Hot update switches to v2 and keeps v1",
@@ -183,7 +188,7 @@
       "reports": [
         {
           "source": "player-smoke-results.txt",
-          "minimum": 68,
+          "minimum": 76,
           "required": [
             "Audio reuses two voices for three effect plays",
             "Audio pauses music and holds its position",
@@ -210,6 +215,11 @@
             "Native HTTP loader reads the loopback Bundle",
             "Persistence rejects stale write and retains backup (run 1)",
             "Persistence rejects stale write and retains backup (run 2)",
+            "File download streams and commits the complete large payload",
+            "File download cancels an active transfer and removes its temporary file",
+            "File download cancels during retry wait without another request",
+            "File download failure preserves the original file and removes its temporary file",
+            "File download owner closes independently and can reopen the same destination",
             "Hot update downloads the v1 manifest and Bundle over HTTP",
             "Hot update activates v1 and reads its real Bundle",
             "Hot update switches to v2 and keeps v1",

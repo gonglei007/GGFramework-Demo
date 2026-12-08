@@ -11,7 +11,7 @@ namespace GGFramework.Demo
 {
     // A real HTTP fixture, bound only to loopback and an OS-assigned free port.
     // No HttpListener URL reservations, Python installation or public server required.
-    public sealed class ShowcaseServer : IDisposable
+    public sealed partial class ShowcaseServer : IDisposable
     {
         private readonly TcpListener listener;
         private readonly Thread worker;
@@ -83,6 +83,11 @@ namespace GGFramework.Demo
                                 SendReleaseFile(stream, request[0], request[1]);
                                 continue;
                             }
+                            if (request.Length >= 2 && request[0] == "GET" && request[1].StartsWith("/download-check/", StringComparison.Ordinal))
+                            {
+                                SendDownloadFixture(stream, request[1]);
+                                continue;
+                            }
                             bool error = first.Contains("/unavailable");
                             if (error) Interlocked.Increment(ref unavailableRequests);
                             bool business = first.Contains("/business-error");
@@ -130,17 +135,29 @@ namespace GGFramework.Demo
 
         private static void WriteResponse(NetworkStream stream, string status, string contentType, byte[] bytes)
         {
-            byte[] headers = Encoding.ASCII.GetBytes("HTTP/1.1 " + status + "\r\nContent-Type: " + contentType +
-                "\r\nContent-Length: " + bytes.Length + "\r\nConnection: close\r\n\r\n");
-            stream.Write(headers, 0, headers.Length);
+            WriteHeaders(stream, status, contentType, bytes.Length);
             stream.Write(bytes, 0, bytes.Length);
+        }
+
+        private static void WriteHeaders(NetworkStream stream, string status, string contentType, int length)
+        {
+            byte[] headers = Encoding.ASCII.GetBytes("HTTP/1.1 " + status + "\r\nContent-Type: " + contentType +
+                "\r\nContent-Length: " + length + "\r\nConnection: close\r\n\r\n");
+            stream.Write(headers, 0, headers.Length);
         }
 
         public void Dispose()
         {
+            if (stopped) return;
             stopped = true;
+            ReleaseHeldDownload();
+            ReleaseExitingDownload();
             listener.Stop();
-            if (worker.IsAlive) worker.Join(2000);
+            if (!worker.IsAlive || worker.Join(2000))
+            {
+                heldDownload.Dispose();
+                exitingDownload.Dispose();
+            }
         }
     }
 }

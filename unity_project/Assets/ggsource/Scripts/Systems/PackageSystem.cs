@@ -17,6 +17,7 @@ using CsAsync;
 using System.Security.Cryptography;
 using GO;
 using GGFramework;
+using GGFramework.GGNetwork.Transport;
 
 /** 
  * （资源）热更新包管理。包括 下载、更新等。【注意】-首次安装解包。之后一直都从网络更新。
@@ -132,6 +133,46 @@ public class PackageSystem : Singleton<PackageSystem> {
         }
     }
 
+    private const int MaxConcurrentAssetDownloads = 5;
+    private FileDownloadClient assetDownloads;
+    private int assetDownloadRevision;
+
+    private FileDownloadClient AssetDownloads => assetDownloads ??= new FileDownloadClient();
+
+    private void CancelAssetDownloads()
+    {
+        assetDownloadRevision++;
+        isDownloadFinish = false;
+        assetDownloads?.CancelAll();
+    }
+
+    private void OnDisable()
+    {
+        CancelAssetDownloads();
+        assetDownloads?.Dispose();
+        assetDownloads = null;
+        StopAllCoroutines();
+    }
+
+    private void HandleAssetDownloadFailure(Exception error, string messageKey)
+    {
+        CancelAssetDownloads();
+        if (onDialog == null)
+        {
+            OnFinish?.Invoke(false, error);
+            return;
+        }
+
+        int revision = assetDownloadRevision;
+        onDialog(TextSystem.GetText("update-error"), TextSystem.GetText(messageKey), false, retry =>
+        {
+            if (revision != assetDownloadRevision || !isActiveAndEnabled) return;
+            assetDownloadRevision++;
+            if (retry) ChangeState(RunState.PrepareAssetDownload, true);
+            else OnFinish?.Invoke(false, error);
+        });
+    }
+
     // Update is called once per frame
     void Update() {
         //stateTimer += Time.fixedDeltaTime;//.deltaTime;
@@ -202,6 +243,7 @@ public class PackageSystem : Singleton<PackageSystem> {
     /// </summary>
     public void Run(string groupName, Action<bool, Exception> onFinish = null)
     {
+        CancelAssetDownloads();
         this.Init(groupName, onFinish);
         onFinish(true, null);return;
         ChangeState(RunState.Init);
@@ -210,7 +252,8 @@ public class PackageSystem : Singleton<PackageSystem> {
     IEnumerator EnterState(RunState state)
     {
         GameDebugger.Instance.PushLog(string.Format("PackageSystem::Enter State:{0}", state.ToString()));
-        yield return new WaitForEndOfFrame();
+        yield return Application.isBatchMode ? null : new WaitForEndOfFrame();
+        if (currentState != state || !isActiveAndEnabled) yield break;
         switch (state) {
             case RunState.Init:
                 if (OnProcess != null)
@@ -227,7 +270,7 @@ public class PackageSystem : Singleton<PackageSystem> {
                 PrepareAssetDownload();
                 break;
             case RunState.DownloadAssets:
-                CoroutineUtil.DoCoroutine(DoDownloadAssets());
+                yield return DoDownloadAssets();
                 break;
             case RunState.SyncAssetFiles:
                 DoSyncFiles();
@@ -303,8 +346,8 @@ public class PackageSystem : Singleton<PackageSystem> {
             if (OnStateChange != null) {
                 OnStateChange(state);
             }
-            yield return new WaitForEndOfFrame();
-            StartCoroutine(EnterState(currentState));
+            yield return Application.isBatchMode ? null : new WaitForEndOfFrame();
+            if (isActiveAndEnabled && currentState == state) StartCoroutine(EnterState(state));
         }
     }
 
@@ -606,6 +649,8 @@ public class PackageSystem : Singleton<PackageSystem> {
             ChangeState(RunState.Finish);
             return;
         }
+        CancelAssetDownloads();
+        int revision = assetDownloadRevision;
         Waterfall waterfall = new Waterfall();
 
 		// 清空temp目录
@@ -627,13 +672,10 @@ public class PackageSystem : Singleton<PackageSystem> {
             Uri downloadUri = new Uri(downloadUrl);
             Uri plistUri = new Uri(downloadUri, plistName);
 			GameDebugger.Instance.PushLog(string.Format("[download]-\n{0}\n{1}\nexist:{2}", plistUri.ToString(), plistFilePath, File.Exists(plistFilePath)));
-            DownloadSystem.Instance.RequestDownload(plistUri.ToString(), plistFilePath, (float p) =>
+            AssetDownloads.Download(plistUri.ToString(), plistFilePath, complete: committedUrl =>
             {
-
-            }, null, (string com) =>
-            {
-                DownloadSystem.Instance.ClearDownLoad();
-                callback.DoCallback(null);
+                if (revision != assetDownloadRevision) return;
+                callback.DoCallback(committedUrl == null ? new IOException("Package manifest download failed.") : null);
             });
         });
 
@@ -646,35 +688,17 @@ public class PackageSystem : Singleton<PackageSystem> {
             // 比较本地清单，生成欲下载文件清单。
             this.downloadTotal = GenerateDownloadFileList(plistFilePath, localPlistPath, out length);
             GameDebugger.Instance.PushLog(string.Format("生成文件更新清单:{0}", this.downloadTotal));
-            if (this.downloadTotal < 0)
-            {
-                // 生成清单异常。
-                if (onDialog != null)
-                {
-                    onDialog(TextSystem.GetText("update-error"), TextSystem.GetText("plist-error"), true, (bool retry) =>
-                    {
-                        ChangeState(RunState.PrepareAssetDownload, true);
-                        return;
-                    });
-                }
-            }
-            else {
-                Debug.Assert(callback != null);
-                if (callback == null)
-                {
-                    Debug.LogWarning("callback is null!!!");
-                }
-                callback.DoCallback(null);
-            }
+            callback.DoCallback(this.downloadTotal < 0
+                ? new InvalidDataException("Package manifest could not be read.")
+                : null);
         });
         waterfall.Start((Exception e) =>
         {
+            if (revision != assetDownloadRevision) return;
             Debug.Log("准备资源流程结束");
             if (e != null)
             {
-                // 有异常重新准备下载。
-                //TODO: GL - 弹框确认，重试！
-                ChangeState(RunState.PrepareAssetDownload, true);
+                HandleAssetDownloadFailure(e, e is InvalidDataException ? "plist-error" : "download-error");
             }
             else if (this.downloadTotal > 0)
             {
@@ -750,48 +774,49 @@ public class PackageSystem : Singleton<PackageSystem> {
 	/// <summary>
 	/// 下载更新包
 	/// </summary>
-	public IEnumerator DoDownloadAssets(){
-		if(downloadFiles.Count == 0){
-			Debug.Log("没有文件需要更新！");
-			ChangeState(RunState.Finish);
-			//yield return null;
-			yield break;
-		}
-		Debug.LogWarningFormat("将下载更新{0}个文件！", downloadFiles.Count);
-		isDownloadFinish = false;
-		int downloadCount = 0;
-
-        if (downloadFiles.Count > 0)
+    public IEnumerator DoDownloadAssets()
+    {
+        CancelAssetDownloads();
+        int revision = assetDownloadRevision;
+        var files = downloadFiles.ToArray();
+        if (files.Length == 0)
         {
-            for (int i = 0; i < downloadFiles.Count; i++)
+            Debug.Log("没有文件需要更新！");
+            ChangeState(RunState.Finish);
+            yield break;
+        }
+
+        int next = 0;
+        int pending = 0;
+        int completed = 0;
+        while (revision == assetDownloadRevision && completed < files.Length)
+        {
+            while (pending < MaxConcurrentAssetDownloads && next < files.Length)
             {
-                string downloadFile = downloadFiles[i].ToString();
-                string writeFilePath = this.DownloadTempPath.TrimEnd('/') + "/" + downloadFile.TrimStart('/');
-                Uri fileUri = new Uri(downloadUrl.TrimEnd('/') + "/" + downloadFile.TrimStart('/'));
-                Debug.Log("下载文件：" + fileUri.ToString());
-                Debug.Log("到：" + writeFilePath.ToString());
-                DownloadSystem.Instance.RequestDownload(fileUri.ToString(), writeFilePath, (float p) => { }, null, (string com) =>
+                string downloadFile = ((string)files[next++]).TrimStart('/');
+                string destination = Path.Combine(DownloadTempPath, downloadFile);
+                string url = new Uri(downloadUrl.TrimEnd('/') + "/" + downloadFile).ToString();
+                pending++;
+                AssetDownloads.Download(url, destination, complete: committedUrl =>
                 {
-                    this.downloadNumber++;
-                    if (OnProcess != null)
+                    if (revision != assetDownloadRevision) return;
+                    pending--;
+                    if (committedUrl == null)
                     {
-                        OnProcess(downloadCount + 1, downloadFiles.Count, this.currentState);
+                        HandleAssetDownloadFailure(new IOException("Package file download failed: " + downloadFile),
+                            "download-error");
+                        return;
                     }
 
-                    Debug.Log("下载成功!\n" + com);
-                    isDownloadFinish = ++downloadCount == downloadFiles.Count;
-
-                    if (isDownloadFinish)
-                    {
-                        DownloadSystem.Instance.ClearDownLoad();
-                    }
+                    completed++;
+                    downloadNumber++;
+                    OnProcess?.Invoke(completed, files.Length, currentState);
                 });
             }
+            yield return null;
         }
-        else
-        {
-            isDownloadFinish = true;
-        }
+
+        if (revision == assetDownloadRevision) isDownloadFinish = true;
     }
 
 	/// <summary>

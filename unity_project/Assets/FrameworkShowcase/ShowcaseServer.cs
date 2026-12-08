@@ -88,6 +88,11 @@ namespace GGFramework.Demo
                                 SendDownloadFixture(stream, request[1]);
                                 continue;
                             }
+                            if (request.Length >= 2 && request[0] == "GET" && request[1].StartsWith("/legacy-package-check/", StringComparison.Ordinal))
+                            {
+                                SendLegacyPackageFixture(stream, request[1]);
+                                continue;
+                            }
                             bool error = first.Contains("/unavailable");
                             if (error) Interlocked.Increment(ref unavailableRequests);
                             bool business = first.Contains("/business-error");

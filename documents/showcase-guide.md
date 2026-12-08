@@ -71,6 +71,8 @@ Core 0.4 的独立 **资源预算 / 队列** 页使用运行时纹理和受控�
 这是本地资源加载与生命周期的最小闭环；生产环境的版本比对、下载、校验、解密、增量更新、回滚，
 仍应按 GGResource / Demo 原有发布流程配置，不在大厅中隐式连接旧业务服务。
 
+旧 `PackageSystem` 的更新流程也通过 `FileDownloadClient` 读取 `files.txt` 和资源文件。单次更新最多同时下载五个文件，全部成功后沿用旧同步和版本文件写入流程。关闭该组件会清理本批下载；重试耗尽时保留已安装文件，并沿用原弹窗或完成回调。旧启动入口继续直接完成，回归在临时目录里用回环服务执行后续更新状态。
+
 ## HTTP 与 SDK 的边界
 
 回环 HTTP 页使用 GGNetwork Transport `0.1.0-preview.5` 的 `RawHttpClient`，由 Unity Package Manager 按提交解析。

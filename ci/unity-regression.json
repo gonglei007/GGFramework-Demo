@@ -39,7 +39,7 @@
       "reports": [
         {
           "source": "Logs/showcase-smoke-results.txt",
-          "minimum": 81,
+          "minimum": 86,
           "required": [
             "Audio reuses two voices for three effect plays",
             "Audio pauses music and holds its position",
@@ -89,6 +89,11 @@
             "Back restores page and hides owned window without dialog",
             "Packaged GGUI ignores the previous page result when opening Inventory",
             "Packaged GGUI ignores the previous page result when opening Home",
+            "Legacy PackageSystem startup callbacks still complete immediately",
+            "Legacy PackageSystem retries and syncs the manifest, file and version",
+            "Legacy PackageSystem preserves its progress and completion callbacks",
+            "Legacy PackageSystem cancels a partial transfer and preserves the installed cache",
+            "Legacy PackageSystem reports failure once and preserves staged and installed files",
             "Hot update downloads the v1 manifest and Bundle over HTTP",
             "Hot update activates v1 and reads its real Bundle",
             "Hot update switches to v2 and keeps v1",
@@ -215,7 +220,7 @@
       "reports": [
         {
           "source": "player-smoke-results.txt",
-          "minimum": 80,
+          "minimum": 85,
           "required": [
             "Audio reuses two voices for three effect plays",
             "Audio pauses music and holds its position",
@@ -265,6 +270,11 @@
             "Back restores page and hides owned window without dialog",
             "Packaged GGUI ignores the previous page result when opening Inventory",
             "Packaged GGUI ignores the previous page result when opening Home",
+            "Legacy PackageSystem startup callbacks still complete immediately",
+            "Legacy PackageSystem retries and syncs the manifest, file and version",
+            "Legacy PackageSystem preserves its progress and completion callbacks",
+            "Legacy PackageSystem cancels a partial transfer and preserves the installed cache",
+            "Legacy PackageSystem reports failure once and preserves staged and installed files",
             "Hot update downloads the v1 manifest and Bundle over HTTP",
             "Hot update activates v1 and reads its real Bundle",
             "Hot update switches to v2 and keeps v1",

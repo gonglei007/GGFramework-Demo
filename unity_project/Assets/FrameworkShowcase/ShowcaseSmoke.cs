@@ -132,6 +132,8 @@ namespace GGFramework.Demo
 
             yield return ExerciseFileDownloads(System.IO.Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles"), passed);
 
+            yield return ExerciseLegacyPackageDownloads(System.IO.Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles"), passed);
+
             demo.RunHotUpdate();
             yield return Until(() => !demo.HotUpdateBusy, "Hot update end-to-end", 40);
             if (!demo.HotUpdateSucceeded) throw new Exception(demo.HotUpdateReport);

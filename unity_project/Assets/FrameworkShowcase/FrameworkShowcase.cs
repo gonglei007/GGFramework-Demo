@@ -5,6 +5,7 @@ using System.Threading;
 using GGFramework.Core;
 using GGFramework.GGTask;
 using UnityEngine;
+using GGFramework.GGUser.Channels;
 using PackagedUIBase = GGFramework.GGUI.UIBase;
 using PackagedUIPage = GGFramework.GGUI.UIPage;
 using PackagedUISystem = GGFramework.GGUI.UISystem;
@@ -23,7 +24,7 @@ namespace GGFramework.Demo
         public int BackgroundCompletions { get; private set; }
         public int CoroutineCompletions { get; private set; }
         public int UserEventCount { get; private set; }
-        public UserSystem.Events LastUserEvent { get; private set; }
+        public ChannelSdkEventKind LastUserEvent { get; private set; }
         public ShowcaseSDK SimulatedSDK { get; private set; }
         public string ServerAddress { get { return server == null ? "回环服务不可用" : server.Address; } }
         public int ActiveCount { get { return active.Count; } }
@@ -35,7 +36,7 @@ namespace GGFramework.Demo
         private readonly List<GameObject> active = new List<GameObject>();
         private GameObjectPool pool;
         internal PackagedUISystem Ui { get; private set; }
-        private UserSystem user;
+        private ChannelSdkSession channelSession;
         private ShowcaseServer server;
         private PackagedUIWindow window;
         private bool subscribed;
@@ -69,11 +70,10 @@ namespace GGFramework.Demo
             Machine.AddTransitionGuard(Flow.Idle, Flow.Running, () => Coins >= 1);
             Machine.ChangeState(Flow.Idle);
             SubscribeCoins(true);
-            user = UserSystem.Instance;
-            SimulatedSDK = new ShowcaseSDK(user);
-            user.ConfigureSDK(SimulatedSDK);
-            user.onEvent += OnUserEvent;
-            user.Init();
+            SimulatedSDK = new ShowcaseSDK();
+            channelSession = new ChannelSdkSession(SimulatedSDK);
+            channelSession.Changed += OnChannelEvent;
+            channelSession.Initialize();
             try { server = new ShowcaseServer(System.IO.Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles")); }
             catch (Exception e) { Log("无法启动回环服务: " + e.Message); }
             ResetBudgetExperience();
@@ -183,19 +183,30 @@ namespace GGFramework.Demo
         public void ShowDetails() { Ui.ShowWindow("Details"); Log("Window 归属=" + window.Parent.Name); }
         public void HideDetails() { Ui.HideAllWindows(); Log("所有窗口已关闭"); }
 
-        private void OnUserEvent(UserSystem.States state, UserSystem.Events evt, object value)
+        private void OnChannelEvent(ChannelSdkEvent result)
         {
-            LastUserEvent = evt;
+            LastUserEvent = result.Kind;
             UserEventCount++;
-            Log("UserSystem: " + state + " / " + evt + " / " + value);
+            Log("GGUser: " + result.State + " / " + result.Kind + " / " + result.Message);
         }
-        public void Login(bool fail = false) { SimulatedSDK.FailNextLogin = fail; user.Login(); }
-        public void Logout() { user.SDKLogout(); }
-        public bool LoggedIn { get { return user.HasLogined(); } }
-        public void Pay(ShowcaseSDK.PaymentResult result)
+
+        public bool LoggedIn => channelSession?.State == ChannelSdkState.LoggedIn;
+        public bool ChannelBusy => channelSession?.IsBusy == true;
+
+        public void Login(bool fail = false)
         {
+            if (ChannelBusy || LoggedIn) return;
+            SimulatedSDK.FailNextLogin = fail;
+            channelSession.Login();
+        }
+
+        public void Logout() => channelSession.Logout();
+
+        public void Pay(ChannelPaymentStatus result)
+        {
+            if (!LoggedIn || ChannelBusy) return;
             SimulatedSDK.NextPayment = result;
-            user.SDKPay(new UserSystem.Order { id = "demo-order", productID = "demo-coins", price = 0, name = "模拟金币" });
+            channelSession.Pay(new ChannelPaymentOrder("demo-order", "demo-coins", 0));
         }
 
         private void OnDestroy()
@@ -213,7 +224,7 @@ namespace GGFramework.Demo
             server?.Dispose();
             localResourceGroups?.Dispose();
             localResourceGroups = null;
-            if (user != null) user.onEvent -= OnUserEvent;
+            channelSession?.Dispose();
             Events.Clear();
             if (pool != null) { foreach (var token in active) pool.Release(token); pool.Clear(); }
         }

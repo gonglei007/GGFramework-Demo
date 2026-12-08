@@ -8,6 +8,7 @@ using System.Net.Sockets;
 using System.Reflection;
 using GGFramework.Core;
 using UnityEngine;
+using GGFramework.GGUser.Channels;
 using PackagedUISystem = GGFramework.GGUI.UISystem;
 using PackagedUIWindow = GGFramework.GGUI.UIWindow;
 
@@ -169,6 +170,13 @@ namespace GGFramework.Demo
             demo.RunDemoSaveConflict();
             string saveDirectory = System.IO.Path.GetDirectoryName(demo.DemoSavePath);
             demo.LoadResource();
+            demo.Login();
+            yield return Until(() => demo.LoggedIn, "Channel login before exit");
+            string channelUid = demo.SimulatedSDK.UID;
+            demo.Logout();
+            yield return Until(() => !demo.LoggedIn && !demo.ChannelBusy, "Channel logout before exit");
+            Check(demo.LastUserEvent == ChannelSdkEventKind.LogoutSucceeded,
+                "Channel SDK signs out before the showcase exits", passed);
             var address = new Uri(demo.ServerAddress);
             int background = demo.BackgroundCompletions;
             int coroutine = demo.CoroutineCompletions;
@@ -213,6 +221,14 @@ namespace GGFramework.Demo
             var reopenedUi = reopened.Ui;
             var page = reopenedUi.GetPage("Home");
             Check(page.transform.IsChildOf(reopened.transform), "Reopened UI stays under its owner root", passed);
+            Check(!reopened.LoggedIn && reopened.UserEventCount == 1 &&
+                reopened.LastUserEvent == ChannelSdkEventKind.Initialized,
+                "Reopened showcase starts with a fresh signed-out channel SDK", passed);
+            reopened.Login();
+            yield return Until(() => reopened.LoggedIn, "Channel login after reopening");
+            Check(reopened.LastUserEvent == ChannelSdkEventKind.LoginSucceeded && reopened.UserEventCount == 2 &&
+                reopened.SimulatedSDK.UID == channelUid,
+                "Reopened showcase logs in once with the saved channel UID", passed);
             reopened.PublishCoin();
             Check(reopened.Coins == 1 && reopened.Events.SubscriberCount<FrameworkShowcase.CoinEvent>() == 1,
                 "Reopened owner has exactly one coin subscription", passed);

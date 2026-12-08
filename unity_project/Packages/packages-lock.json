@@ -95,6 +95,15 @@
       },
       "hash": "26f93c5918e0f31f1af9fa39984c61cb039e7f1f"
     },
+    "com.gonglei.ggframework.gguser.channels": {
+      "version": "https://github.com/gonglei007/GGFramework-GGUser.git?path=/GGUser/Packages/com.gonglei.ggframework.gguser.channels#f30d0c8ce2b3c7e17995469e65a0a0c2ee6957b7",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.gonglei.ggframework.core": "0.2.0"
+      },
+      "hash": "f30d0c8ce2b3c7e17995469e65a0a0c2ee6957b7"
+    },
     "com.unity.2d.sprite": {
       "version": "1.0.0",
       "depth": 0,

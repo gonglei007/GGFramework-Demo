@@ -21,7 +21,7 @@
       "name": "core-editmode",
       "kind": "nunit",
       "platform": "EditMode",
-      "minimum": 135,
+      "minimum": 142,
       "graphics": false
     },
     {
@@ -46,6 +46,13 @@
             "Audio resumes music from the paused position",
             "Manual HTTP retry sends exactly one request",
             "Cancel in-flight HTTP request clears the active attempt",
+            "Channel SDK emits one login failure",
+            "Channel SDK retries login successfully",
+            "Channel SDK emits one payment success",
+            "Channel SDK emits one payment failure",
+            "Channel SDK emits one payment cancellation",
+            "Channel SDK emits one logout and clears the session",
+            "Channel SDK can relogin with the saved UID",
             "Game server login reads the protected profile",
             "Game server 401 refreshes and retries",
             "Rejected game server refresh requires a fresh login",
@@ -107,9 +114,12 @@
       "reports": [
         {
           "source": "Logs/showcase-lifecycle-cycle-1.txt",
-          "minimum": 39,
+          "minimum": 42,
           "required": [
             "Exit releases audio and removes temporary save files",
+            "Channel SDK signs out before the showcase exits",
+            "Reopened showcase starts with a fresh signed-out channel SDK",
+            "Reopened showcase logs in once with the saved channel UID",
             "Exit destroys the owned GGUI instance and its root",
             "Exit destroys the owned page and window",
             "Exit preserves another owner's UI registration",
@@ -128,9 +138,12 @@
         },
         {
           "source": "Logs/showcase-lifecycle-cycle-2.txt",
-          "minimum": 39,
+          "minimum": 42,
           "required": [
             "Exit releases audio and removes temporary save files",
+            "Channel SDK signs out before the showcase exits",
+            "Reopened showcase starts with a fresh signed-out channel SDK",
+            "Reopened showcase logs in once with the saved channel UID",
             "Exit destroys the owned GGUI instance and its root",
             "Exit destroys the owned page and window",
             "Exit preserves another owner's UI registration",
@@ -149,9 +162,12 @@
         },
         {
           "source": "Logs/showcase-lifecycle-results.txt",
-          "minimum": 39,
+          "minimum": 42,
           "required": [
             "Exit releases audio and removes temporary save files",
+            "Channel SDK signs out before the showcase exits",
+            "Reopened showcase starts with a fresh signed-out channel SDK",
+            "Reopened showcase logs in once with the saved channel UID",
             "Exit destroys the owned GGUI instance and its root",
             "Exit destroys the owned page and window",
             "Exit preserves another owner's UI registration",
@@ -206,6 +222,13 @@
             "Audio resumes music from the paused position",
             "Manual HTTP retry sends exactly one request",
             "Cancel in-flight HTTP request clears the active attempt",
+            "Channel SDK emits one login failure",
+            "Channel SDK retries login successfully",
+            "Channel SDK emits one payment success",
+            "Channel SDK emits one payment failure",
+            "Channel SDK emits one payment cancellation",
+            "Channel SDK emits one logout and clears the session",
+            "Channel SDK can relogin with the saved UID",
             "Game server login reads the protected profile",
             "Game server 401 refreshes and retries",
             "Rejected game server refresh requires a fresh login",
@@ -288,9 +311,12 @@
       "reports": [
         {
           "source": "lifecycle-results.txt",
-          "minimum": 39,
+          "minimum": 42,
           "required": [
             "Exit releases audio and removes temporary save files",
+            "Channel SDK signs out before the showcase exits",
+            "Reopened showcase starts with a fresh signed-out channel SDK",
+            "Reopened showcase logs in once with the saved channel UID",
             "Exit destroys the owned GGUI instance and its root",
             "Exit destroys the owned page and window",
             "Exit preserves another owner's UI registration",

@@ -48,7 +48,7 @@ Audio 和 Persistence 可选包固定到 Core 提交 `10dcb4e`。[可选包体�
 | UI | 启动加载并切页 | 新页资料应用后，旧页结果被忽略 | [Core 代次令牌](page-generation-showcase.md) |
 | 音频 / 存档 | 连续播 3 次音效 → 播放、暂停、续播音乐 | 复用两个声部，音乐从暂停位置继续 | `AudioChannels` |
 | 音频 / 存档 | 运行存档冲突 | B 的旧快照被拒绝，当前文件与备份各保留对应版本 | `CompareExchangeTextFile` |
-| 用户 | 注入一次登录失败 → 登录重试 | 收到失败事件，之后登录成功 | `UserSystem.ConfigureSDK/Login/onEvent` |
+| 用户 | 注入一次登录失败 → 登录重试 | 收到失败事件，之后登录成功 | `ChannelSdkSession.Login/Changed` |
 | 用户 | 支付成功 / 失败 / 取消 → 登出 → 再登录 | 三种事件各触发一次；UID 保持一致 | `ISDK`、`SDKPay/SDKLogout` |
 | Lua | 修改倍率 → 执行 | C# 读取修改后的 Lua 返回值；语法错误显示原因 | `LuaState.DoString<string>` |
 
@@ -80,10 +80,9 @@ Core 0.4 的独立 **资源预算 / 队列** 页使用运行时纹理和受控�
 游戏服认证继续使用 GGUser 的会话适配器，旧 `ggsource` 的 HTTP 链路继续使用 BestHTTP。
 [GGNetwork Transport 接入说明](https://github.com/gonglei007/GGFramework-GGNetwork/blob/transport-v0.1.0-preview.5/Transport/README.md)
 
-`ShowcaseSDK` 显式注入 Demo `UserSystem`，不会被生产 `SDKFactory` 默认选中。
-UID 位于 `Application.persistentDataPath/GGFrameworkShowcase/demo-uid.txt`；不复用旧业务 UID 文件。
-支付金额为 0，只发本地回调；真实渠道 SDK 应提供自己的 `ISDK`，在登录前调用 `ConfigureSDK`。
-SDK 存在时，UserSystem 不再追加编辑器兜底回调，避免双重登录 / 支付事件。
+大厅向 GGUser 的 `ChannelSdkSession` 注入本地 `ShowcaseSDK`。点击「注入一次登录失败」后可重试。登录后依次选择支付成功、失败和取消，每笔模拟订单产生一次结果事件。登出后可以再次登录，重开大厅时会创建新的渠道会话。
+
+模拟 UID 保存在 `Application.persistentDataPath/GGFrameworkShowcase/demo-uid.txt`，支付金额为 0。真实渠道通过宿主的 `IChannelSdk` 适配器接入。 [渠道包接入指南](https://github.com/gonglei007/GGFramework-GGUser/tree/channels-v0.1.0-preview.1/GGUser/Packages/com.gonglei.ggframework.gguser.channels)
 
 Lua 页每次创建并释放独立解释器，只运行基础 Lua 规则，不加载旧业务脚本、Unity Lua 模块或远程补丁。
 

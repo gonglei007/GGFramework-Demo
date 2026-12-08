@@ -1,21 +1,19 @@
 using System;
 using System.IO;
+using GGFramework.GGUser.Channels;
 using UnityEngine;
 
 namespace GGFramework.Demo
 {
-    // Explicitly installed by the showcase, never selected by the production SDK factory.
-    public sealed class ShowcaseSDK : ISDK
+    // A local adapter for the packaged channel lifecycle.
+    public sealed class ShowcaseSDK : IChannelSdk
     {
-        public enum PaymentResult { Success, Failed, Canceled }
-        private readonly UserSystem owner;
         public bool FailNextLogin;
-        public PaymentResult NextPayment;
-        public string UID { get; private set; }
+        public ChannelPaymentStatus NextPayment = ChannelPaymentStatus.Succeeded;
+        public string UID { get; }
 
-        public ShowcaseSDK(UserSystem owner)
+        public ShowcaseSDK()
         {
-            this.owner = owner;
             string directory = Path.Combine(Application.persistentDataPath, "GGFrameworkShowcase");
             Directory.CreateDirectory(directory);
             string file = Path.Combine(directory, "demo-uid.txt");
@@ -27,28 +25,24 @@ namespace GGFramework.Demo
             }
         }
 
-        public void Init() { owner.CallSDKInitSuccess("Offline simulator ready"); }
-        public void Login()
+        public void Initialize(Action<bool, string> completed) => completed(true, "Offline simulator ready");
+
+        public void Login(Action<ChannelIdentity, string> completed)
         {
             if (FailNextLogin)
             {
                 FailNextLogin = false;
-                owner.CallSDKLoginFailed("Injected login failure; press Login to retry");
+                completed(null, "Injected login failure; press Login to retry");
+                return;
             }
-            else owner.CallSDKLoginSuccess(new UserSystem.User(UID, "demo-token", "Developer", "showcase"));
+
+            completed(new ChannelIdentity(UID), UID);
         }
-        public void Logout() { owner.CallSDKLogoutSuccess("Offline logout"); }
-        public void Quit() { }
-        public void SubmitData(string jsonData) { Debug.Log("[Showcase SDK] " + jsonData); }
-        public void Pay(UserSystem.Order order, UserSystem.UserData userData = null)
-        {
-            if (!owner.HasLogined()) { owner.CallSDKPayFailed("Login required"); return; }
-            switch (NextPayment)
-            {
-                case PaymentResult.Failed: owner.CallSDKPayFailed(order.id); break;
-                case PaymentResult.Canceled: owner.CallSDKPayCancel(order.id); break;
-                default: owner.CallSDKPaySuccess(order.id); break;
-            }
-        }
+
+        public void Logout(Action<bool, string> completed) => completed(true, "Offline logout");
+        public void Pay(ChannelPaymentOrder order, Action<ChannelPaymentStatus, string> completed) =>
+            completed(NextPayment, order.Id);
+
+        public void Dispose() { }
     }
 }

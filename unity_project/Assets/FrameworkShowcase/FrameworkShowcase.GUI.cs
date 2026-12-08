@@ -1,6 +1,7 @@
 using System;
 using GGFramework.Core;
 using UnityEngine;
+using GGFramework.GGUser.Channels;
 
 namespace GGFramework.Demo
 {
@@ -212,17 +213,17 @@ namespace GGFramework.Demo
         private void DrawUser()
         {
             DrawGameServerAuth();
-            Heading("用户：可替换 SDK 与完整回调", "模拟 SDK 注入 UserSystem，编辑器和桌面 Player 都能体验。登录失败后按登录重试；支付按钮只产生本地事件。UID 保存在独立示例目录，重启后保持一致。");
+            Heading("用户：可替换 SDK 与完整回调", "模拟 SDK 通过 GGUser 渠道会话运行。登录失败后按登录重试；支付按钮只产生本地事件。UID 保存在独立示例目录，重启后保持一致。");
             GUILayout.Label("UID：" + SimulatedSDK.UID + "\n登录状态：" + (LoggedIn ? "已登录" : "未登录") + "    事件数：" + UserEventCount, textStyle);
             GUILayout.BeginHorizontal();
-            Button("登录", () => Login(), !LoggedIn);
-            Button("注入一次登录失败", () => Login(true), !LoggedIn);
-            Button("登出", Logout, LoggedIn);
+            Button("登录", () => Login(), !LoggedIn && !ChannelBusy);
+            Button("注入一次登录失败", () => Login(true), !LoggedIn && !ChannelBusy);
+            Button("登出", Logout, LoggedIn && !ChannelBusy);
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
-            Button("支付成功", () => Pay(ShowcaseSDK.PaymentResult.Success), LoggedIn);
-            Button("支付失败", () => Pay(ShowcaseSDK.PaymentResult.Failed), LoggedIn);
-            Button("支付取消", () => Pay(ShowcaseSDK.PaymentResult.Canceled), LoggedIn);
+            Button("支付成功", () => Pay(ChannelPaymentStatus.Succeeded), LoggedIn && !ChannelBusy);
+            Button("支付失败", () => Pay(ChannelPaymentStatus.Failed), LoggedIn && !ChannelBusy);
+            Button("支付取消", () => Pay(ChannelPaymentStatus.Canceled), LoggedIn && !ChannelBusy);
             GUILayout.EndHorizontal();
             GUILayout.Label("上次事件：" + LastUserEvent + "\n模拟订单 demo-order，金额 0；不会访问渠道 SDK 或支付服务。", smallStyle);
         }

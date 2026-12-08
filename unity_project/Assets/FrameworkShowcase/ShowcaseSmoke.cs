@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using GGFramework.GGUser.Channels;
 
 namespace GGFramework.Demo
 {
@@ -166,28 +167,40 @@ namespace GGFramework.Demo
                     "Packaged GGUI ignores the previous page result when opening " + destination, passed);
             }
 
+            int beforeLogin = demo.UserEventCount;
             demo.Login(true);
-            yield return Until(() => demo.LastUserEvent == UserSystem.Events.SDKLoginFailed, "Injected login failure");
-            Check(!demo.LoggedIn, "Login failure delivered", passed);
+            yield return Until(() => demo.LastUserEvent == ChannelSdkEventKind.LoginFailed, "Injected channel login failure");
+            Check(!demo.LoggedIn && demo.UserEventCount == beforeLogin + 1, "Channel SDK emits one login failure", passed);
             demo.Login();
-            yield return Until(() => demo.LoggedIn, "Login retry");
-            // fsm.Changed broadcasts after entering the target state.
-            yield return null;
-            Check(demo.LastUserEvent == UserSystem.Events.SDKLoginSuccess, "Login retry reaches success", passed);
-            int beforePay = demo.UserEventCount;
-            demo.Pay(ShowcaseSDK.PaymentResult.Success);
-            Check(demo.LastUserEvent == UserSystem.Events.SDKPaySuccess && demo.UserEventCount == beforePay + 1, "Payment success emits once", passed);
-            demo.Pay(ShowcaseSDK.PaymentResult.Failed);
-            Check(demo.LastUserEvent == UserSystem.Events.SDKPayFailed, "Payment failure delivered", passed);
-            demo.Pay(ShowcaseSDK.PaymentResult.Canceled);
-            Check(demo.LastUserEvent == UserSystem.Events.SDKPayCancel, "Payment cancellation delivered", passed);
+            yield return Until(() => demo.LoggedIn, "Channel login retry");
+            Check(demo.LastUserEvent == ChannelSdkEventKind.LoginSucceeded && demo.UserEventCount == beforeLogin + 2,
+                "Channel SDK retries login successfully", passed);
+
+            var outcomes = new[]
+            {
+                (ChannelPaymentStatus.Succeeded, ChannelSdkEventKind.PaymentSucceeded, "Channel SDK emits one payment success"),
+                (ChannelPaymentStatus.Failed, ChannelSdkEventKind.PaymentFailed, "Channel SDK emits one payment failure"),
+                (ChannelPaymentStatus.Canceled, ChannelSdkEventKind.PaymentCanceled, "Channel SDK emits one payment cancellation")
+            };
+            foreach (var (status, evt, description) in outcomes)
+            {
+                int before = demo.UserEventCount;
+                demo.Pay(status);
+                yield return Until(() => demo.UserEventCount > before, description);
+                yield return null;
+                Check(demo.LastUserEvent == evt && demo.UserEventCount == before + 1, description, passed);
+            }
+
             string uid = demo.SimulatedSDK.UID;
+            int beforeLogout = demo.UserEventCount;
             demo.Logout();
-            yield return Until(() => !demo.LoggedIn, "Logout");
-            Check(demo.LastUserEvent == UserSystem.Events.SDKLogoutSuccess, "Logout callback delivered", passed);
+            yield return Until(() => !demo.LoggedIn && !demo.ChannelBusy, "Channel logout");
+            Check(demo.LastUserEvent == ChannelSdkEventKind.LogoutSucceeded && demo.UserEventCount == beforeLogout + 1,
+                "Channel SDK emits one logout and clears the session", passed);
             demo.Login();
-            yield return Until(() => demo.LoggedIn, "Relogin");
-            Check(demo.SimulatedSDK.UID == uid, "UID stable on relogin", passed);
+            yield return Until(() => demo.LoggedIn, "Channel relogin");
+            Check(demo.SimulatedSDK.UID == uid && demo.LastUserEvent == ChannelSdkEventKind.LoginSucceeded &&
+                demo.UserEventCount == beforeLogout + 2, "Channel SDK can relogin with the saved UID", passed);
 
             yield return demo.VerifyGameServerAuth(passed);
             yield return demo.VerifyWebSocket(passed);

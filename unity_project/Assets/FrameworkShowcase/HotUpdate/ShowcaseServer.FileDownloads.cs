@@ -12,8 +12,10 @@ namespace GGFramework.Demo
         private readonly ManualResetEventSlim heldDownload = new ManualResetEventSlim();
         private readonly ManualResetEventSlim exitingDownload = new ManualResetEventSlim();
         private int downloadRetryRequests;
+        private int downloadFailureRequests;
 
         internal int DownloadRetryRequests => Volatile.Read(ref downloadRetryRequests);
+        internal int DownloadFailureRequests => Volatile.Read(ref downloadFailureRequests);
         internal void ReleaseHeldDownload() => heldDownload.Set();
         internal void ReleaseExitingDownload() => exitingDownload.Set();
 
@@ -35,6 +37,7 @@ namespace GGFramework.Demo
                     WriteResponse(stream, "503 Service Unavailable", "text/plain", Array.Empty<byte>());
                     break;
                 case "/download-check/failed":
+                    Interlocked.Increment(ref downloadFailureRequests);
                     WriteResponse(stream, "404 Not Found", "text/plain", Array.Empty<byte>());
                     break;
                 case "/download-check/small":

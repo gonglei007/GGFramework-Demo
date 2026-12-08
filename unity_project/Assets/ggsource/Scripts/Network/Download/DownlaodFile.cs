@@ -58,6 +58,12 @@ public class DownlaodFile : MonoBehaviour {
 
     private bool IsStartDownLoad = false;
 
+    internal static void ClearIfCreated()
+    {
+        if (instance != null)
+            instance.ClearData();
+    }
+
     public void ClearData()
     {
         foreach (RequestInfo requestInfo in listRequest)

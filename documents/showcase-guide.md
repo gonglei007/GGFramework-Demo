@@ -85,6 +85,16 @@ Core 0.4 的独立 **资源预算 / 队列** 页使用运行时纹理和受控�
 
 ![Windows Player 的资源管理页，面板显示六项热更检查通过，操作记录确认从 v2 回退并读取 v1](images/showcase-hot-update-rollback.png)
 
+### HttpDNS 回环体验
+
+在「HTTP 网络」页找到「HttpDNS：解析、TTL 与回退」。本地服务为 localhost 返回 127.0.0.1，TTL 为 2 秒。
+
+1. 点「解析 / 再查」观察首次解析与请求计数。再点一次，缓存命中，解析服务计数保持不变。
+2. 点「TTL 到期后刷新」推进示例时钟。过期缓存被移除，再向本机解析服务查询一次。
+3. 点「解析失败并回退」。本地解析服务返回 503，业务 GET 仍使用原来的 localhost，并显示真实 HTTP 状态。
+
+Demo 通过固定的 [GGNetwork HttpDNS 预览包](https://github.com/gonglei007/GGFramework-GGNetwork/tree/httpdns-v0.1.0-preview.2/HttpDNS) 调用 RawHttpClient。Editor 和 Windows Player 的冒烟验证同域请求合并、TTL 边界、原域名回退，以及退出后晚到的结果不写回缓存。演示仅使用回环 HTTP。
+
 ## HTTP 与 SDK 的边界
 
 回环 HTTP 页使用 GGNetwork Transport `0.1.0-preview.5` 的 `RawHttpClient`，由 Unity Package Manager 按提交解析。

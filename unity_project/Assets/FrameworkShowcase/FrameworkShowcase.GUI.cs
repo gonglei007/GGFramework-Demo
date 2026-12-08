@@ -174,6 +174,7 @@ namespace GGFramework.Demo
         private void DrawNetwork()
         {
             DrawWebSocketExperience();
+            DrawHttpDns();
             Heading("HTTP：本机服务与异常交互", "通过 GGNetwork 主线程驱动发送 UnityWebRequest。选择 503 后可手动重试或取消，观察实际请求次数。");
             GUILayout.Label(ServerAddress + "\n请求状态：" + (NetworkBusy ? "等待响应…" : "空闲") +
                 $"    HTTP：{NetworkHttpStatus}    业务码：{NetworkCode}    503 请求：{UnavailableRequests}", textStyle);

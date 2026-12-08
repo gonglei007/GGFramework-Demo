@@ -39,7 +39,7 @@
       "reports": [
         {
           "source": "Logs/showcase-smoke-results.txt",
-          "minimum": 99,
+          "minimum": 104,
           "required": [
             "Audio reuses two voices for three effect plays",
             "Audio pauses music and holds its position",
@@ -94,6 +94,11 @@
             "Legacy HTTP POST overloads preserve string form and WWWForm multipart data",
             "Legacy HTTP retry reports HTTP status to C# and ToLua and sends one confirmed retry",
             "Legacy HTTP business warnings, declined retries and aborts preserve callback behavior",
+            "HttpDNS concurrent loopback lookups send one resolver request",
+            "HttpDNS reuses a cached answer before its TTL",
+            "HttpDNS requests a fresh answer at the TTL boundary",
+            "HttpDNS failure discards expired data and sends the request to the original domain",
+            "HttpDNS disposal cancels waiters and discards a late loopback answer",
             "Legacy HTTP timeouts complete the handle and request retry confirmation",
             "ToLua low-level GET and POST return readable Demo request handles",
             "ToLua HTTP and download Abort notify their handle callbacks exactly once",
@@ -233,7 +238,7 @@
       "reports": [
         {
           "source": "player-smoke-results.txt",
-          "minimum": 98,
+          "minimum": 103,
           "required": [
             "Audio reuses two voices for three effect plays",
             "Audio pauses music and holds its position",
@@ -288,6 +293,11 @@
             "Legacy HTTP POST overloads preserve string form and WWWForm multipart data",
             "Legacy HTTP retry reports HTTP status to C# and ToLua and sends one confirmed retry",
             "Legacy HTTP business warnings, declined retries and aborts preserve callback behavior",
+            "HttpDNS concurrent loopback lookups send one resolver request",
+            "HttpDNS reuses a cached answer before its TTL",
+            "HttpDNS requests a fresh answer at the TTL boundary",
+            "HttpDNS failure discards expired data and sends the request to the original domain",
+            "HttpDNS disposal cancels waiters and discards a late loopback answer",
             "Legacy HTTP timeouts complete the handle and request retry confirmation",
             "ToLua low-level GET and POST return readable Demo request handles",
             "ToLua HTTP and download Abort notify their handle callbacks exactly once",

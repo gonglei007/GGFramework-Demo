@@ -220,6 +220,7 @@ namespace GGFramework.Demo
             DisposeHotUpdate();
             DisposeBudgetExperience();
             DisposeOptionalCore();
+            DisposeHttpDns();
             DisposeLoopbackHttp();
             server?.Dispose();
             localResourceGroups?.Dispose();

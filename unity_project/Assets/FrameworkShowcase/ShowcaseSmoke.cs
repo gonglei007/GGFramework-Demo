@@ -132,6 +132,7 @@ namespace GGFramework.Demo
 
             yield return ExerciseFileDownloads(System.IO.Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles"), passed);
 
+            yield return ExerciseHttpDns(System.IO.Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles"), passed);
             yield return ExerciseLegacyHttp(System.IO.Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles"), passed);
             yield return ExerciseLegacyDownloadSystem(System.IO.Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles"), passed);
             yield return ExerciseLegacyPackageDownloads(System.IO.Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles"), passed);

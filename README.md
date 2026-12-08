@@ -26,6 +26,8 @@ WebSocket 长连接通过 UPM 使用 GGNetwork WebSocket `0.1.0-preview.1`。Dem
 
 完整依赖图、工程锁定版本和源码副本边界由[架构文档中心](https://github.com/gonglei007/GGFramework-Docs#模块关系)统一维护。
 
+[HttpDNS 回环体验](documents/showcase-guide.md#httpdns-回环体验)展示首查、缓存、TTL 刷新和解析失败后的原域名回退。
+
 ## 快速开始
 
 ![Windows Player 的开发者体验大厅，左侧为功能入口，右侧为操作说明，下方为操作记录](documents/images/showcase-current.jpg)

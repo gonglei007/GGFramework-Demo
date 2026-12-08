@@ -56,6 +56,7 @@ namespace GGFramework.Demo
                             string header;
                             int length = 0;
                             string authorization = null;
+                            string requestedHost = null;
                             int headerCount = 0;
                             while ((header = ReadHeaderLine(stream)).Length > 0)
                             {
@@ -73,6 +74,8 @@ namespace GGFramework.Demo
                                 }
                                 else if (header.StartsWith("Authorization:", StringComparison.OrdinalIgnoreCase))
                                     authorization = header.Substring("Authorization:".Length).Trim();
+                                else if (header.StartsWith("Host:", StringComparison.OrdinalIgnoreCase))
+                                    requestedHost = header.Substring("Host:".Length).Trim();
                             }
                             var payload = new byte[length];
                             for (int offset = 0; offset < length;)
@@ -80,6 +83,11 @@ namespace GGFramework.Demo
                                 int read = stream.Read(payload, offset, length - offset);
                                 if (read == 0) throw new EndOfStreamException();
                                 offset += read;
+                            }
+                            if (request.Length >= 2 && request[0] == "GET" && request[1].StartsWith("/httpdns-check/", StringComparison.Ordinal))
+                            {
+                                SendDnsFixture(stream, request[1], requestedHost);
+                                continue;
                             }
                             if (legacyHttp)
                             {

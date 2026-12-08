@@ -5,9 +5,9 @@
 3. 点击「释放大厅」。大厅缓存和专属对象被清理，房间仍能读取共享对象的文本。
 4. 点击「释放房间」。共享对象在最后一组释放后销毁。可再次点击「并行加载两组」复现流程。
 
-分组逻辑的源码快照来自 [GGResource 6a40183](https://github.com/gonglei007/GGFramework-GGResource/commit/6a40183dfc03df1d68ec3062c5123f3fcf441716)。`NativeBundleLoader` 由 UPM 按提交安装，版本是 [Native AssetBundles 0.1.0-preview.1](https://github.com/gonglei007/GGFramework-GGResource/tree/nativebundles-v0.1.0-preview.1/GGResource/Packages/com.gonglei.ggframework.ggresource.nativebundles)。Demo 用它预载依赖与主 Bundle，然后让两组在同一 Unity Bundle 上并行加载。大厅释放后，房间仍能读取共享资源；最后一组释放时，主包和依赖一起卸载。热更示例使用同一包读取远端 Bundle 和校验后的回退版本。
+Demo 通过 UPM 按提交安装 [GGResource Groups 0.1.0-preview.1](https://github.com/gonglei007/GGFramework-GGResource/tree/groups-v0.1.0-preview.1/GGResource/Packages/com.gonglei.ggframework.ggresource.groups) 和 [Native AssetBundles 0.1.0-preview.1](https://github.com/gonglei007/GGFramework-GGResource/tree/nativebundles-v0.1.0-preview.1/GGResource/Packages/com.gonglei.ggframework.ggresource.nativebundles)。分组包负责各组的队列、缓存和引用，Demo 把已预载的 Unity Bundle 接为读取后端。大厅释放后，房间仍能读取共享资源。最后一组释放后，Demo 释放加载器，主包和依赖一起卸载。热更示例使用同一加载器读取远端 Bundle 和校验后的回退版本。
 
-维护者可用 PowerShell 7 运行 `tools/sync-ggresource-showcase.ps1 -SourceRepository <GGResource检出路径>` 重建分组快照。同步脚本加入专用命名空间、实例化宿主和后端绑定入口，保留上游的分组加载和释放逻辑。升级加载器时单独更新 `unity_project/Packages/manifest.json` 中的 Git 提交，并由 UPM 刷新锁文件。
+升级时在 `unity_project/Packages/manifest.json` 更新对应包的 Git 提交，并由 UPM 刷新锁文件。
 
 Editor 和 Windows Player 的冒烟测试都运行双组加载及两次释放，并检查热更损坏版本被拒绝、旧版本仍可读取。
 

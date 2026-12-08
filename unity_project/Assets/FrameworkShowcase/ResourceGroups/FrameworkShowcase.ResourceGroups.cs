@@ -3,9 +3,10 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using GGFramework.GGResource;
+using GGFramework.GGResource.Groups;
 using UnityEngine;
-using GroupResources = GGFramework.Demo.ResourceGroups.ResourceSystem;
-using GroupRequest = GGFramework.Demo.ResourceGroups.ResourceItem;
+using GroupManager = GGFramework.GGResource.Groups.ResourceGroups;
+using GroupRequest = GGFramework.GGResource.Groups.GroupResourceRequest<GGFramework.GGResource.Groups.ResourceTag>;
 using Path = System.IO.Path;
 
 namespace GGFramework.Demo
@@ -26,8 +27,9 @@ namespace GGFramework.Demo
             "Assets/FrameworkShowcase/ResourceGroups/Fixtures/group-exclusive.txt"
         };
 
-        private GroupResources groupResources;
+        private GroupManager groupResources;
         private NativeBundleLoader groupBackend;
+        private TextAsset borrowedGroupAsset;
         private TextAsset sharedGroupAsset;
         private TextAsset lobbyOnlyAsset;
         private bool lobbyReleased, roomReleased;
@@ -54,8 +56,7 @@ namespace GGFramework.Demo
             try
             {
                 groupBackend = new NativeBundleLoader(new Uri(Path.GetFullPath(folder) + Path.DirectorySeparatorChar));
-                groupResources = gameObject.AddComponent<GroupResources>();
-                groupResources.UseShowcaseBackend(groupBackend);
+                groupResources = new GroupManager(ReadGroupBundle);
             }
             catch (Exception error)
             {
@@ -84,40 +85,43 @@ namespace GGFramework.Demo
             ShowcaseSmoke.Check(dependencyAsset.asset is TextAsset, "Native file loader preloads a declared dependency", checks);
 
             bool lobbyDone = false, roomDone = false;
-            groupResources.Group = LobbyGroup;
-            groupResources.AddResourceItem(new GroupRequest(SharedName, GroupResources.Tag.Other, GroupBundle, 0));
-            groupResources.AddResourceItem(new GroupRequest(ExclusiveName, GroupResources.Tag.Other, GroupBundle, 1));
-            groupResources.StartLoading(null, _ => lobbyDone = true);
-            groupResources.Group = RoomGroup;
-            groupResources.AddResourceItem(new GroupRequest(SharedName, GroupResources.Tag.Other, GroupBundle, 0));
-            groupResources.StartLoading(null, _ => roomDone = true);
+            Exception lobbyError = null, roomError = null;
+            var tag = ResourceTag.Other;
+            groupResources.Add(LobbyGroup, new GroupRequest(SharedName, tag, GroupBundle, 0));
+            groupResources.Add(LobbyGroup, new GroupRequest(ExclusiveName, tag, GroupBundle, 1));
+            groupResources.Start(LobbyGroup, null, error => { lobbyError = error; lobbyDone = true; });
+            groupResources.Add(RoomGroup, new GroupRequest(SharedName, tag, GroupBundle, 0));
+            groupResources.Start(RoomGroup, null, error => { roomError = error; roomDone = true; });
             BothGroupBatchesPending = !lobbyDone && !roomDone;
             ShowcaseSmoke.Check(BothGroupBatchesPending, "Lobby and Room batches are both pending", checks);
             yield return ShowcaseSmoke.Until(() => lobbyDone && roomDone, "Both resource groups complete");
+            if (lobbyError != null) throw lobbyError;
+            if (roomError != null) throw roomError;
 
-            var room = groupResources.GetObject(GroupResources.Tag.Other, SharedName);
-            ShowcaseSmoke.Check(groupResources.LoadNumber == 1 && groupResources.LoadTotal == 1 &&
-                groupResources.GetObject(GroupResources.Tag.Other, ExclusiveName) == null, "Room has its own queue and cache", checks);
-            groupResources.Group = LobbyGroup;
-            var lobby = groupResources.GetObject(GroupResources.Tag.Other, SharedName);
+            var room = groupResources.Find(RoomGroup, tag, SharedName);
+            ShowcaseSmoke.Check(groupResources.Progress(RoomGroup).Completed == 1 &&
+                groupResources.Progress(RoomGroup).Total == 1 &&
+                groupResources.Find(RoomGroup, tag, ExclusiveName) == null, "Room has its own queue and cache", checks);
+            var lobby = groupResources.Find(LobbyGroup, tag, SharedName);
             var sharedPayload = lobby?.assetObject as TextAsset;
-            var exclusivePayload = groupResources.GetObject(GroupResources.Tag.Other, ExclusiveName)?.assetObject as TextAsset;
+            var exclusivePayload = groupResources.Find(LobbyGroup, tag, ExclusiveName)?.assetObject as TextAsset;
             ShowcaseSmoke.Check(sharedPayload != null && exclusivePayload != null &&
                 room != null && !ReferenceEquals(room, lobby) && room.assetObject == sharedPayload,
                 "Groups hold separate entries for the same Unity object", checks);
-            ShowcaseSmoke.Check(groupResources.LoadNumber == 2 && groupResources.LoadTotal == 2,
+            ShowcaseSmoke.Check(groupResources.Progress(LobbyGroup).Completed == 2 && groupResources.Progress(LobbyGroup).Total == 2,
                 "Lobby completes both its requests", checks);
 
             // The bundle owns the imported TextAssets. Give the demonstration runtime-owned
             // copies so asserting destruction never depends on deleting an imported asset.
+            borrowedGroupAsset = sharedPayload;
             sharedGroupAsset = new TextAsset(sharedPayload.text);
             lobbyOnlyAsset = new TextAsset(exclusivePayload.text);
-            groupResources.SetObject(LobbyGroup, GroupResources.Tag.Other,
-                new ResourceGroups.ResourceObject(GroupBundle, SharedName, sharedGroupAsset));
-            groupResources.SetObject(RoomGroup, GroupResources.Tag.Other,
-                new ResourceGroups.ResourceObject(GroupBundle, SharedName, sharedGroupAsset));
-            groupResources.SetObject(LobbyGroup, GroupResources.Tag.Other,
-                new ResourceGroups.ResourceObject(GroupBundle, ExclusiveName, lobbyOnlyAsset));
+            groupResources.Put(LobbyGroup, tag,
+                new GroupResource(GroupBundle, SharedName, sharedGroupAsset));
+            groupResources.Put(RoomGroup, tag,
+                new GroupResource(GroupBundle, SharedName, sharedGroupAsset));
+            groupResources.Put(LobbyGroup, tag,
+                new GroupResource(GroupBundle, ExclusiveName, lobbyOnlyAsset));
         }
 
         public void ReleaseLobbyGroup()
@@ -125,7 +129,7 @@ namespace GGFramework.Demo
             if (!GroupsLoaded || GroupsBusy || lobbyReleased) return;
             GroupsBusy = true;
             lobbyReleased = true;
-            groupResources.ClearObjects(LobbyGroup);
+            groupResources.Clear(LobbyGroup);
             StartCoroutine(VerifyGroupRelease(false));
         }
 
@@ -134,21 +138,20 @@ namespace GGFramework.Demo
             if (!LobbyReleaseVerified || GroupsBusy || roomReleased) return;
             GroupsBusy = true;
             roomReleased = true;
-            groupResources.ClearObjects(RoomGroup);
+            groupResources.Clear(RoomGroup);
             StartCoroutine(VerifyGroupRelease(true));
         }
 
         private IEnumerator VerifyGroupRelease(bool finalOwner)
         {
             yield return null;
-            groupResources.Group = LobbyGroup;
-            bool lobbyEmpty = groupResources.GetAssets<TextAsset>(GroupResources.Tag.Other, GroupBundle) == null;
-            groupResources.Group = RoomGroup;
-            var room = groupResources.GetObject(GroupResources.Tag.Other, SharedName);
+            var tag = ResourceTag.Other;
+            bool lobbyEmpty = groupResources.FindBundle<TextAsset>(LobbyGroup, tag, GroupBundle) == null;
+            var room = groupResources.Find(RoomGroup, tag, SharedName);
             if (!finalOwner)
             {
                 LobbyReleaseVerified = lobbyEmpty && lobbyOnlyAsset == null &&
-                    sharedGroupAsset != null && room?.assetObject == sharedGroupAsset &&
+                    sharedGroupAsset != null && room?.assetObject == sharedGroupAsset && borrowedGroupAsset != null &&
                     groupBackend.GetLoadedBundle(GroupBundle) != null &&
                     groupBackend.GetLoadedBundle(GroupDependency) != null;
                 GroupReport = LobbyReleaseVerified
@@ -163,7 +166,7 @@ namespace GGFramework.Demo
                 groupBackend.Dispose();
                 groupBackend = null;
                 RoomReleaseVerified = lobbyEmpty && room == null && sharedGroupAsset == null &&
-                    bothLoaded && bundle == null && dependency == null;
+                    bothLoaded && bundle == null && dependency == null && borrowedGroupAsset == null;
                 GroupReport = RoomReleaseVerified ? "房间已清空，最后一组释放后共享对象已销毁。" : "房间释放验证失败。";
             }
             GroupsBusy = false;
@@ -174,8 +177,8 @@ namespace GGFramework.Demo
         {
             if (released) return "已释放";
             if (groupResources == null) return "未加载";
-            groupResources.Group = group;
-            return $"{groupResources.LoadNumber}/{groupResources.LoadTotal}";
+            var progress = groupResources.Progress(group);
+            return $"{progress.Completed}/{progress.Total}";
         }
 
         private void DrawGroupExperience()
@@ -193,17 +196,11 @@ namespace GGFramework.Demo
 
         private void DisposeGroupExperience()
         {
-            if (groupResources)
-            {
-                groupResources.ClearObjects(LobbyGroup);
-                groupResources.ClearObjects(RoomGroup);
-                groupResources.StopAllCoroutines();
-                Destroy(groupResources);
-            }
+            groupResources?.Dispose();
             groupResources = null;
             groupBackend?.Dispose();
             groupBackend = null;
-            sharedGroupAsset = lobbyOnlyAsset = null;
+            borrowedGroupAsset = sharedGroupAsset = lobbyOnlyAsset = null;
         }
     }
 }

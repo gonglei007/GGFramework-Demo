@@ -18,7 +18,7 @@ Demo 通过公开 GitHub UPM 依赖固定使用 **Core v0.4.0-preview.2**，可�
 
 「HTTP 请求」页通过 UPM 使用 GGNetwork Transport `0.1.0-preview.2`，可验证本地请求、业务错误、503 手动重试和取消。[HTTP 操作说明](documents/showcase-guide.md#http-与-sdk-的边界)
 
-双组隔离和热更示例通过 UPM 使用 GGResource Native AssetBundles `0.1.0-preview.1`。[资源分组与释放](documents/resource-groups-showcase.md)
+双组隔离通过 UPM 使用 GGResource Groups `0.1.0-preview.1`。双组和热更示例均使用 Native AssetBundles `0.1.0-preview.1`。[资源分组与释放](documents/resource-groups-showcase.md)
 
 完整依赖图、工程锁定版本和源码副本边界由[架构文档中心](https://github.com/gonglei007/GGFramework-Docs#模块关系)统一维护。
 

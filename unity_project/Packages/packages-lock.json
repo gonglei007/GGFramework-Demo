@@ -32,6 +32,13 @@
       },
       "hash": "ef2bfb2f9009808f8f4d1960bf54a1ae105d5c43"
     },
+    "com.gonglei.ggframework.ggresource.groups": {
+      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/GGResource/Packages/com.gonglei.ggframework.ggresource.groups#747d8a0dc0897d4e116f434cf1a2a0c07aea7995",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "747d8a0dc0897d4e116f434cf1a2a0c07aea7995"
+    },
     "com.gonglei.ggframework.ggresource.nativebundles": {
       "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/GGResource/Packages/com.gonglei.ggframework.ggresource.nativebundles#666856737c5a4653ebd8dcea181aae4edcd69c79",
       "depth": 0,

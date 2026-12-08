@@ -1,59 +1,37 @@
 using System;
 using System.Collections;
-using GGFramework.GGResource;
-using Loxodon.Framework.Bundles;
+using System.IO;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace GGFramework.Demo.ResourceGroups
+namespace GGFramework.Demo
 {
-    public partial class ResourceSystem
+    public partial class FrameworkShowcase
     {
-        private NativeBundleLoader showcaseBackend;
-
-#if UNITY_EDITOR
-        private bool UseProjectSimulation => showcaseBackend == null && SimulationSetting.IsSimulationMode;
-#endif
-
-        internal void UseShowcaseBackend(NativeBundleLoader backend)
+        private void ReadGroupBundle(string bundleName, string assetName, Action<Object> loaded, Action<Exception> done)
         {
-            if (resources != null || showcaseBackend != null)
-                throw new InvalidOperationException("The resource backend is already initialized.");
-            showcaseBackend = backend ?? throw new ArgumentNullException(nameof(backend));
+            var bundle = groupBackend.GetLoadedBundle(bundleName);
+            if (bundle == null) done(new IOException("Bundle is unavailable: " + bundleName));
+            else StartCoroutine(ReadGroupBundleAssets(bundle, assetName, loaded, done));
         }
 
-        private bool TryReadShowcaseBundle(string bundleName, string assetName, Action<Object> onLoaded, Action<bool> onFinish)
-        {
-            if (showcaseBackend == null) return false;
-            var bundle = showcaseBackend.GetLoadedBundle(bundleName);
-            if (bundle == null) onFinish(false);
-            else StartCoroutine(ReadShowcaseBundle(bundle, assetName, onLoaded, onFinish));
-            return true;
-        }
-
-        private static IEnumerator ReadShowcaseBundle(AssetBundle bundle, string assetName,
-            Action<Object> onLoaded, Action<bool> onFinish)
+        private static IEnumerator ReadGroupBundleAssets(AssetBundle bundle, string assetName,
+            Action<Object> loaded, Action<Exception> done)
         {
             var request = assetName == null ? bundle.LoadAllAssetsAsync() : bundle.LoadAssetAsync(assetName);
             yield return request;
-            bool succeeded = false;
+            Exception failure = null;
             try
             {
                 if (assetName == null)
                 {
-                    foreach (Object asset in request.allAssets) onLoaded?.Invoke(asset);
-                    succeeded = true;
+                    foreach (Object asset in request.allAssets) loaded(asset);
                 }
-                else if (request.asset != null)
-                {
-                    onLoaded?.Invoke(request.asset);
-                    succeeded = true;
-                }
+                else if (request.asset != null) loaded(request.asset);
+                else failure = new IOException("Asset is unavailable: " + assetName);
             }
-            finally
-            {
-                onFinish(succeeded);
-            }
+            catch (Exception error) { failure = error; }
+            done(failure);
         }
     }
 }

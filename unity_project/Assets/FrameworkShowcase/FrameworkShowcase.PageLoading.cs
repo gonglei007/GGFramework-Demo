@@ -65,7 +65,7 @@ namespace GGFramework.Demo
             Log($"已更新 {page} 的资料。");
         }
 
-        private void HandlePageChanged(UIPage previous)
+        private void HandlePageChanged(GGFramework.GGUI.UIPage previous)
         {
             if (ReferenceEquals(previous, CurrentPage)) return;
             pageGeneration.Advance();

@@ -8,6 +8,8 @@ using System.Net.Sockets;
 using System.Reflection;
 using GGFramework.Core;
 using UnityEngine;
+using PackagedUISystem = GGFramework.GGUI.UISystem;
+using PackagedUIWindow = GGFramework.GGUI.UIWindow;
 
 namespace GGFramework.Demo
 {
@@ -75,7 +77,8 @@ namespace GGFramework.Demo
         private static IEnumerator Exercise(FrameworkShowcase demo, List<string> passed, Action<bool> expectLuaError)
         {
             Check(demo != null, "Showcase initialized", passed);
-            var ui = UISystem.Instance;
+            var ui = demo.Ui;
+            var lobbyRoot = ui.transform.parent.gameObject;
             var resources = ResourceSystem.Instance;
             var events = demo.Events;
             Check(!demo.ChangeFlow(FrameworkShowcase.Flow.Running), "Guard rejects without coins", passed);
@@ -141,9 +144,17 @@ namespace GGFramework.Demo
             demo.OpenInventory();
             demo.ShowDetails();
             Check(demo.CurrentPage.Name == "Inventory" && demo.WindowShowing, "Owned page and window are active before close", passed);
+            var pageBeforeClose = demo.CurrentPage;
+            var windowBeforeClose = ui.GetWindow("Details");
             var foreignHost = new GameObject("Unrelated owner UI probe");
-            var foreignWindow = foreignHost.AddComponent<UIWindow>();
-            ui.SetUIBase(UISystem.UILayer.Window, "ForeignLifecycleProbe", foreignWindow);
+            var foreignUi = ShowcaseUi.Create(foreignHost.transform, "Independent UI root", tagRoot: false);
+            var foreignTemplate = new GameObject("Independent window", typeof(RectTransform));
+            foreignTemplate.SetActive(false);
+            foreignTemplate.transform.SetParent(foreignHost.transform, false);
+            foreignTemplate.AddComponent<PackagedUIWindow>();
+            var foreignWindow = foreignUi.Create(PackagedUISystem.UILayer.Window, "Details", foreignTemplate);
+            foreignUi.SetUIBase(PackagedUISystem.UILayer.Window, "Details", foreignWindow);
+            foreignUi.ShowWindow("Details", global: true);
             demo.SpawnToken();
             demo.SpawnToken();
             var active = ((List<GameObject>)typeof(FrameworkShowcase).GetField("active", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(demo)).ToArray();
@@ -187,14 +198,11 @@ namespace GGFramework.Demo
             try { using (var socket = new TcpClient()) { socket.Connect(address.Host, address.Port); connected = true; } }
             catch (SocketException) { }
             Check(!connected, "Exit closes the loopback listener", passed);
-            Check(ReferenceEquals(ui.GetUIBase(UISystem.UILayer.Page, "Home"), null)
-                && ReferenceEquals(ui.GetUIBase(UISystem.UILayer.Page, "Inventory"), null)
-                && ReferenceEquals(ui.GetUIBase(UISystem.UILayer.Window, "Details"), null),
-                "Exit removes owned UI registrations", passed);
-            Check(ui.GetCurrentPage() == null, "Exit empties the owned page route", passed);
-            Check(ReferenceEquals(ui.GetUIBase(UISystem.UILayer.Window, "ForeignLifecycleProbe"), foreignWindow),
+            Check(ui == null && lobbyRoot == null, "Exit destroys the owned GGUI instance and its root", passed);
+            Check(pageBeforeClose == null && windowBeforeClose == null, "Exit destroys the owned page and window", passed);
+            Check(foreignUi && foreignWindow && foreignWindow.IsShowing() &&
+                ReferenceEquals(foreignUi.GetWindow("Details"), foreignWindow),
                 "Exit preserves another owner's UI registration", passed);
-            ui.RemoveOwnedUI(UISystem.UILayer.Window, "ForeignLifecycleProbe", foreignWindow);
             UnityEngine.Object.Destroy(foreignHost);
 
             var reopenedHost = new GameObject("Reopened showcase lifecycle probe");
@@ -203,7 +211,8 @@ namespace GGFramework.Demo
             Check(reopened.CurrentPage != null && reopened.CurrentPage.Name == "Home", "Showcase can reopen in the same Play Mode session", passed);
             Check(reopened.BudgetCache.Count == 0 && reopened.BudgetRequests.PendingCount == 0 && reopened.BudgetRequestCreations == 0,
                 "Reopened budget state starts empty", passed);
-            var page = ui.GetPage("Home");
+            var reopenedUi = reopened.Ui;
+            var page = reopenedUi.GetPage("Home");
             Check(page.transform.IsChildOf(reopened.transform), "Reopened UI stays under its owner root", passed);
             reopened.PublishCoin();
             Check(reopened.Coins == 1 && reopened.Events.SubscriberCount<FrameworkShowcase.CoinEvent>() == 1,
@@ -211,8 +220,8 @@ namespace GGFramework.Demo
             UnityEngine.Object.Destroy(reopenedHost);
             yield return null;
             yield return null;
-            Check(ui.GetCurrentPage() == null && ReferenceEquals(ui.GetUIBase(UISystem.UILayer.Page, "Home"), null),
-                "Second exit leaves no owned UI route or registration", passed);
+            Check(reopenedUi == null && page == null,
+                "Second exit destroys the new GGUI instance and its page", passed);
         }
 
 #if !UNITY_EDITOR

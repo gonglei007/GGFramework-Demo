@@ -279,6 +279,34 @@ namespace GGFramework.Demo.Tests
             Assert.That(busy(), Is.False, "The game server request did not finish.");
         }
 
+        [Test]
+        public void LegacyLauncherRetainsTheSerializedUiController()
+        {
+            const string launcherPath = "Assets/Launcher/Main.unity";
+            const string frameworkPath = "Assets/Publish/Prefab/GGFramework.prefab";
+            var controller = System.Type.GetType("UISystem, Assembly-CSharp", true);
+            var framework = AssetDatabase.LoadAssetAtPath<GameObject>(frameworkPath);
+            Assert.That(framework, Is.Not.Null);
+            var prefabController = framework.GetComponentInChildren(controller, true);
+            Assert.That(prefabController, Is.Not.Null);
+
+            var scene = SceneManager.GetSceneByPath(launcherPath);
+            bool opened = !scene.isLoaded;
+            if (opened) scene = EditorSceneManager.OpenScene(launcherPath, OpenSceneMode.Additive);
+            try
+            {
+                var root = System.Array.Find(scene.GetRootGameObjects(), candidate =>
+                    candidate.GetComponentInChildren(controller, true) != null);
+                Assert.That(root, Is.Not.Null);
+                var sceneController = root.GetComponentInChildren(controller, true);
+                Assert.That(PrefabUtility.GetCorrespondingObjectFromSource(sceneController), Is.EqualTo(prefabController));
+            }
+            finally
+            {
+                if (opened) EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
         [UnityTest]
         public IEnumerator PageGenerationDropsLateLoadsAfterSwitchingInBothDirections()
         {
@@ -306,6 +334,7 @@ namespace GGFramework.Demo.Tests
                 while (Read<bool>("PageLoadBusy") && Time.realtimeSinceStartup < deadline) yield return null;
                 Assert.That(Read<bool>("PageLoadBusy"), Is.False, "Page loads did not finish.");
                 var page = type.GetProperty("CurrentPage").GetValue(demo);
+                Assert.That(page.GetType().FullName, Is.EqualTo("GGFramework.GGUI.UIPage"));
                 Assert.That(page.GetType().GetProperty("Name").GetValue(page), Is.EqualTo(pages[i]));
                 Assert.That(Read<string>("PageLoadedContent"), Does.StartWith(pages[i]));
                 Assert.That(Read<int>("PageResultsApplied"), Is.EqualTo(i + 1));

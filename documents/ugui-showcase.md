@@ -5,7 +5,7 @@
 3. 打开页面所属窗口，再切到详情页。返回首页后试用模态框、加载进度和等待提示。
 4. 点击右上角的 **Back to showcase** 回到大厅。
 
-示例通过 UPM 固定安装 [GGUI UGUI 0.1.0-preview.4](https://github.com/gonglei007/GGFramework-GGUI/tree/ugui-v0.1.0-preview.4/UGUI)。Demo 保留场景和引导脚本，包提供页面、Layer、窗口和通用叠层。引导脚本保留原场景 GUID。旧大厅继续使用原有 UI。
+示例通过 UPM 固定安装 [GGUI UGUI 0.1.0-preview.4](https://github.com/gonglei007/GGFramework-GGUI/tree/ugui-v0.1.0-preview.4/UGUI)。Demo 保留场景和引导脚本，包提供页面、Layer、窗口和通用叠层。引导脚本保留原场景 GUID。主大厅的页面栈和详情窗口同样使用该包。两个场景各自创建 UI 实例和 Canvas，旧业务场景与热更 Prefab 继续使用原有组件。
 
 升级包时更新 `Packages/manifest.json` 中的 Git 提交，再由 UPM 刷新锁文件。Editor 和 Windows Player 的回归会检查包内组件绑定、页面所属窗口、Canvas 排序、模态焦点恢复、加载、等待和返回大厅。
 

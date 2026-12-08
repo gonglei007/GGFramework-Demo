@@ -21,7 +21,7 @@
       "name": "core-editmode",
       "kind": "nunit",
       "platform": "EditMode",
-      "minimum": 134,
+      "minimum": 135,
       "graphics": false
     },
     {
@@ -39,7 +39,7 @@
       "reports": [
         {
           "source": "Logs/showcase-smoke-results.txt",
-          "minimum": 77,
+          "minimum": 79,
           "required": [
             "Audio reuses two voices for three effect plays",
             "Audio pauses music and holds its position",
@@ -71,6 +71,10 @@
             "File download cancels during retry wait without another request",
             "File download failure preserves the original file and removes its temporary file",
             "File download owner closes independently and can reopen the same destination",
+            "Packaged GGUI opens a window owned by the current page",
+            "Back restores page and hides owned window without dialog",
+            "Packaged GGUI ignores the previous page result when opening Inventory",
+            "Packaged GGUI ignores the previous page result when opening Home",
             "Hot update downloads the v1 manifest and Bundle over HTTP",
             "Hot update activates v1 and reads its real Bundle",
             "Hot update switches to v2 and keeps v1",
@@ -99,8 +103,8 @@
           "minimum": 39,
           "required": [
             "Exit releases audio and removes temporary save files",
-            "Exit removes owned UI registrations",
-            "Exit empties the owned page route",
+            "Exit destroys the owned GGUI instance and its root",
+            "Exit destroys the owned page and window",
             "Exit preserves another owner's UI registration",
             "Exit releases all exclusive showcase cache holds",
             "Borrowed pool instances are destroyed with their owner",
@@ -108,7 +112,7 @@
             "Late background/coroutine results cannot update destroyed owner",
             "Exit closes the loopback listener",
             "Showcase can reopen in the same Play Mode session",
-            "Second exit leaves no owned UI route or registration",
+            "Second exit destroys the new GGUI instance and its page",
             "Exit clears budget cache and destroys owned textures",
             "Exit invalidates budget request leases",
             "Reopened budget state starts empty"
@@ -120,8 +124,8 @@
           "minimum": 39,
           "required": [
             "Exit releases audio and removes temporary save files",
-            "Exit removes owned UI registrations",
-            "Exit empties the owned page route",
+            "Exit destroys the owned GGUI instance and its root",
+            "Exit destroys the owned page and window",
             "Exit preserves another owner's UI registration",
             "Exit releases all exclusive showcase cache holds",
             "Borrowed pool instances are destroyed with their owner",
@@ -129,7 +133,7 @@
             "Late background/coroutine results cannot update destroyed owner",
             "Exit closes the loopback listener",
             "Showcase can reopen in the same Play Mode session",
-            "Second exit leaves no owned UI route or registration",
+            "Second exit destroys the new GGUI instance and its page",
             "Exit clears budget cache and destroys owned textures",
             "Exit invalidates budget request leases",
             "Reopened budget state starts empty"
@@ -141,8 +145,8 @@
           "minimum": 39,
           "required": [
             "Exit releases audio and removes temporary save files",
-            "Exit removes owned UI registrations",
-            "Exit empties the owned page route",
+            "Exit destroys the owned GGUI instance and its root",
+            "Exit destroys the owned page and window",
             "Exit preserves another owner's UI registration",
             "Exit releases all exclusive showcase cache holds",
             "Borrowed pool instances are destroyed with their owner",
@@ -150,7 +154,7 @@
             "Late background/coroutine results cannot update destroyed owner",
             "Exit closes the loopback listener",
             "Showcase can reopen in the same Play Mode session",
-            "Second exit leaves no owned UI route or registration",
+            "Second exit destroys the new GGUI instance and its page",
             "Editor settings restored; completed Play Mode exits=2",
             "Exit clears budget cache and destroys owned textures",
             "Exit invalidates budget request leases",
@@ -188,7 +192,7 @@
       "reports": [
         {
           "source": "player-smoke-results.txt",
-          "minimum": 76,
+          "minimum": 78,
           "required": [
             "Audio reuses two voices for three effect plays",
             "Audio pauses music and holds its position",
@@ -220,6 +224,10 @@
             "File download cancels during retry wait without another request",
             "File download failure preserves the original file and removes its temporary file",
             "File download owner closes independently and can reopen the same destination",
+            "Packaged GGUI opens a window owned by the current page",
+            "Back restores page and hides owned window without dialog",
+            "Packaged GGUI ignores the previous page result when opening Inventory",
+            "Packaged GGUI ignores the previous page result when opening Home",
             "Hot update downloads the v1 manifest and Bundle over HTTP",
             "Hot update activates v1 and reads its real Bundle",
             "Hot update switches to v2 and keeps v1",
@@ -269,8 +277,8 @@
           "minimum": 39,
           "required": [
             "Exit releases audio and removes temporary save files",
-            "Exit removes owned UI registrations",
-            "Exit empties the owned page route",
+            "Exit destroys the owned GGUI instance and its root",
+            "Exit destroys the owned page and window",
             "Exit preserves another owner's UI registration",
             "Exit releases all exclusive showcase cache holds",
             "Borrowed pool instances are destroyed with their owner",
@@ -278,7 +286,7 @@
             "Late background/coroutine results cannot update destroyed owner",
             "Exit closes the loopback listener",
             "Showcase can reopen in the same Play Mode session",
-            "Second exit leaves no owned UI route or registration",
+            "Second exit destroys the new GGUI instance and its page",
             "Exit clears budget cache and destroys owned textures",
             "Exit invalidates budget request leases",
             "Reopened budget state starts empty"

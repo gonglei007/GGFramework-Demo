@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using GGFramework.GGUI;
-using GGFramework.GGUI.UGUI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -18,20 +17,7 @@ public sealed class UguiDemo : MonoBehaviour
     private void Start()
     {
         font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        var root = new GameObject("UGUI Root", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
-        root.transform.SetParent(transform, false);
-        root.tag = "UIRoot";
-        root.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-        var scaler = root.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(960, 540);
-
-        var system = new GameObject("UGUI System");
-        system.SetActive(false);
-        system.transform.SetParent(transform, false);
-        ui = system.AddComponent<UISystem>();
-        ui.Init(new UGUIImplementation(), root);
-        system.SetActive(true);
+        ui = GGFramework.Demo.ShowcaseUi.Create(transform, "UGUI Root");
 
         // Build local prefab sources under an inactive root, then register their instances.
         var templates = new GameObject("Demo templates");

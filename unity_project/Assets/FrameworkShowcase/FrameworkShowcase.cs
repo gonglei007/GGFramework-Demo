@@ -5,6 +5,10 @@ using System.Threading;
 using GGFramework.Core;
 using GGFramework.GGTask;
 using UnityEngine;
+using PackagedUIBase = GGFramework.GGUI.UIBase;
+using PackagedUIPage = GGFramework.GGUI.UIPage;
+using PackagedUISystem = GGFramework.GGUI.UISystem;
+using PackagedUIWindow = GGFramework.GGUI.UIWindow;
 
 namespace GGFramework.Demo
 {
@@ -27,25 +31,18 @@ namespace GGFramework.Demo
         public int ActiveCount { get { return active.Count; } }
         public int InactiveCount { get { return pool.CountInactive; } }
         public ResourceObject CachedResource { get { return resources.GetObject(ResourceSystem.Tag.Other, "ShowcaseConfig"); } }
-        public UIPage CurrentPage { get { return ui.GetCurrentPage(); } }
+        public PackagedUIPage CurrentPage => Ui ? Ui.GetCurrentPage() : null;
         public bool WindowShowing { get { return window != null && window.IsShowing(); } }
 
         private readonly List<string> messages = new List<string>();
         private readonly List<GameObject> active = new List<GameObject>();
-        private sealed class OwnedUI
-        {
-            public UISystem.UILayer Layer;
-            public string Name;
-            public UIBase View;
-        }
-        private readonly List<OwnedUI> ownedUI = new List<OwnedUI>();
         private GameObjectPool pool;
         private ResourceSystem resources;
         private Loxodon.Framework.Bundles.LocalResources localResources;
-        private UISystem ui;
+        internal PackagedUISystem Ui { get; private set; }
         private UserSystem user;
         private ShowcaseServer server;
-        private UIWindow window;
+        private PackagedUIWindow window;
         private bool subscribed;
         private bool backgroundBusy;
         private bool coroutineBusy;
@@ -61,14 +58,15 @@ namespace GGFramework.Demo
             resources = ResourceSystem.Instance;
             resources.Group = "showcase";
             localResources = new Loxodon.Framework.Bundles.LocalResources();
-            var root = new GameObject("Showcase UI Root");
-            root.tag = "UIRoot";
-            root.transform.SetParent(transform, false);
-            ui = UISystem.Instance;
-            CreatePage("Home");
-            CreatePage("Inventory");
-            window = CreateUI<UIWindow>("Details", UISystem.UILayer.Window);
-            ui.PresentPage("Home");
+            Ui = ShowcaseUi.Create(transform, "Showcase UI Root");
+            var viewTemplates = new GameObject("Showcase UI templates");
+            viewTemplates.SetActive(false);
+            viewTemplates.transform.SetParent(transform, false);
+            CreateUI<PackagedUIPage>("Home", PackagedUISystem.UILayer.Page, viewTemplates.transform);
+            CreateUI<PackagedUIPage>("Inventory", PackagedUISystem.UILayer.Page, viewTemplates.transform);
+            window = CreateUI<PackagedUIWindow>("Details", PackagedUISystem.UILayer.Window, viewTemplates.transform);
+            Destroy(viewTemplates);
+            Ui.PresentPage("Home");
 
             var template = new GameObject("Pooled token template");
             template.transform.SetParent(transform, false);
@@ -200,35 +198,32 @@ namespace GGFramework.Demo
             Log(ResourceStatus);
         }
 
-        private T CreateUI<T>(string name, UISystem.UILayer layer) where T : UIBase
+        private T CreateUI<T>(string name, PackagedUISystem.UILayer layer, Transform templates) where T : PackagedUIBase
         {
-            var go = new GameObject(name);
-            go.transform.SetParent(ui.GetCreateGroup(layer).transform, false);
-            var component = go.AddComponent<T>();
-            component.Name = name;
-            go.SetActive(false);
-            ui.SetUIBase(layer, name, component);
-            ownedUI.Add(new OwnedUI { Layer = layer, Name = name, View = component });
-            component.OnLoad();
-            return component;
+            var source = new GameObject(name, typeof(RectTransform));
+            source.transform.SetParent(templates, false);
+            source.AddComponent<T>();
+            var view = (T)Ui.Create(layer, name, source);
+            Ui.SetUIBase(layer, name, view);
+            return view;
         }
-        private void CreatePage(string name) { CreateUI<UIPage>(name, UISystem.UILayer.Page); }
+
         public void OpenInventory()
         {
             var previous = CurrentPage;
-            if (!ui.IsPageInStack("Inventory")) ui.PresentPage("Inventory");
+            if (!Ui.IsPageInStack("Inventory")) Ui.PresentPage("Inventory");
             HandlePageChanged(previous);
             Log("UISystem: 当前页=" + CurrentPage.Name);
         }
         public void Back()
         {
             var previous = CurrentPage;
-            if (CurrentPage != null && CurrentPage.Name != "Home") ui.DismissPage();
+            if (CurrentPage != null && CurrentPage.Name != "Home") Ui.DismissPage();
             HandlePageChanged(previous);
             Log("UISystem: 返回 " + (CurrentPage == null ? "空栈" : CurrentPage.Name));
         }
-        public void ShowDetails() { ui.ShowWindow("Details"); Log("Window 归属=" + window.Parent.Name); }
-        public void HideDetails() { ui.HideAllWindows(); Log("所有窗口已关闭"); }
+        public void ShowDetails() { Ui.ShowWindow("Details"); Log("Window 归属=" + window.Parent.Name); }
+        public void HideDetails() { Ui.HideAllWindows(); Log("所有窗口已关闭"); }
 
         private void OnUserEvent(UserSystem.States state, UserSystem.Events evt, object value)
         {
@@ -261,13 +256,6 @@ namespace GGFramework.Demo
             localResources?.Dispose();
             if (user != null) user.onEvent -= OnUserEvent;
             Events.Clear();
-            // Remove only registrations still pointing to this showcase's instances.
-            // The UI service can outlive the showcase and may already host other owners.
-            if (ui != null)
-                foreach (var entry in ownedUI) ui.RemoveOwnedUI(entry.Layer, entry.Name, entry.View);
-            foreach (var entry in ownedUI)
-                if (entry.View != null) Destroy(entry.View.gameObject);
-            ownedUI.Clear();
             if (pool != null) { foreach (var token in active) pool.Release(token); pool.Clear(); }
             if (resources != null)
                 while (CachedResource != null) resources.DestroyObject(ResourceSystem.Tag.Other, "ShowcaseConfig");

@@ -196,7 +196,7 @@ namespace GGFramework.Demo
         }
         private void DrawNavigation()
         {
-            Heading("UI：页面栈与页面所属窗口", "所有操作调用真实 UISystem / UIPage / UIWindow。进入背包、打开详情后返回主页，背包及其窗口应同时隐藏。重复进入、返回不应累积页面。");
+            Heading("UI：页面栈与页面所属窗口", "大厅使用 GGUI UGUI 包的独立页面栈。进入背包、打开详情后返回主页，背包及其窗口应同时隐藏。重复进入、返回不应累积页面。");
             GUILayout.BeginHorizontal();
             Button("进入背包", OpenInventory, !PageLoadBusy);
             Button("打开详情窗口", ShowDetails);
@@ -204,7 +204,7 @@ namespace GGFramework.Demo
             Button("返回主页", Back, !PageLoadBusy);
             GUILayout.EndHorizontal();
             GUILayout.Space(12);
-            GUILayout.Label("当前页：" + CurrentPage.Name + "\n背包在栈中：" + ui.IsPageInStack("Inventory") + "\n详情窗口：" + (WindowShowing ? "显示" : "隐藏"), textStyle);
+            GUILayout.Label("当前页：" + CurrentPage.Name + "\n背包在栈中：" + Ui.IsPageInStack("Inventory") + "\n详情窗口：" + (WindowShowing ? "显示" : "隐藏"), textStyle);
             GUILayout.Box(CurrentPage.Name == "Home" ? "主页  /  Home\n欢迎来到开发者体验大厅" : "背包  /  Inventory\n金币 × " + Coins, buttonStyle, GUILayout.MinHeight(90));
             if (WindowShowing) GUILayout.Box("详情窗口  /  Details\n所属页面：" + window.Parent.Name, buttonStyle, GUILayout.MinHeight(70));
             DrawPageLoadRace();

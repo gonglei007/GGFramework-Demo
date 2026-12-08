@@ -122,12 +122,30 @@ namespace GGFramework.Demo
             demo.OpenInventory();
             demo.OpenInventory();
             demo.ShowDetails();
-            Check(demo.CurrentPage.Name == "Inventory" && demo.WindowShowing, "Page stack and window open", passed);
+            Check(demo.CurrentPage.Name == "Inventory" && demo.WindowShowing &&
+                ReferenceEquals(demo.Ui.GetWindow("Details").Parent, demo.CurrentPage),
+                "Packaged GGUI opens a window owned by the current page", passed);
             demo.HideDetails();
             Check(!demo.WindowShowing, "HideAllWindows tolerates dictionary removal", passed);
             demo.ShowDetails();
             demo.Back();
-            Check(demo.CurrentPage.Name == "Home" && !demo.WindowShowing, "Back restores page and hides owned window without dialog", passed);
+            Check(demo.CurrentPage.Name == "Home" && !demo.WindowShowing && !demo.Ui.IsPageInStack("Inventory"),
+                "Back restores page and hides owned window without dialog", passed);
+
+            int applied = demo.PageResultsApplied;
+            int ignored = demo.PageResultsIgnored;
+            string[] destinations = { "Inventory", "Home" };
+            foreach (string destination in destinations)
+            {
+                demo.RunPageLoadRace();
+                yield return Until(() => !demo.PageLoadBusy, "Packaged GGUI async navigation to " + destination);
+                applied++;
+                ignored++;
+                Check(demo.CurrentPage.Name == destination &&
+                    demo.PageLoadedContent.StartsWith(destination, StringComparison.Ordinal) &&
+                    demo.PageResultsApplied == applied && demo.PageResultsIgnored == ignored,
+                    "Packaged GGUI ignores the previous page result when opening " + destination, passed);
+            }
 
             demo.Login(true);
             yield return Until(() => demo.LastUserEvent == UserSystem.Events.SDKLoginFailed, "Injected login failure");

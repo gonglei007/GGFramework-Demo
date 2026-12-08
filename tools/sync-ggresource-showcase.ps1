@@ -4,8 +4,7 @@ $commit = '6a40183dfc03df1d68ec3062c5123f3fcf441716'
 $repo = Split-Path -Parent $PSScriptRoot
 $target = Join-Path $repo 'unity_project/Assets/FrameworkShowcase/ModuleSources/GGResource'
 $prefix = 'GGResource/Assets/Scripts/GGResource'
-$nativeLoader = 'Resource/NativeBundleLoader.cs'
-$files = @('Systems/ResourceSystem.cs', 'Resource/ResourceItem.cs', 'Resource/ResourceObject.cs', $nativeLoader)
+$files = @('Systems/ResourceSystem.cs', 'Resource/ResourceItem.cs', 'Resource/ResourceObject.cs')
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ('ggresource-demo-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $scratch, $target -Force | Out-Null
 $archive = Join-Path $scratch 'source.zip'
@@ -15,11 +14,6 @@ if ($LASTEXITCODE) { throw "Could not export GGResource commit $commit." }
 Expand-Archive -LiteralPath $archive -DestinationPath $scratch
 foreach ($file in $files) {
     $name = Split-Path -Leaf $file
-    if ($file -eq $nativeLoader) {
-        Copy-Item -LiteralPath (Join-Path $scratch "$prefix/$file") -Destination (Join-Path $target $name) -Force
-        [IO.File]::WriteAllText((Join-Path $target "$name.meta"), "fileFormatVersion: 2`nguid: 988f74a0af904f539d106d320537ed67`n")
-        continue
-    }
     $source = [IO.File]::ReadAllText((Join-Path $scratch "$prefix/$file"))
     if ($name -eq 'ResourceSystem.cs') {
         $original = 'public class ResourceSystem : Singleton<ResourceSystem>'

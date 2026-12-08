@@ -32,6 +32,17 @@
       },
       "hash": "ef2bfb2f9009808f8f4d1960bf54a1ae105d5c43"
     },
+    "com.gonglei.ggframework.ggresource.nativebundles": {
+      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/GGResource/Packages/com.gonglei.ggframework.ggresource.nativebundles#666856737c5a4653ebd8dcea181aae4edcd69c79",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.unity.modules.assetbundle": "1.0.0",
+        "com.unity.modules.unitywebrequest": "1.0.0",
+        "com.unity.modules.unitywebrequestassetbundle": "1.0.0"
+      },
+      "hash": "666856737c5a4653ebd8dcea181aae4edcd69c79"
+    },
     "com.unity.2d.sprite": {
       "version": "1.0.0",
       "depth": 0,

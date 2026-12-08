@@ -148,7 +148,9 @@ namespace GGFramework.Demo
             if (!finalOwner)
             {
                 LobbyReleaseVerified = lobbyEmpty && lobbyOnlyAsset == null &&
-                    sharedGroupAsset != null && room?.assetObject == sharedGroupAsset;
+                    sharedGroupAsset != null && room?.assetObject == sharedGroupAsset &&
+                    groupBackend.GetLoadedBundle(GroupBundle) != null &&
+                    groupBackend.GetLoadedBundle(GroupDependency) != null;
                 GroupReport = LobbyReleaseVerified
                     ? "大厅已清空，专属对象已销毁。房间仍可读取共享对象：" + sharedGroupAsset.text.Trim()
                     : "大厅释放验证失败。";
@@ -157,10 +159,11 @@ namespace GGFramework.Demo
             {
                 var bundle = groupBackend.GetLoadedBundle(GroupBundle);
                 var dependency = groupBackend.GetLoadedBundle(GroupDependency);
+                bool bothLoaded = bundle != null && dependency != null;
                 groupBackend.Dispose();
                 groupBackend = null;
                 RoomReleaseVerified = lobbyEmpty && room == null && sharedGroupAsset == null &&
-                    bundle == null && dependency == null;
+                    bothLoaded && bundle == null && dependency == null;
                 GroupReport = RoomReleaseVerified ? "房间已清空，最后一组释放后共享对象已销毁。" : "房间释放验证失败。";
             }
             GroupsBusy = false;

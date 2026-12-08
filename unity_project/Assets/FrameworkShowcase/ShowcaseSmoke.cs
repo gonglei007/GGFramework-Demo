@@ -99,6 +99,17 @@ namespace GGFramework.Demo
             yield return Until(() => !demo.BundleBusy, "Real AssetBundle");
             Check(demo.BundleResult.StartsWith("AssetBundle 加载成功"), "Manifest and real AssetBundle: " + demo.BundleResult, passed);
 
+            demo.StartGroupExperience();
+            yield return Until(() => !demo.GroupsBusy, "Parallel group loads");
+            Check(demo.GroupsLoaded && demo.BothGroupBatchesPending,
+                "Both group batches complete in parallel", passed);
+            demo.ReleaseLobbyGroup();
+            yield return Until(() => !demo.GroupsBusy, "First group release");
+            Check(demo.LobbyReleaseVerified, "First group release preserves the shared asset and its bundles", passed);
+            demo.ReleaseRoomGroup();
+            yield return Until(() => !demo.GroupsBusy, "Final group release");
+            Check(demo.RoomReleaseVerified, "Final group release destroys the shared asset and unloads both bundles", passed);
+
             demo.RunHotUpdate();
             yield return Until(() => !demo.HotUpdateBusy, "Hot update end-to-end", 40);
             if (!demo.HotUpdateSucceeded) throw new Exception(demo.HotUpdateReport);

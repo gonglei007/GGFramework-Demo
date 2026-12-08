@@ -39,13 +39,16 @@
       "reports": [
         {
           "source": "Logs/showcase-smoke-results.txt",
-          "minimum": 52,
+          "minimum": 55,
           "required": [
             "Audio reuses two voices for three effect plays",
             "Audio pauses music and holds its position",
             "Audio resumes music from the paused position",
             "Manual HTTP retry sends exactly one request",
             "Cancel in-flight HTTP request clears the active attempt",
+            "Both group batches complete in parallel",
+            "First group release preserves the shared asset and its bundles",
+            "Final group release destroys the shared asset and unloads both bundles",
             "Native HTTP loader reads the loopback Bundle",
             "Persistence rejects stale write and retains backup (run 1)",
             "Persistence rejects stale write and retains backup (run 2)",
@@ -166,13 +169,16 @@
       "reports": [
         {
           "source": "player-smoke-results.txt",
-          "minimum": 51,
+          "minimum": 54,
           "required": [
             "Audio reuses two voices for three effect plays",
             "Audio pauses music and holds its position",
             "Audio resumes music from the paused position",
             "Manual HTTP retry sends exactly one request",
             "Cancel in-flight HTTP request clears the active attempt",
+            "Both group batches complete in parallel",
+            "First group release preserves the shared asset and its bundles",
+            "Final group release destroys the shared asset and unloads both bundles",
             "Native HTTP loader reads the loopback Bundle",
             "Persistence rejects stale write and retains backup (run 1)",
             "Persistence rejects stale write and retains backup (run 2)",

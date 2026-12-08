@@ -1,5 +1,9 @@
 # 体验大厅验收记录
 
+## 旧 HTTP 与文件下载迁移回归
+
+2026-12-08 在独立 GitHub 克隆验证 [`7fd311a`](https://github.com/gonglei007/GGFramework-Demo/commit/7fd311a7c925e8ee61a37e5a604a5549cc4395e3)。Windows 与 Unity 6000.3.13f1 的本地执行通过全部 9 阶段，Editor 冒烟 97 项，Windows x64 Mono Player 冒烟 96 项。覆盖旧 C#／ToLua HTTP 调用、回调与确认重试，以及下载落盘、等待重试时取消、失败保留文件和单次完成回调。[阶段配置](../ci/unity-regression.json) · [复验步骤](../tools/ci/README.md)
+
 ## Audio 与 Persistence 接入验证
 
 2026-12-07 在 Windows / Unity 6000.3.13f1 验证两个可选包从 Core 提交 `10dcb4e` 解析。Edit Mode 131/131，Audio Play Mode 15/15。Editor 与 Windows Player 的冒烟分别通过 49 项和 48 项，均包含声部复用、音乐暂停续播以及连续两轮旧写入冲突和备份保留。Editor 关闭 Domain Reload 连续退出两轮，Windows Player 退出一轮，三轮生命周期检查各通过 39 项，包含音源和临时存档清理。 [体验步骤](optional-core-showcase.md)

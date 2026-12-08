@@ -79,6 +79,12 @@ Core 0.4 的独立 **资源预算 / 队列** 页使用运行时纹理和受控�
 
 旧 `PackageSystem` 的更新流程也通过 `FileDownloadClient` 读取 `files.txt` 和资源文件。单次更新最多同时下载五个文件，全部成功后沿用旧同步和版本文件写入流程。关闭该组件会清理本批下载；重试耗尽时保留已安装文件，并沿用原弹窗或完成回调。旧启动入口继续直接完成，回归在临时目录里用回环服务执行后续更新状态。
 
+### Windows Player 实拍：热更回退
+
+点击「验证热更切换与回退」后，面板显示 v1 安装、v2 激活、v3 校验失败时继续读取 v2，以及 v2 缺失后恢复读取 v1。
+
+![Windows Player 的资源管理页，面板显示六项热更检查通过，操作记录确认从 v2 回退并读取 v1](images/showcase-hot-update-rollback.png)
+
 ## HTTP 与 SDK 的边界
 
 回环 HTTP 页使用 GGNetwork Transport `0.1.0-preview.5` 的 `RawHttpClient`，由 Unity Package Manager 按提交解析。
@@ -176,7 +182,7 @@ Player 自动测试会写入报告与主要页面截图，然后用 0（成功�
 - `Editor/ShowcaseTools.cs`：打开场景、播放、构建示例资源、批处理验证。
 
 热更版本库通过 UPM 固定到 GGResource 预览版。Demo 提供清单解析和临时版本库根目录。热更示例持有独立的 GGNetwork `FileDownloadClient`，退出时清理本次下载。Editor 与 Windows Player 的冒烟回归都验证 16 MiB 文件落盘、两种取消时机、原文件保留和重新打开下载实例。固定提交记录在 [Unity manifest](../unity_project/Packages/manifest.json)。
-共享能力使用公开的 Core v0.4.0-preview.2 固定标签。SDK 注入与事件修复同时维护 Demo 和独立 GGUser。
+共享能力使用公开的 Core v0.4.0-preview.2 固定标签。GGUser 发布渠道与认证接口，Demo 维护模拟适配器、回环服务和操作界面。
 
 ## 自动化回归与 CI
 

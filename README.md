@@ -70,6 +70,8 @@ WebSocket 长连接通过 UPM 使用 GGNetwork WebSocket `0.1.0-preview.1`。Dem
 
 也可以查看[音频声部复用与音乐暂停截图](documents/optional-core-showcase.md#audio)。
 
+更多 Windows Player 实拍见[热更回退](documents/showcase-guide.md#windows-player-实拍热更回退)、[认证失败与重登](documents/game-server-auth-showcase.md#windows-player-实拍刷新被拒与重登)和[存档冲突](documents/optional-core-showcase.md#persistence)。 这批截图用 Unity 6000.3.13f1 的 Windows x64 Player 实拍，运行基线为 [`7fd311a`](https://github.com/gonglei007/GGFramework-Demo/commit/7fd311a7c925e8ee61a37e5a604a5549cc4395e3)。
+
 ## 2026-11-22 预览版升级验证
 
 2026-11-22 使用 Core **v0.4.0-preview.1**（`4092c62`）的独立克隆曾通过七阶段回归。该记录对应当时的版本。 [验证记录与来源](documents/verification-2026-11-22/README.md) · [缓存与队列实际画面](documents/resource-budget-guide.md#windows-player-实际画面)

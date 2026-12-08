@@ -7,6 +7,18 @@
 3. 点击「模拟过期且刷新被拒」。资料请求收到 401，刷新也被服务拒绝。Demo 清空本地会话，显示「重新登录游戏服」。点击它可取得新会话并继续读取资料。
 4. 点击「登出游戏服」。服务端确认撤销会话后，本地 Token 清空。界面会区分服务端确认撤销与仅本地退出。
 
+## Windows Player 实拍：刷新被拒与重登
+
+服务拒绝刷新后，界面显示会话失效，开放「重新登录游戏服」，并关闭资料读取与登出按钮。
+
+![刷新失败一次后显示会话失效，重新登录按钮可用](images/showcase-auth-relogin-required.png)
+
+重登后会话编号由 #1 变为 #2，资料请求成功次数从 1 增到 2。
+
+![重新登录后已恢复会话 #2 并成功读取资料](images/showcase-auth-relogin.png)
+
+## 接入与验证
+
 示例通过 UPM 固定安装 [GGUser Game Server Auth](https://github.com/gonglei007/GGFramework-GGUser/tree/auth-v0.1.0-preview.1/GGUser/Packages/com.gonglei.ggframework.gguser.auth) 和 [GGNetwork 适配器](https://github.com/gonglei007/GGFramework-GGUser/tree/auth-v0.1.0-preview.1/GGUser/Packages/com.gonglei.ggframework.gguser.auth.ggnetwork)。会话组件处理 Token 轮换和重试，适配器用 `RawHttpClient` 发送请求。Demo 的本地服务记录 401 与刷新次数。页面下方仍可体验渠道 SDK 模拟登录和支付。
 
 示例 HTTP 服务只监听本机回环地址。演示票据和 Token 只用于当前运行的本地服务，不需要账号、外部后端或样例 AssetBundle。Tokens 保存在内存中，界面和操作日志显示会话编号和状态。

@@ -38,12 +38,12 @@ Demo 固定依赖公开标签 [`v0.4.0-preview.2`](https://github.com/gonglei007
 
 ## Windows Player 实际画面
 
-2026-11-22 在构建出的 Windows Player 交互窗口点击检查。切换使用范围后 A 仍受保护，B 已回收：
+以下两张图来自 2026-11-22 使用 Core `v0.4.0-preview.1` 构建的 Windows Player，保留当时的界面和验证结果。切换使用范围后 A 仍受保护，B 已回收：
 
-![缓存范围保护与 B 回收](images/resource-cache-preview1.png)
+![Core preview.1 Windows Player：缓存范围保护与 B 回收](images/resource-cache-preview1.png)
 
 完成 A、取消 B / C、重新入队 B，再重放旧回调后，待办与运行仍为 1，新 B 不受影响：
 
-![队列取消与旧回调隔离](images/resource-queue-preview1.png)
+![Core preview.1 Windows Player：队列取消与旧回调隔离](images/resource-queue-preview1.png)
 
 完整计数、固定版本来源和报告摘要见[本轮验证记录](verification-2026-11-22/README.md)。

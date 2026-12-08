@@ -164,7 +164,7 @@ Player 自动测试会写入报告与主要页面截图，然后用 0（成功�
 - `ShowcaseSDK.cs`：增加 SDK 故障注入；`ShowcaseSmoke.cs`：同步增加结果断言。
 - `Editor/ShowcaseTools.cs`：打开场景、播放、构建示例资源、批处理验证。
 
-Demo 继续采用现有模块源码副本；修复不会自动传播到独立模块仓库。
+热更版本库通过 UPM 固定到 GGResource 预览版。Demo 提供清单解析和临时版本库根目录，下载器和主线程驱动仍使用 GGNetwork 源码快照。固定提交记录在 [Unity manifest](../unity_project/Packages/manifest.json)。
 共享能力使用公开的 Core v0.4.0-preview.2 固定标签。SDK 注入与事件修复同时维护 Demo 和独立 GGUser。
 
 ## 自动化回归与 CI

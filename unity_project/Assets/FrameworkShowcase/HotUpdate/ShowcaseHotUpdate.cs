@@ -2,8 +2,10 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using GGFramework.GGResource;
+using GGFramework.GGResource.Versioning;
 using Loxodon.Framework.Bundles;
 using UnityEngine;
 using Path = System.IO.Path;
@@ -23,7 +25,7 @@ namespace GGFramework.Demo
         private readonly string server;
         private readonly string cacheRoot;
         private readonly string root;
-        private readonly BundleVersionStore store;
+        private readonly BundleVersionStore<BundleManifest> store;
         private SafeDownloadSystem.DownloadTask currentDownload;
         private NativeBundleLoader currentLoader;
 
@@ -33,8 +35,19 @@ namespace GGFramework.Demo
             this.server = server;
             cacheRoot = Path.GetFullPath(Application.temporaryCachePath).TrimEnd('/', '\\');
             root = Path.Combine(cacheRoot, "GGFrameworkShowcaseHotUpdate-" + Guid.NewGuid().ToString("N"));
-            store = new BundleVersionStore(root);
+            store = OpenVersionStore();
         }
+
+        private BundleVersionStore<BundleManifest> OpenVersionStore() =>
+            new BundleVersionStore<BundleManifest>(root, BundleSetting.ManifestFilename, json =>
+            {
+                var manifest = BundleManifest.Parse(json);
+                if (manifest == null) return null;
+
+                return new BundleVersionManifest<BundleManifest>(manifest, manifest.Version,
+                    (manifest.GetAll() ?? Array.Empty<BundleInfo>()).Select(bundle => new BundleVersionEntry(
+                        bundle.Name, bundle.Filename, bundle.FileSize, bundle.Dependencies)).ToArray());
+            });
 
         internal IEnumerator Exercise(List<string> passed)
         {
@@ -111,7 +124,7 @@ namespace GGFramework.Demo
 
         private IEnumerator ReadPayload(string version)
         {
-            var selected = new BundleVersionStore(root).ReadActiveVersion();
+            var selected = OpenVersionStore().ReadActiveVersion();
             if (selected == null || selected.Version != version)
                 throw new InvalidOperationException("Expected selected version " + version);
             yield return ReadBundlePayload(new Uri(selected.DirectoryPath + Path.DirectorySeparatorChar),

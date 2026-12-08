@@ -40,7 +40,7 @@ WebSocket 长连接通过 UPM 使用 GGNetwork WebSocket `0.1.0-preview.1`。Dem
 
 默认构建入口已设为体验大厅。无需旧业务服务器、热更包或渠道账号；本机 HTTP 服务随播放启停。模拟支付仅产生本地事件。
 
-热更示例使用随 Demo 保存的上游源码。下载器和主线程驱动固定来自 GGNetwork `04c4277`，版本库固定来自 GGResource `f28b7f3`。示例构建会生成完整清单及发布端 SHA-256。每次演示使用独立临时版本库，Editor 和 Windows Player 的冒烟回归都会运行同一流程。 [GGNetwork 来源](https://github.com/gonglei007/GGFramework-GGNetwork/commit/04c4277) · [GGResource 来源](https://github.com/gonglei007/GGFramework-GGResource/commit/f28b7f3)
+热更示例通过 UPM 使用 **GGResource Bundle Version Store 0.1.0-preview.1**。下载器和主线程驱动的源码快照来自 GGNetwork `04c4277`。示例构建会生成完整清单及发布端 SHA-256。Editor 和 Windows Player 的冒烟回归使用独立临时版本库，验证 v1 安装、v2 激活、v3 校验失败和 v2 缺失后的 v1 回退。 [版本库说明](https://github.com/gonglei007/GGFramework-GGResource/tree/versioning-v0.1.0-preview.1/GGResource/Packages/com.gonglei.ggframework.ggresource.versioning) · [GGNetwork 来源](https://github.com/gonglei007/GGFramework-GGNetwork/commit/04c4277)
 
 完整操作步骤、API 对照、测试命令和接入边界见 [开发者体验指南](documents/showcase-guide.md)。
 

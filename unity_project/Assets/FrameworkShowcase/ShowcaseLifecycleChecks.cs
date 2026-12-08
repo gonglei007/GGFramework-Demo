@@ -79,7 +79,6 @@ namespace GGFramework.Demo
             Check(demo != null, "Showcase initialized", passed);
             var ui = demo.Ui;
             var lobbyRoot = ui.transform.parent.gameObject;
-            var resources = ResourceSystem.Instance;
             var events = demo.Events;
             Check(!demo.ChangeFlow(FrameworkShowcase.Flow.Running), "Guard rejects without coins", passed);
             demo.SubscribeCoins(false);
@@ -182,7 +181,7 @@ namespace GGFramework.Demo
             Check(active.All(item => item == null), "Borrowed pool instances are destroyed with their owner", passed);
             Check(music == null && musicClip == null && !System.IO.Directory.Exists(saveDirectory),
                 "Exit releases audio and removes temporary save files", passed);
-            Check(oldAsset == null && resources.GetObject(ResourceSystem.Tag.Other, "ShowcaseConfig") == null,
+            Check(oldAsset == null && demo.CachedResource == null,
                 "Exit releases all exclusive showcase cache holds", passed);
             Check(budgetTexture == null && budgetCache.Count == 0 && budgetCache.PinnedBytes == 0,
                 "Exit clears budget cache and destroys owned textures", passed);

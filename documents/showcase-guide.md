@@ -35,7 +35,7 @@ Audio 和 Persistence 可选包固定到 Core 提交 `10dcb4e`。[可选包体�
 | Core | 取消订阅 → 发布 → 恢复订阅 → 发布 | 取消后金币不变，恢复后增加一次 | `EventBus.Subscribe/Unsubscribe/Publish` |
 | Core | 取出 → 归还 → 再取出 | 日志中的 instanceID 相同 | `GameObjectPool.Get/Release` |
 | Core | 后台计算、协程延迟 | 界面继续响应；显示工作线程与主线程编号及完成数 | `TaskSystem.QueueJob`、`MainThreadDispatcher.Post`、`CoroutineUtil` |
-| 资源 | 加载两次 → 释放两次 | 引用 1 → 2 → 1 → 0，最后移除缓存 | `LocalResources.LoadAssetAsync`、`ResourceSystem.SetObject/Retain/DestroyObject` |
+| 资源 | 加载两次 → 释放两次 | 引用 1 → 2 → 1 → 0，最后移除缓存 | `Resources.LoadAsync`、`ResourceGroups.Find/Retain/Release` |
 | 资源 | 加载缺失资源 → 加载正常资源 | 失败状态可恢复，不阻塞后续加载 | 同上 |
 | 资源 | Simulation 模拟加载 | 不打包即可读取工程内配置 | `SimulationResources`、`SimplePathInfoParser` |
 | 资源 | Build Sample Bundles → 加载真实 AssetBundle | 清单与真实 Bundle 读取成功 | `BundleManifestLoader`、`BundleManager`、`FileAsyncBundleLoaderBuilder`、`BundleResources` |
@@ -62,8 +62,7 @@ Audio 和 Persistence 可选包固定到 Core 提交 `10dcb4e`。[可选包体�
 Core 0.4 的独立 **资源预算 / 队列** 页使用运行时纹理和受控模拟完成，演示缓存权重与请求租约；与下述 GGResource 引用计数 / AssetBundle 示例分别维护。[逐步体验说明](resource-budget-guide.md)给出每次操作的预期结果、真实 I/O 边界和退出清理顺序。
 
 配置源文件为 `Assets/FrameworkShowcase/Resources/FrameworkShowcase/Config.json`。
-本地后端通过 GGResource 的 Loxodon `LocalResources` 读取它，随后将**运行时 TextAsset 副本**放入 Demo 缓存；
-引用计数归零时销毁副本，避免对导入的项目资源调用 `Destroy`。
+本地后端通过 Unity `Resources.LoadAsync<TextAsset>` 读取配置，将**运行时 TextAsset 副本**交给大厅独立的 GGResource Groups 实例。连续加载和释放可观察引用数从 1 到 2、再到 1 和 0。引用归零销毁副本，导入的源资源仍可读取。缺失请求保留现有缓存，可继续加载正常配置。
 
 **Build Sample Bundles** 构建配置、双组资源及其依赖、热更版本，输出至 `Assets/StreamingAssets/ShowcaseBundles/`，
 使用当前 Build Target，同时生成原路径需要的 Loxodon `BundleManifest`。产物已被现有 `.gitignore` 排除，

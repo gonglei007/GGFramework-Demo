@@ -22,23 +22,18 @@ namespace GGFramework.Demo
         public int Coins { get; private set; }
         public int BackgroundCompletions { get; private set; }
         public int CoroutineCompletions { get; private set; }
-        public bool ResourceBusy { get; private set; }
-        public string ResourceStatus { get; private set; } = "尚未加载";
         public int UserEventCount { get; private set; }
         public UserSystem.Events LastUserEvent { get; private set; }
         public ShowcaseSDK SimulatedSDK { get; private set; }
         public string ServerAddress { get { return server == null ? "回环服务不可用" : server.Address; } }
         public int ActiveCount { get { return active.Count; } }
         public int InactiveCount { get { return pool.CountInactive; } }
-        public ResourceObject CachedResource { get { return resources.GetObject(ResourceSystem.Tag.Other, "ShowcaseConfig"); } }
         public PackagedUIPage CurrentPage => Ui ? Ui.GetCurrentPage() : null;
         public bool WindowShowing { get { return window != null && window.IsShowing(); } }
 
         private readonly List<string> messages = new List<string>();
         private readonly List<GameObject> active = new List<GameObject>();
         private GameObjectPool pool;
-        private ResourceSystem resources;
-        private Loxodon.Framework.Bundles.LocalResources localResources;
         internal PackagedUISystem Ui { get; private set; }
         private UserSystem user;
         private ShowcaseServer server;
@@ -55,9 +50,7 @@ namespace GGFramework.Demo
             SingletonLifetime.IsQuitting = false;
             MainThreadDispatcher.Initialize();
             var dispatcher = MainThreadDispatcher.Instance;
-            resources = ResourceSystem.Instance;
-            resources.Group = "showcase";
-            localResources = new Loxodon.Framework.Bundles.LocalResources();
+            InitializeLocalResources();
             Ui = ShowcaseUi.Create(transform, "Showcase UI Root");
             var viewTemplates = new GameObject("Showcase UI templates");
             viewTemplates.SetActive(false);
@@ -163,41 +156,6 @@ namespace GGFramework.Demo
         }
         private IEnumerator Delay() { yield return new WaitForSecondsRealtime(0.3f); }
 
-        public void LoadResource(bool missing = false)
-        {
-            if (ResourceBusy) return;
-            StartCoroutine(LoadConfig(missing));
-        }
-        private IEnumerator LoadConfig(bool missing)
-        {
-            if (!missing && CachedResource != null)
-            {
-                resources.Retain(ResourceSystem.Tag.Other, "ShowcaseConfig");
-                ResourceStatus = "缓存命中；引用 +1";
-                Log(ResourceStatus);
-                yield break;
-            }
-            ResourceBusy = true;
-            ResourceStatus = "异步加载中…";
-            var request = localResources.LoadAssetAsync<TextAsset>(missing ? "FrameworkShowcase/Missing" : "FrameworkShowcase/Config");
-            while (!request.IsDone) yield return null;
-            ResourceBusy = false;
-            var text = request.Exception == null ? request.Result : null;
-            if (text == null) { ResourceStatus = "资源不存在；可继续加载正常资源"; Log(ResourceStatus); yield break; }
-            // Cache an owned runtime copy. Never pass an imported project asset to DestroyObject.
-            var owned = new TextAsset(text.text);
-            resources.SetObject(resources.Group, ResourceSystem.Tag.Other, new ResourceObject("resources", "ShowcaseConfig", owned));
-            resources.Retain(ResourceSystem.Tag.Other, "ShowcaseConfig");
-            ResourceStatus = "GGResource LocalResources → ResourceSystem 缓存成功";
-            Log(ResourceStatus);
-        }
-        public void ReleaseResource()
-        {
-            resources.DestroyObject(ResourceSystem.Tag.Other, "ShowcaseConfig");
-            ResourceStatus = CachedResource == null ? "引用归零，缓存已释放" : "已释放一个引用，资源仍可使用";
-            Log(ResourceStatus);
-        }
-
         private T CreateUI<T>(string name, PackagedUISystem.UILayer layer, Transform templates) where T : PackagedUIBase
         {
             var source = new GameObject(name, typeof(RectTransform));
@@ -253,12 +211,11 @@ namespace GGFramework.Demo
             DisposeOptionalCore();
             DisposeLoopbackHttp();
             server?.Dispose();
-            localResources?.Dispose();
+            localResourceGroups?.Dispose();
+            localResourceGroups = null;
             if (user != null) user.onEvent -= OnUserEvent;
             Events.Clear();
             if (pool != null) { foreach (var token in active) pool.Release(token); pool.Clear(); }
-            if (resources != null)
-                while (CachedResource != null) resources.DestroyObject(ResourceSystem.Tag.Other, "ShowcaseConfig");
         }
     }
 }

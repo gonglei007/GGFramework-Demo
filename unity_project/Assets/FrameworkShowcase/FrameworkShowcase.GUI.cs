@@ -156,7 +156,7 @@ namespace GGFramework.Demo
             GUILayout.EndHorizontal();
             if (CachedResource != null) GUILayout.Label(((TextAsset)CachedResource.assetObject).text, textStyle);
             GUILayout.Space(14);
-            GUILayout.Label("此例使用本地 Resources 后端和 Demo ResourceSystem 的缓存 API，不依赖已打包 AssetBundle 清单。Bundle 模拟加载与打包流程见体验指南。", smallStyle);
+            GUILayout.Label("此例用 Unity Resources 异步读取配置，GGResource Groups 管理缓存和引用。最后一次释放会销毁运行时副本。", smallStyle);
             GUILayout.Space(12);
             GUILayout.BeginHorizontal();
 #if UNITY_EDITOR

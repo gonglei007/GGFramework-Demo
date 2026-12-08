@@ -78,18 +78,37 @@ namespace GGFramework.Demo
             yield return ExerciseOptionalCore(demo, passed);
 
             demo.LoadResource();
-            yield return Until(() => !demo.ResourceBusy, "Resource load");
-            Check(demo.CachedResource != null && demo.CachedResource.refCount == 1, "GGResource loads bundled fixture", passed);
+            yield return Until(() => !demo.ResourceBusy, "Unity Resources load");
+            var source = Resources.Load<TextAsset>("FrameworkShowcase/Config");
             var cached = demo.CachedResource;
+            var owned = cached?.assetObject as TextAsset;
+            Check(source && owned && source != owned && source.text == owned.text && cached.refCount == 1,
+                "GGResource Groups loads a runtime copy from Unity Resources", passed);
             demo.LoadResource();
-            Check(ReferenceEquals(cached, demo.CachedResource) && cached.refCount == 2, "Resource cache preserves identity and retains", passed);
-            demo.ReleaseResource();
-            Check(demo.CachedResource != null && cached.refCount == 1, "Shared resource survives first release", passed);
-            demo.ReleaseResource();
-            Check(demo.CachedResource == null, "Final release removes cached resource", passed);
+            Check(ReferenceEquals(cached, demo.CachedResource) && cached.refCount == 2 &&
+                demo.ResourceStatus.Contains("缓存命中"), "Resource cache preserves identity and retains", passed);
             demo.LoadResource(true);
-            yield return Until(() => !demo.ResourceBusy, "Missing resource");
-            Check(demo.CachedResource == null && demo.ResourceStatus.Contains("不存在"), "Missing resource is recoverable", passed);
+            yield return Until(() => !demo.ResourceBusy, "Missing Resources read alongside a live entry");
+            Check(ReferenceEquals(cached, demo.CachedResource) && cached.refCount == 2 && owned &&
+                demo.ResourceStatus.Contains("不存在"), "Missing Resources read preserves the retained cache entry", passed);
+            demo.ReleaseResource();
+            Check(ReferenceEquals(cached, demo.CachedResource) && cached.refCount == 1 && owned,
+                "Shared resource survives first release", passed);
+            demo.ReleaseResource();
+            yield return null;
+            Check(demo.CachedResource == null && owned == null && source && source.text.Length > 0,
+                "Final Groups release destroys the runtime copy and preserves its source", passed);
+            demo.LoadResource(true);
+            yield return Until(() => !demo.ResourceBusy, "Missing Resources read with an empty cache");
+            Check(demo.CachedResource == null && demo.ResourceStatus.Contains("不存在"),
+                "Missing Resources read finishes with an empty cache", passed);
+            demo.LoadResource();
+            yield return Until(() => !demo.ResourceBusy, "Successful Resources read after a miss");
+            Check(demo.CachedResource != null && !ReferenceEquals(cached, demo.CachedResource) &&
+                demo.CachedResource.refCount == 1 && demo.CachedResource.assetObject is TextAsset reloaded &&
+                reloaded && reloaded != source && reloaded.text == source.text,
+                "Successful Resources reload recovers after a miss", passed);
+            demo.ReleaseResource();
 #if UNITY_EDITOR
             demo.LoadSimulation();
             yield return Until(() => !demo.BundleBusy, "Simulation resources");

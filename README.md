@@ -18,7 +18,7 @@ Demo 通过公开 GitHub UPM 依赖固定使用 **Core v0.4.0-preview.2**，可�
 
 「HTTP 请求」页和游戏服认证通过 UPM 使用 GGNetwork Transport `0.1.0-preview.5`。认证页还固定引用 GGUser 的会话和 GGNetwork 适配包 `0.1.0-preview.1`。[HTTP 操作说明](documents/showcase-guide.md#http-与-sdk-的边界) · [游戏服认证体验](documents/game-server-auth-showcase.md)
 
-双组隔离通过 UPM 使用 GGResource Groups `0.1.0-preview.1`。双组和热更示例均使用 Native AssetBundles `0.1.0-preview.1`。[资源分组与释放](documents/resource-groups-showcase.md)
+本地 Resources 单资源缓存与双组隔离通过 UPM 使用 GGResource Groups `0.1.0-preview.1`。双组和热更示例均使用 Native AssetBundles `0.1.0-preview.1`。[资源分组与释放](documents/resource-groups-showcase.md)
 
 WebSocket 长连接通过 UPM 使用 GGNetwork WebSocket `0.1.0-preview.1`。Demo 负责重连和界面状态，通过本地服务体验握手、回显、推送和断线恢复。 [长连接体验指南](documents/websocket-showcase.md)
 

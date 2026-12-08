@@ -7,8 +7,8 @@
 3. 点击「模拟过期且刷新被拒」。资料请求收到 401，刷新也被服务拒绝。Demo 清空本地会话，显示「重新登录游戏服」。点击它可取得新会话并继续读取资料。
 4. 点击「登出游戏服」。服务端确认撤销会话后，本地 Token 清空。界面会区分服务端确认撤销与仅本地退出。
 
-示例固定使用 [GGUser f0349f6](https://github.com/gonglei007/GGFramework-GGUser/commit/f0349f60bbccd741c6581889c7c05339bb1aec0e) 的 `GameServerSession` 和 `GGNetworkGameServerTransport`。会话组件持有 Token，收到 401 后负责刷新和重试，适配器通过 GGNetwork 的 HTTP 驱动发出请求。Demo 提供本地服务、界面和测试操作；刷新次数与 401 次数由服务端记录。游戏服会话与页面下方的模拟 SDK 登录各自独立。
+示例通过 UPM 固定安装 [GGUser Game Server Auth](https://github.com/gonglei007/GGFramework-GGUser/tree/auth-v0.1.0-preview.1/GGUser/Packages/com.gonglei.ggframework.gguser.auth) 和 [GGNetwork 适配器](https://github.com/gonglei007/GGFramework-GGUser/tree/auth-v0.1.0-preview.1/GGUser/Packages/com.gonglei.ggframework.gguser.auth.ggnetwork)。会话组件处理 Token 轮换和重试，适配器用 `RawHttpClient` 发送请求。Demo 的本地服务记录 401 与刷新次数。页面下方仍可体验渠道 SDK 模拟登录和支付。
 
 示例 HTTP 服务只监听本机回环地址。演示票据和 Token 只用于当前运行的本地服务，不需要账号、外部后端或样例 AssetBundle。Tokens 保存在内存中，界面和操作日志显示会话编号和状态。
 
-维护者可用 PowerShell 7 运行 `tools/sync-gguser-auth.ps1 -SourceRepository <GGUser检出路径>` 重建 GGUser 快照。Unity Test Runner 的 `GGFramework.Demo.Tests.UguiShowcaseTests.GameServerAuthRefreshesThenRelogsAndRevokesSession` 验证两个真实 401、刷新后的资料重试、失败后重新登录及服务端登出。
+Editor 和 Windows Player 冒烟测试都运行上面的完整流程。并发检查让两个回环 HTTP 请求都收到 401 后再放行刷新，确认服务端只刷新一次且两个请求均重试成功。另一项检查暂存服务端成功的刷新响应，先完成登出再交付响应，确认会话仍为 `SignedOut`。回环服务允许上一枚刷新 Token 撤销同一个活跃会话，以验证响应在途时的登出。

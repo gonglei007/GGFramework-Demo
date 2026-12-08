@@ -17,6 +17,7 @@ namespace GGFramework.Demo
         private readonly object gate = new object();
         private string access;
         private string refresh;
+        private string previousRefresh;
         private DateTime expires;
         private bool refreshRevoked;
         private int generation;
@@ -48,6 +49,7 @@ namespace GGFramework.Demo
                     case Login:
                         if (Value(request, "channel") != Channel || Value(request, "channelUid") != ChannelUid ||
                             Value(request, "channelToken") != ChannelTicket) return Rejected("invalid login ticket");
+                        previousRefresh = null;
                         return IssueTokens();
                     case Profile:
                         if (access == null || authorization != "Bearer " + access || DateTime.UtcNow >= expires)
@@ -69,9 +71,13 @@ namespace GGFramework.Demo
                             return Rejected("refresh token revoked");
                         }
                         acceptedRefreshes++;
+                        previousRefresh = refresh;
                         return IssueTokens();
                     case Logout:
-                        if (refresh == null || Value(request, "refreshToken") != refresh) return Rejected("invalid session");
+                        // Let the fixture revoke a token family while its newest grant is still in transit.
+                        string grant = Value(request, "refreshToken");
+                        if (refresh == null || grant == null || (grant != refresh && grant != previousRefresh))
+                            return Rejected("invalid session");
                         Clear();
                         return ("200 OK", new JsonObject { ["loggedOut"] = true });
                     default:
@@ -97,7 +103,7 @@ namespace GGFramework.Demo
 
         private void Clear()
         {
-            access = refresh = null;
+            access = refresh = previousRefresh = null;
             expires = DateTime.MinValue;
             refreshRevoked = false;
         }

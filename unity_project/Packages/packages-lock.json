@@ -24,13 +24,13 @@
       "hash": "10dcb4e05dfaed3fdb683028c5400360c44bd49d"
     },
     "com.gonglei.ggframework.ggnetwork.transport": {
-      "version": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/Transport#ef2bfb2f9009808f8f4d1960bf54a1ae105d5c43",
+      "version": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/Transport#6cffb548ece7068e66fe8e3b187971e7eed7c65c",
       "depth": 0,
       "source": "git",
       "dependencies": {
         "com.unity.modules.unitywebrequest": "1.0.0"
       },
-      "hash": "ef2bfb2f9009808f8f4d1960bf54a1ae105d5c43"
+      "hash": "6cffb548ece7068e66fe8e3b187971e7eed7c65c"
     },
     "com.gonglei.ggframework.ggresource.groups": {
       "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/GGResource/Packages/com.gonglei.ggframework.ggresource.groups#747d8a0dc0897d4e116f434cf1a2a0c07aea7995",
@@ -49,6 +49,25 @@
         "com.unity.modules.unitywebrequestassetbundle": "1.0.0"
       },
       "hash": "666856737c5a4653ebd8dcea181aae4edcd69c79"
+    },
+    "com.gonglei.ggframework.gguser.auth": {
+      "version": "https://github.com/gonglei007/GGFramework-GGUser.git?path=/GGUser/Packages/com.gonglei.ggframework.gguser.auth#26f93c5918e0f31f1af9fa39984c61cb039e7f1f",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.unity.nuget.newtonsoft-json": "3.2.2"
+      },
+      "hash": "26f93c5918e0f31f1af9fa39984c61cb039e7f1f"
+    },
+    "com.gonglei.ggframework.gguser.auth.ggnetwork": {
+      "version": "https://github.com/gonglei007/GGFramework-GGUser.git?path=/GGUser/Packages/com.gonglei.ggframework.gguser.auth.ggnetwork#26f93c5918e0f31f1af9fa39984c61cb039e7f1f",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.gonglei.ggframework.gguser.auth": "0.1.0-preview.1",
+        "com.gonglei.ggframework.ggnetwork.transport": "0.1.0-preview.3"
+      },
+      "hash": "26f93c5918e0f31f1af9fa39984c61cb039e7f1f"
     },
     "com.unity.2d.sprite": {
       "version": "1.0.0",
@@ -142,7 +161,7 @@
     },
     "com.unity.nuget.newtonsoft-json": {
       "version": "3.2.2",
-      "depth": 2,
+      "depth": 1,
       "source": "registry",
       "dependencies": {},
       "url": "https://packages.unity.com"

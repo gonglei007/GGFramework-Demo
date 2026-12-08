@@ -10,6 +10,7 @@ namespace GGFramework.Demo
     public partial class FrameworkShowcase
     {
         private GameServerSession authSession;
+        private GGNetworkGameServerTransport authTransport;
 
         public bool AuthBusy { get; private set; }
         public bool AuthSignedIn => authSession?.State == GameServerSessionState.SignedIn;
@@ -29,14 +30,7 @@ namespace GGFramework.Demo
             RunAuth("正在用渠道票据登录游戏服…", async session =>
             {
                 AuthLogoutConfirmed = false;
-                var ticket = new LoginResult
-                {
-                    success = true,
-                    channel = ShowcaseAuthFixture.Channel,
-                    channelUid = ShowcaseAuthFixture.ChannelUid,
-                    channelToken = ShowcaseAuthFixture.ChannelTicket
-                };
-                bool signedIn = await session.LoginAsync(ticket);
+                bool signedIn = await session.LoginAsync(ShowcaseGameServerTicket());
                 if (disposed) return;
                 if (signedIn) await ReadProfile(session);
                 else SetAuthStatus("登录失败，游戏服未签发会话。");
@@ -96,8 +90,8 @@ namespace GGFramework.Demo
             AuthStatus = pending;
             try
             {
-                if (authSession == null)
-                    authSession = new GameServerSession(new Uri(server.Address), new GGNetworkGameServerTransport());
+                authTransport ??= new GGNetworkGameServerTransport();
+                authSession ??= new GameServerSession(new Uri(server.Address), authTransport);
                 await operation(authSession);
             }
             catch (Exception)
@@ -114,6 +108,14 @@ namespace GGFramework.Demo
         private static string Value(JsonObject data, string key) =>
             data.TryGetValue(key, out var value) ? value?.ToString() : null;
 
+        private static LoginResult ShowcaseGameServerTicket() => new LoginResult
+        {
+            success = true,
+            channel = ShowcaseAuthFixture.Channel,
+            channelUid = ShowcaseAuthFixture.ChannelUid,
+            channelToken = ShowcaseAuthFixture.ChannelTicket
+        };
+
         private void SetAuthStatus(string status)
         {
             AuthStatus = status;
@@ -124,6 +126,8 @@ namespace GGFramework.Demo
         {
             authSession?.Dispose();
             authSession = null;
+            authTransport?.Dispose();
+            authTransport = null;
         }
 
         private void DrawGameServerAuth()

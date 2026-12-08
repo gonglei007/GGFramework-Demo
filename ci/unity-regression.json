@@ -39,13 +39,20 @@
       "reports": [
         {
           "source": "Logs/showcase-smoke-results.txt",
-          "minimum": 55,
+          "minimum": 62,
           "required": [
             "Audio reuses two voices for three effect plays",
             "Audio pauses music and holds its position",
             "Audio resumes music from the paused position",
             "Manual HTTP retry sends exactly one request",
             "Cancel in-flight HTTP request clears the active attempt",
+            "Game server login reads the protected profile",
+            "Game server 401 refreshes and retries",
+            "Rejected game server refresh requires a fresh login",
+            "Fresh game server login restores access",
+            "Game server logout revokes the session",
+            "Concurrent game server 401 responses share one refresh",
+            "Late successful refresh cannot restore a logged-out game server session",
             "Both group batches complete in parallel",
             "First group release preserves the shared asset and its bundles",
             "Final group release destroys the shared asset and unloads both bundles",
@@ -169,13 +176,20 @@
       "reports": [
         {
           "source": "player-smoke-results.txt",
-          "minimum": 54,
+          "minimum": 61,
           "required": [
             "Audio reuses two voices for three effect plays",
             "Audio pauses music and holds its position",
             "Audio resumes music from the paused position",
             "Manual HTTP retry sends exactly one request",
             "Cancel in-flight HTTP request clears the active attempt",
+            "Game server login reads the protected profile",
+            "Game server 401 refreshes and retries",
+            "Rejected game server refresh requires a fresh login",
+            "Fresh game server login restores access",
+            "Game server logout revokes the session",
+            "Concurrent game server 401 responses share one refresh",
+            "Late successful refresh cannot restore a logged-out game server session",
             "Both group batches complete in parallel",
             "First group release preserves the shared asset and its bundles",
             "Final group release destroys the shared asset and unloads both bundles",

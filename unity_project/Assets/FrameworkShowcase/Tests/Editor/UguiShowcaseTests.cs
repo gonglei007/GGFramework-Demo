@@ -129,7 +129,14 @@ namespace GGFramework.Demo.Tests
             var review = System.Type.GetType("GGFramework.Demo.ShowcaseUguiSmoke, Assembly-CSharp", true);
             var evidence = new System.Collections.Generic.List<string>();
             yield return (IEnumerator)review.GetMethod("Exercise").Invoke(null, new object[] { evidence });
-            Assert.That(evidence, Has.Count.EqualTo(10));
+            Assert.That(evidence, Has.Count.GreaterThanOrEqualTo(14));
+            Assert.That(evidence, Is.SupersetOf(new[]
+            {
+                "PASS: Visible focus outline marks the selected dialog button without intercepting input",
+                "PASS: Tab moves the focus outline to the next modal button",
+                "PASS: Shift+Tab returns the focus outline to the original modal button",
+                "PASS: Closing a modal returns the focus outline to the invoking button"
+            }));
             System.IO.File.WriteAllLines("Logs/showcase-ugui-editor.txt", evidence);
             yield return new ExitPlayMode();
         }

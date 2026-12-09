@@ -1,6 +1,6 @@
 # GGFramework-Demo
 
-GGFramework 的 Unity 集成演示与开发者体验大厅，覆盖 Core、资源与 AssetBundle、HTTP、UI 导航、用户 SDK 和 Lua 规则。
+GGFramework 的 Unity 集成演示与开发者体验大厅，覆盖 Core 基础能力、资源与热更、HTTP／WebSocket／HttpDNS、UI 导航、渠道 SDK 与游戏服认证、Lua、音频和存档。
 
 [![Unity 6000.3.13f1](https://img.shields.io/badge/Unity-6000.3.13f1-222222?logo=unity)](https://github.com/gonglei007/GGFramework-Demo/blob/main/unity_project/ProjectSettings/ProjectVersion.txt) [![Core dependency v0.4.0-preview.2](https://img.shields.io/badge/Core_dependency-v0.4.0--preview.2-2563eb)](https://github.com/gonglei007/GGFramework-Core/tree/v0.4.0-preview.2) [![Branch main](https://img.shields.io/badge/Branch-main-64748b)](https://github.com/gonglei007/GGFramework-Demo/tree/main)
 
@@ -24,9 +24,9 @@ Demo 通过公开 GitHub UPM 依赖固定使用 **Core v0.4.0-preview.2**，可�
 
 WebSocket 长连接通过 UPM 使用 GGNetwork WebSocket `0.1.0-preview.1`。Demo 负责重连和界面状态，通过本地服务体验握手、回显、推送和断线恢复。 [长连接体验指南](documents/websocket-showcase.md)
 
-完整依赖图、工程锁定版本和源码副本边界由[架构文档中心](https://github.com/gonglei007/GGFramework-Docs#模块关系)统一维护。
+[HttpDNS 回环体验](documents/showcase-guide.md#httpdns-回环体验)使用 GGNetwork HttpDNS `0.1.0-preview.2`。通过本地服务观察首查、缓存命中、TTL 到期刷新和解析失败后的原域名回退。
 
-[HttpDNS 回环体验](documents/showcase-guide.md#httpdns-回环体验)展示首查、缓存、TTL 刷新和解析失败后的原域名回退。
+完整依赖图、工程锁定版本和源码副本边界由[架构文档中心](https://github.com/gonglei007/GGFramework-Docs#模块关系)统一维护。
 
 ## 快速开始
 
@@ -37,7 +37,7 @@ WebSocket 长连接通过 UPM 使用 GGNetwork WebSocket `0.1.0-preview.1`。Dem
 1. 安装 Git 并单独克隆本仓库：`git clone https://github.com/gonglei007/GGFramework-Demo.git`。无需克隆 Core 或其他模块仓库。
 2. 用 **Unity 6000.3.13f1** 打开 `unity_project`，等待导入完成。
 3. 选择菜单 **GGFramework → Demo → Play Showcase**，或打开 `Assets/FrameworkShowcase/Scenes/FrameworkShowcase.unity` 后播放。
-4. 按侧栏依次体验 Core、资源、HTTP、UI、用户 SDK 与 Lua；每页都有操作指引、状态与回调记录。
+4. 从侧栏选择功能页，按右侧操作指引运行示例，在「操作记录」中查看实际回调。
 5. 资源页的真实 AssetBundle 示例先执行 **Build Sample Bundles**。之后可用 **Run Smoke Tests** 验证主要流程。
 6. 打开 **资源预算 / 队列**，体验 Core 预览版的 LRU / 范围保护、请求去重 / FIFO / 取消回调隔离；[逐步操作指南](documents/resource-budget-guide.md)列出预期计数和释放结果。
 7. 在资源页点击 **验证热更切换与回退**。Demo 通过回环 HTTP 下载真实 Bundle，激活 v1 和 v2，拒绝校验失败的 v3，再模拟 v2 文件缺失并从 v1 重新读取 Bundle。
@@ -49,6 +49,8 @@ WebSocket 长连接通过 UPM 使用 GGNetwork WebSocket `0.1.0-preview.1`。Dem
 完整操作步骤、API 对照、测试命令和接入边界见 [开发者体验指南](documents/showcase-guide.md)。
 
 ## 功能截图
+
+更多 Windows Player 实拍见[热更回退](documents/showcase-guide.md#windows-player-实拍热更回退)、[认证重登](documents/game-server-auth-showcase.md#windows-player-实拍刷新被拒与重登)和[存档冲突](documents/optional-core-showcase.md#persistence)。
 
 以下画面截自 Unity Windows Player，状态和操作记录来自实际运行。
 
@@ -120,4 +122,4 @@ Windows 11 / Unity 6000.3.13f1：Core 66/66、Editor 冒烟 28/28、Windows x64 
 
 共享执行器与一次性 runner 启动说明见 [tools/ci/README.md](tools/ci/README.md)，本仓契约为 [ci/unity-regression.json](ci/unity-regression.json)。分支 push 自动创建真实 Unity 回归 job；使用已激活的 Windows Unity 6000.3.13f1 一次性 runner，每轮结束后注销，不安装常驻服务。PR 的 GitHub 托管契约检查与真实 Unity 结果分别显示，未启动 runner 时不能算作 Unity 通过。
 
-Demo CI 至少运行 131 项 Edit Mode 测试和 15 项 Audio Play Mode 测试。Editor 和 Windows Mono Player 冒烟覆盖热更、资源预算、音频暂停续播和存档冲突。生命周期回归在关闭 Domain Reload 的 Editor 中连续退出两次，并在 Player 中验证清理。artifact 提供准确 SHA、逐项结果和报告摘要；完整授权日志不公开上传。其他模块按固定 Demo SHA 复用脚本，并保持各自运行时依赖。
+Demo CI 的门槛为至少 142 项 Edit Mode 测试和 15 项 Audio Play Mode 测试。Editor 和 Windows Mono Player 冒烟覆盖热更、资源预算、WebSocket、HttpDNS、音频暂停续播和存档冲突。生命周期回归在关闭 Domain Reload 的 Editor 中连续退出两次，并在 Player 中验证清理。artifact 提供准确 SHA、逐项结果和报告摘要；完整授权日志不公开上传。其他模块按固定 Demo SHA 复用脚本，并保持各自运行时依赖。

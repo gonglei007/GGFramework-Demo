@@ -10,7 +10,7 @@
 | Core | 临时 Unity 宿主以绝对 `file:` 路径加载当前检出的包，运行 Edit Mode | [Core](https://github.com/gonglei007/GGFramework-Core/blob/main/ci/unity-regression.json) |
 | GGResource | Edit Mode 和真实资源释放的 Play Mode | [GGResource](https://github.com/gonglei007/GGFramework-GGResource/blob/main/ci/unity-regression.json) |
 | GGNetwork | Edit Mode，含默认后端和可选依赖诊断 | [GGNetwork](https://github.com/gonglei007/GGFramework-GGNetwork/blob/main/ci/unity-regression.json) |
-| GGUI | 模块 Edit Mode | [GGUI](https://github.com/gonglei007/GGFramework-GGUI/blob/master/ci/unity-regression.json) |
+| GGUI | 模块 Edit Mode | [GGUI](https://github.com/gonglei007/GGFramework-GGUI/blob/main/ci/unity-regression.json) |
 | GGUser | Edit Mode 和 Play Mode，使用本地模拟渠道与网关 | [GGUser](https://github.com/gonglei007/GGFramework-GGUser/blob/main/ci/unity-regression.json) |
 
 阈值用于防止空跑和整批用例丢失，新用例可增加数量。报告检查同时核对每个 case 的结果，拒绝任何 Failed / Skipped / Inconclusive。Demo 还必须包含 UI 归属、资源与池销毁、事件退订、迟到结果隔离、监听关闭、重开以及“两次实际退出且设置恢复”的证据，不能只统计 PASS 行。

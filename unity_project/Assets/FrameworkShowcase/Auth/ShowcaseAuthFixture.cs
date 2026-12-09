@@ -1,5 +1,5 @@
 using System;
-using SimpleJson;
+using Newtonsoft.Json.Linq;
 
 namespace GGFramework.Demo
 {
@@ -40,7 +40,7 @@ namespace GGFramework.Demo
             }
         }
 
-        internal (string status, JsonObject body) Post(string path, string authorization, JsonObject request)
+        internal (string status, JObject body) Post(string path, string authorization, JObject request)
         {
             lock (gate)
             {
@@ -57,7 +57,7 @@ namespace GGFramework.Demo
                             unauthorizedProfiles++;
                             return Rejected("access token expired or invalid");
                         }
-                        return ("200 OK", new JsonObject { ["platformUid"] = ChannelUid, ["coins"] = 128, ["sessionGeneration"] = generation });
+                        return ("200 OK", new JObject { ["platformUid"] = ChannelUid, ["coins"] = 128, ["sessionGeneration"] = generation });
                     case Refresh:
                         if (refresh == null || Value(request, "refreshToken") != refresh)
                         {
@@ -79,20 +79,20 @@ namespace GGFramework.Demo
                         if (refresh == null || grant == null || (grant != refresh && grant != previousRefresh))
                             return Rejected("invalid session");
                         Clear();
-                        return ("200 OK", new JsonObject { ["loggedOut"] = true });
+                        return ("200 OK", new JObject { ["loggedOut"] = true });
                     default:
-                        return ("404 Not Found", new JsonObject { ["error"] = "unknown auth route" });
+                        return ("404 Not Found", new JObject { ["error"] = "unknown auth route" });
                 }
             }
         }
 
-        private (string, JsonObject) IssueTokens()
+        private (string, JObject) IssueTokens()
         {
             access = Guid.NewGuid().ToString("N");
             refresh = Guid.NewGuid().ToString("N");
             expires = DateTime.UtcNow.AddMinutes(2);
             refreshRevoked = false;
-            return ("200 OK", new JsonObject
+            return ("200 OK", new JObject
             {
                 ["platformUid"] = ChannelUid,
                 ["platformToken"] = access,
@@ -108,10 +108,10 @@ namespace GGFramework.Demo
             refreshRevoked = false;
         }
 
-        private static (string, JsonObject) Rejected(string reason) =>
-            ("401 Unauthorized", new JsonObject { ["error"] = reason });
+        private static (string, JObject) Rejected(string reason) =>
+            ("401 Unauthorized", new JObject { ["error"] = reason });
 
-        private static string Value(JsonObject body, string key) =>
+        private static string Value(JObject body, string key) =>
             body != null && body.TryGetValue(key, out var value) ? value?.ToString() : null;
     }
 }

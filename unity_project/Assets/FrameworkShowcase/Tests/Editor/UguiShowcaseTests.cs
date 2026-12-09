@@ -23,6 +23,33 @@ namespace GGFramework.Demo.Tests
             SceneManager.SetActiveScene(lobby);
         }
 
+        [Test]
+        public void ShowcaseAuthAndHttpUseTheHostJsonParser()
+        {
+            var server = System.Type.GetType("GGFramework.Demo.ShowcaseServer, Assembly-CSharp", true);
+            var parse = server.GetMethod("ReadJsonObject", BindingFlags.Static | BindingFlags.NonPublic);
+            Assert.That(parse.Invoke(null, new object[] { "{\"code\":200}" }), Is.Not.Null);
+            Assert.That(parse.Invoke(null, new object[] { "[]" }), Is.Null);
+            Assert.That(parse.Invoke(null, new object[] { "{\"code\":" }), Is.Null);
+        }
+
+        [Test]
+        public void LegacyDataRowsKeepTheirLuaCompatibleShape()
+        {
+            var dataSystem = System.Type.GetType("DataSystem, Assembly-CSharp", true);
+            var parse = dataSystem.GetMethod("ParseTableText", BindingFlags.Static | BindingFlags.NonPublic);
+            var result = (IDictionary)parse.Invoke(null, new object[] {
+                "acceptance-table", "[{\"ID\":5,\"date\":\"2026-12-09T00:00:00Z\",\"values\":[{\"ok\":true},null]}]"
+            });
+            var row = result["5"];
+            Assert.That(row.GetType().FullName, Is.EqualTo("SimpleJson.JsonObject"));
+            var item = row.GetType().GetProperty("Item", new[] { typeof(string) });
+            Assert.That(item.GetValue(row, new object[] { "date" }), Is.EqualTo("2026-12-09T00:00:00Z"));
+            var values = (IList)item.GetValue(row, new object[] { "values" });
+            Assert.That(values[0].GetType().FullName, Is.EqualTo("SimpleJson.JsonObject"));
+            Assert.That(values[1], Is.Null);
+        }
+
         [UnityTest]
         public IEnumerator DemoSceneRunsTheFrameworkFlowInPlayMode()
         {

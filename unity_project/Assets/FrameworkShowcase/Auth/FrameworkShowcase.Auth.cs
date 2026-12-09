@@ -2,7 +2,7 @@ using System;
 using System.Threading.Tasks;
 using GGFramework.GGUser;
 using GGFramework.GGUser.Auth;
-using SimpleJson;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 namespace GGFramework.Demo
@@ -71,8 +71,8 @@ namespace GGFramework.Demo
                 SetAuthStatus("会话失效，请重新登录。");
                 return;
             }
-            if (!response.IsSuccess || !SimpleJson.SimpleJson.TryDeserializeObject(response.Body, out var data) ||
-                !(data is JsonObject profile) || Value(profile, "platformUid") != session.UserId ||
+            if (!response.IsSuccess || !(ShowcaseServer.ReadJsonObject(response.Body) is JObject profile) ||
+                Value(profile, "platformUid") != session.UserId ||
                 !int.TryParse(Value(profile, "sessionGeneration"), out var generation))
             {
                 SetAuthStatus("未能读取受保护资料，可重试。");
@@ -105,7 +105,7 @@ namespace GGFramework.Demo
             }
         }
 
-        private static string Value(JsonObject data, string key) =>
+        private static string Value(JObject data, string key) =>
             data.TryGetValue(key, out var value) ? value?.ToString() : null;
 
         private static LoginResult ShowcaseGameServerTicket() => new LoginResult

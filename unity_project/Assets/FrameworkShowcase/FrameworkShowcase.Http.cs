@@ -5,7 +5,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using GGFramework.GGNetwork.Transport;
-using SimpleJson;
+using Newtonsoft.Json.Linq;
 
 namespace GGFramework.Demo
 {
@@ -50,11 +50,11 @@ namespace GGFramework.Demo
                 NetworkHttpStatus = NetworkCode = (int)reply.StatusCode;
                 if (reply.StatusCode == 0) throw new IOException(reply.Error ?? "HTTP 请求失败。");
 
-                if (!SimpleJson.SimpleJson.TryDeserializeObject(reply.Text, out var result) ||
-                    !(result is JsonObject json) || !json.TryGetValue("code", out var code))
+                if (!(ShowcaseServer.ReadJsonObject(reply.Text) is JObject json) ||
+                    !int.TryParse(json["code"]?.ToString(), out var code))
                     throw new InvalidDataException("回环服务返回了无法识别的 JSON。");
 
-                NetworkCode = Convert.ToInt32(code);
+                NetworkCode = code;
                 Log($"HTTP {NetworkHttpStatus} / JSON {NetworkCode}: {reply.Text}");
                 if (!reply.Succeeded || NetworkCode != 200)
                 {

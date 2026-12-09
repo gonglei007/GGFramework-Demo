@@ -5,7 +5,8 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
-using SimpleJson;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace GGFramework.Demo
 {
@@ -96,9 +97,10 @@ namespace GGFramework.Demo
                             }
                             if (request.Length >= 2 && request[0] == "POST" && request[1].StartsWith("/ggaccount/", StringComparison.Ordinal))
                             {
-                                SimpleJson.SimpleJson.TryDeserializeObject(Encoding.UTF8.GetString(payload), out var decoded);
-                                var (status, response) = Auth.Post(request[1], authorization, decoded as JsonObject);
-                                WriteResponse(stream, status, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(response.ToString()));
+                                var decoded = ReadJsonObject(Encoding.UTF8.GetString(payload));
+                                var (status, response) = Auth.Post(request[1], authorization, decoded);
+                                WriteResponse(stream, status, "application/json; charset=utf-8",
+                                    Encoding.UTF8.GetBytes(response.ToString(Formatting.None)));
                                 continue;
                             }
                             if (request.Length >= 2 && request[1].StartsWith("/hot-update/", StringComparison.Ordinal))
@@ -159,6 +161,13 @@ namespace GGFramework.Demo
             // Version 3 serves the published length but one changed byte, exercising digest validation.
             if (target == "/hot-update/v3/bundle" && bytes.Length != 0) bytes[0] ^= 1;
             WriteResponse(stream, "200 OK", "application/octet-stream", bytes);
+        }
+
+        internal static JObject ReadJsonObject(string json)
+        {
+            if (string.IsNullOrWhiteSpace(json)) return null;
+            try { return JObject.Parse(json); }
+            catch (JsonReaderException) { return null; }
         }
 
         private static void WriteResponse(NetworkStream stream, string status, string contentType, byte[] bytes)

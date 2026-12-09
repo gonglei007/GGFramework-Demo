@@ -10,6 +10,8 @@ using UnityEngine;
 using UnityEngine.Networking;
 using LuaInterface;
 using SimpleJson;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -404,10 +406,10 @@ public class DataSystem: Singleton<DataSystem>
         try
         {
             Debug.LogWarning("===>ParseTableText________" + name);
-            JsonArray jsonArray = SimpleJson.SimpleJson.DeserializeObject<JsonArray>(text);
-            for (int index = 0; index < jsonArray.Count; ++index)
+            using var reader = new JsonTextReader(new StringReader(text)) { DateParseHandling = DateParseHandling.None };
+            foreach (var row in JArray.Load(reader))
             {
-                JsonObject jsonRow = jsonArray[index] as JsonObject;
+                var jsonRow = (JsonObject)ToLegacyValue(row);
                 string ID = jsonRow["ID"].ToString();
                 data[ID] = jsonRow;
             }
@@ -418,6 +420,28 @@ public class DataSystem: Singleton<DataSystem>
             Debug.LogErrorFormat("{0}表有错误，请检查一下！-{1}", name, e.ToString());
         }
         return data;
+    }
+
+    // Keep the ToLua and legacy C# return types while using the project's data parser.
+    private static object ToLegacyValue(JToken token)
+    {
+        switch (token)
+        {
+            case JObject obj:
+                var map = new JsonObject();
+                foreach (var property in obj.Properties())
+                    map[property.Name] = ToLegacyValue(property.Value);
+                return map;
+            case JArray array:
+                var values = new JsonArray();
+                foreach (var item in array)
+                    values.Add(ToLegacyValue(item));
+                return values;
+            case JValue scalar:
+                return scalar.Value;
+            default:
+                throw new JsonSerializationException("Unsupported table value: " + token.Type);
+        }
     }
 
     private static void GetTablesInStreamingAssets(Action<string[]> callback) {

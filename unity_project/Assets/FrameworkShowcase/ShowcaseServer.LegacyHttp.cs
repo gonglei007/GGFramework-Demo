@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace GGFramework.Demo
 {
@@ -44,7 +46,7 @@ namespace GGFramework.Demo
 
             string body = unavailable ? "{\"code\":503,\"msg\":\"Unavailable\"}"
                 : path.EndsWith("/getService", StringComparison.Ordinal)
-                    ? new SimpleJson.JsonObject { ["code"] = 200, ["address"] = Address }.ToString()
+                    ? new JObject { ["code"] = 200, ["address"] = Address }.ToString(Formatting.None)
                 : businessError ? "{\"code\":409,\"msg\":\"Out of stock\"}"
                 : "{\"code\":200,\"msg\":\"OK\"}";
             WriteResponse(stream, unavailable ? "503 Service Unavailable" : "200 OK",

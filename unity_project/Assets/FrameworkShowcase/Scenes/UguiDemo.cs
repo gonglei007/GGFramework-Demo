@@ -1,7 +1,9 @@
 using System;
 using System.Collections;
 using GGFramework.GGUI;
+using GGFramework.GGUI.UGUI;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace GGFramework.GGUI
@@ -13,6 +15,7 @@ public sealed class UguiDemo : MonoBehaviour
     private UISystem ui;
     private Font font;
     private Text status;
+    private UGUIFocusRing focusRing;
 
     private void Start()
     {
@@ -37,6 +40,34 @@ public sealed class UguiDemo : MonoBehaviour
         ui.CreateFrameworkUIs(BuildDialog(templates.transform), BuildLoading(templates.transform), BuildWaiting(templates.transform));
         Destroy(templates);
         ui.PresentPage("Home");
+    }
+
+    private void LateUpdate()
+    {
+        var eventSystem = EventSystem.current;
+        var selected = eventSystem ? eventSystem.currentSelectedGameObject : null;
+        var button = selected && selected.transform.IsChildOf(transform)
+            ? selected.GetComponent<Button>()
+            : null;
+        if (!button || !button.IsActive() || !button.IsInteractable())
+        {
+            if (focusRing) focusRing.gameObject.SetActive(false);
+            return;
+        }
+
+        if (!focusRing)
+        {
+            var outline = Rect("Selection outline", button.transform, Vector2.zero, Vector2.one);
+            focusRing = outline.gameObject.AddComponent<UGUIFocusRing>();
+            focusRing.color = new Color32(255, 216, 90, 255);
+            focusRing.WidthPixels = 3;
+            focusRing.raycastTarget = false;
+        }
+        else if (focusRing.transform.parent != button.transform)
+        {
+            focusRing.transform.SetParent(button.transform, false);
+        }
+        focusRing.gameObject.SetActive(true);
     }
 
     private void RegisterPage(Transform parent, string name, string title, (string label, Action action)[] actions)

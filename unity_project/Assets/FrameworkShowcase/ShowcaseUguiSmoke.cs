@@ -78,10 +78,33 @@ namespace GGFramework.Demo
             ShowcaseSmoke.Check(dialog.gameObject.activeInHierarchy &&
                 EventSystem.current.currentSelectedGameObject.transform.IsChildOf(dialog),
                 "Modal dialog takes the existing EventSystem focus", checks);
+            var initial = EventSystem.current.currentSelectedGameObject;
+            var outline = initial.GetComponentInChildren<UGUIFocusRing>();
+            ShowcaseSmoke.Check(outline && outline.isActiveAndEnabled && !outline.raycastTarget,
+                "Visible focus outline marks the selected dialog button without intercepting input", checks);
+
+            bool tab = ModalFocusScope.Handle(KeyCode.Tab);
+            yield return null;
+            yield return null;
+            var next = EventSystem.current.currentSelectedGameObject;
+            ShowcaseSmoke.Check(tab && next != initial && next.transform.IsChildOf(dialog) &&
+                next.GetComponentInChildren<UGUIFocusRing>() == outline,
+                "Tab moves the focus outline to the next modal button", checks);
+
+            bool reverse = ModalFocusScope.Handle(KeyCode.Tab, reverse: true);
+            yield return null;
+            yield return null;
+            ShowcaseSmoke.Check(reverse && EventSystem.current.currentSelectedGameObject == initial &&
+                initial.GetComponentInChildren<UGUIFocusRing>() == outline,
+                "Shift+Tab returns the focus outline to the original modal button", checks);
+
             bool handled = ModalFocusScope.Handle(KeyCode.Escape);
+            yield return null;
             yield return null;
             ShowcaseSmoke.Check(handled && !dialog.gameObject.activeInHierarchy &&
                 EventSystem.current.currentSelectedGameObject == prior, "Closing a modal restores the previous focus", checks);
+            ShowcaseSmoke.Check(prior.GetComponentInChildren<UGUIFocusRing>() == outline && outline.isActiveAndEnabled,
+                "Closing a modal returns the focus outline to the invoking button", checks);
 
             Press(home, "Switch to details");
             ShowcaseSmoke.Check(!home.gameObject.activeInHierarchy && !window.gameObject.activeInHierarchy &&

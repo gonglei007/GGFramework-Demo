@@ -30,6 +30,6 @@
 | Audio | `0.1.0-preview.2` | [Optional~/Audio](https://github.com/gonglei007/GGFramework-Core/tree/10dcb4e05dfaed3fdb683028c5400360c44bd49d/Optional~/Audio) |
 | Persistence | `0.1.0-preview.1` | [Optional~/Persistence](https://github.com/gonglei007/GGFramework-Core/tree/10dcb4e05dfaed3fdb683028c5400360c44bd49d/Optional~/Persistence) |
 
-Unity 读取 [manifest](../unity_project/Packages/manifest.json) 中的包路径与完整提交号。两包的 [UPM 锁文件](../unity_project/Packages/packages-lock.json) 都记录了提交 `10dcb4e05dfaed3fdb683028c5400360c44bd49d`。Core 主包仍使用 `v0.4.0-preview.2`。
+Unity 读取 [manifest](../unity_project/Packages/manifest.json) 中的包路径与完整提交号。两包的 [UPM 锁文件](../unity_project/Packages/packages-lock.json) 都记录了提交 `10dcb4e05dfaed3fdb683028c5400360c44bd49d`。Core 主包仍使用 `v0.4.0-preview.3`。
 
 在 Unity Test Runner 中，Audio 的上游测试位于 **Play Mode**，Persistence 的上游测试位于 **Edit Mode**。Demo 的 Editor 与 Windows Player 冒烟均验证声部复用、播放位置暂停与续播、连续两次存档冲突及备份保留。生命周期回归检查退出后清理音源、音乐片段和临时文件。

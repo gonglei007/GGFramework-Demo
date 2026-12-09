@@ -2,7 +2,7 @@
 
 GGFramework 的 Unity 集成演示与开发者体验大厅，覆盖 Core 基础能力、资源与热更、HTTP／WebSocket／HttpDNS、UI 导航、渠道 SDK 与游戏服认证、Lua、音频和存档。
 
-[![Unity 6000.3.13f1](https://img.shields.io/badge/Unity-6000.3.13f1-222222?logo=unity)](https://github.com/gonglei007/GGFramework-Demo/blob/main/unity_project/ProjectSettings/ProjectVersion.txt) [![Core dependency v0.4.0-preview.2](https://img.shields.io/badge/Core_dependency-v0.4.0--preview.2-2563eb)](https://github.com/gonglei007/GGFramework-Core/tree/v0.4.0-preview.2) [![Branch main](https://img.shields.io/badge/Branch-main-64748b)](https://github.com/gonglei007/GGFramework-Demo/tree/main)
+[![Unity 6000.3.13f1](https://img.shields.io/badge/Unity-6000.3.13f1-222222?logo=unity)](https://github.com/gonglei007/GGFramework-Demo/blob/main/unity_project/ProjectSettings/ProjectVersion.txt) [![Core dependency v0.4.0-preview.3](https://img.shields.io/badge/Core_dependency-v0.4.0--preview.3-2563eb)](https://github.com/gonglei007/GGFramework-Core/tree/v0.4.0-preview.3) [![Branch main](https://img.shields.io/badge/Branch-main-64748b)](https://github.com/gonglei007/GGFramework-Demo/tree/main)
 
 ## 项目导航
 
@@ -12,7 +12,7 @@ GGFramework 的 Unity 集成演示与开发者体验大厅，覆盖 Core 基础�
 
 ## 模块关系
 
-Demo 通过公开 GitHub UPM 依赖固定使用 **Core v0.4.0-preview.2**，可单独克隆。大厅的固定版本体验包括 [Core 切页代次令牌](documents/page-generation-showcase.md)、[GGUI 页面与对话框](documents/ugui-showcase.md)、[GGResource 双组隔离](documents/resource-groups-showcase.md)、[GGNetwork WebSocket 长连接](documents/websocket-showcase.md) 和 [GGUser 游戏服认证](documents/game-server-auth-showcase.md)。
+Demo 通过公开 GitHub UPM 依赖固定使用 **Core v0.4.0-preview.3**，可单独克隆。大厅的固定版本体验包括 [Core 切页代次令牌](documents/page-generation-showcase.md)、[GGUI 页面与对话框](documents/ugui-showcase.md)、[GGResource 双组隔离](documents/resource-groups-showcase.md)、[GGNetwork WebSocket 长连接](documents/websocket-showcase.md) 和 [GGUser 游戏服认证](documents/game-server-auth-showcase.md)。
 
 [音频 / 存档](documents/optional-core-showcase.md)使用 Core 的 Audio 和 Persistence 可选包，固定到同一 GitHub 提交 `10dcb4e`。可体验音效声部复用、音乐暂停续播、旧存档写入被拒绝以及备份保留。
 
@@ -87,10 +87,10 @@ Windows 11 / Unity 6000.3.13f1：Core 66/66、Editor 冒烟 28/28、Windows x64 
 ## 环境
 
 - 适用 Unity 版本：**Unity 6000.3.13f1**
-- 框架依赖：经 UPM 引用公开 GitHub 仓库中的 GGFramework.Core，`unity_project/Packages/manifest.json` 固定到 **v0.4.0-preview.2** 标签：
+- 框架依赖：经 UPM 引用公开 GitHub 仓库中的 GGFramework.Core，`unity_project/Packages/manifest.json` 固定到 **v0.4.0-preview.3** 标签：
 
   ```json
-  "com.gonglei.ggframework.core": "https://github.com/gonglei007/GGFramework-Core.git#v0.4.0-preview.2"
+  "com.gonglei.ggframework.core": "https://github.com/gonglei007/GGFramework-Core.git#v0.4.0-preview.3"
   ```
 
   Git 需位于 PATH 中；首次导入需要访问 GitHub 和 Unity 包服务。Unity Package Manager 自动下载固定版本的 Core，`packages-lock.json` 记录实际解析的提交，无需本地 Core 路径。
@@ -109,17 +109,12 @@ Windows 11 / Unity 6000.3.13f1：Core 66/66、Editor 冒烟 28/28、Windows x64 
 
 ## 关于「副本对齐」（ADR-0003）
 
-按 GGFramework Phase 3 的 ADR-0003，`GameDebugger.cs`、`ZipUtil.cs` 等含第三方耦合的工具**不纳入 Core**，改为以「副本对齐」方式保留在各消费方仓库内：消除无意义漂移、修复缺陷，同时**保留有意的行为分叉**。
+旧 `GameDebugger` 继续服务启动 Prefab 和 ToLua。旧 `ZipUtil` 保留 C# 和 Lua 方法名，网络文本编解码使用 Core 的 `GZipText`，带密码和进度回调的 ZIP 归档读取由 Demo 的 SharpZipLib 适配负责。
 
-本工程内的 `Scripts/Utils/GameDebugger.cs` 即为这样一份副本，与框架默认版本存在有意分叉：
-
-- 不自动挂载 AFPSCounter FPS 计数器（`AFPSCounter.AddToScene()` 等相关代码已注释）；
-- 不注册全局日志回调（`Application.logMessageReceived += ...` 已注释）。
-
-> 详细的副本对齐范围与决策依据见 `GGFramework-Docs` 仓库的 ADR-0003。
+`GameDebugger` 由旧 Prefab 挂载，FPS 计数器和全局日志由宿主自行配置。[旧日志与 ZIP 入口](documents/showcase-guide.md#旧日志与-zip-入口)
 
 ## 自动化 Unity 回归与 CI
 
 共享执行器与一次性 runner 启动说明见 [tools/ci/README.md](tools/ci/README.md)，本仓契约为 [ci/unity-regression.json](ci/unity-regression.json)。分支 push 自动创建真实 Unity 回归 job；使用已激活的 Windows Unity 6000.3.13f1 一次性 runner，每轮结束后注销，不安装常驻服务。PR 的 GitHub 托管契约检查与真实 Unity 结果分别显示，未启动 runner 时不能算作 Unity 通过。
 
-Demo CI 的门槛为至少 142 项 Edit Mode 测试和 15 项 Audio Play Mode 测试。Editor 和 Windows Mono Player 冒烟覆盖热更、资源预算、WebSocket、HttpDNS、音频暂停续播和存档冲突。生命周期回归在关闭 Domain Reload 的 Editor 中连续退出两次，并在 Player 中验证清理。artifact 提供准确 SHA、逐项结果和报告摘要；完整授权日志不公开上传。其他模块按固定 Demo SHA 复用脚本，并保持各自运行时依赖。
+Demo CI 的门槛为至少 156 项 Edit Mode 测试和 15 项 Audio Play Mode 测试。Editor 和 Windows Mono Player 冒烟覆盖热更、资源预算、WebSocket、HttpDNS、音频暂停续播和存档冲突。生命周期回归在关闭 Domain Reload 的 Editor 中连续退出两次，并在 Player 中验证清理。artifact 提供准确 SHA、逐项结果和报告摘要；完整授权日志不公开上传。其他模块按固定 Demo SHA 复用脚本，并保持各自运行时依赖。

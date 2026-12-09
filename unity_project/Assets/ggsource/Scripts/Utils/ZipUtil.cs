@@ -1,250 +1,190 @@
-﻿using System.Collections;
-using System.Collections.Generic;
 using System;
 using System.IO;
-using System.Text;
-using UnityEngine;
-using ICSharpCode.SharpZipLib.Zip;
+using GGFramework.Core;
 using ICSharpCode.SharpZipLib.Core;
-using ICSharpCode.SharpZipLib.GZip;
-using System.IO.Compression;
+using ICSharpCode.SharpZipLib.Zip;
+using UnityEngine;
 
+// ToLua still exports this global type and its existing method names.
 public static class ZipUtil
 {
-
     public static int GetZipFileCount(string archiveFilenameIn, string password)
     {
-        int extractCount = 0;
-        FileStream fs = null;
-        ICSharpCode.SharpZipLib.Zip.ZipFile zf = null;
         try
         {
-            fs = File.OpenRead(archiveFilenameIn);
-            zf = new ICSharpCode.SharpZipLib.Zip.ZipFile(fs);
-            if (!String.IsNullOrEmpty(password))
+            using (var stream = File.OpenRead(archiveFilenameIn))
             {
-                zf.Password = password;     // AES encrypted entries are handled automatically
-            }
-            extractCount = (int)zf.Count;
-        }
-        catch (Exception e)
-        {
-        }
-        finally
-        {
-            if (zf != null)
-            {
-                zf.IsStreamOwner = true; // Makes close also shut the underlying stream
-                zf.Close(); // Ensure we release resources
-            }
-            if (fs != null)
-            {
-                fs.Close();
-            }
-        }
-
-        return extractCount;
-    }
-
-    public static void FastExtractZipFile(string archiveFilenameIn, string password, string outFolder, Action<bool> onFinish = null, Action<int, int> onProcess = null)
-    {
-        int extractNumber = 0;
-        int extractCount = 0;
-
-        FastZipEvents events = new FastZipEvents();
-        FastZip zf = new FastZip(events);
-        //events.ProcessFile = ProcessFileMethod;
-        events.ProcessFile = (object sender, ScanEventArgs args) => {
-            Debug.Log("file-" + args.Name.ToString());
-            if (onProcess != null)
-            {
-                onProcess(extractNumber, extractCount);
-            }
-            extractNumber++;
-        };
-        try
-        {
-            //FileStream fs = File.OpenRead(archiveFilenameIn);
-            if (!String.IsNullOrEmpty(password))
-            {
-                zf.Password = password;     // AES encrypted entries are handled automatically
-            }
-            zf.UseZip64 = UseZip64.On;
-            extractCount = 0;//(int)zf.Count;
-            Debug.LogFormat("[unzip]extract count:{0} password:{1}", extractCount, password);
-            extractNumber = 0;
-            zf.ExtractZip(archiveFilenameIn, outFolder, null);
-        }
-        catch (Exception e)
-        {
-            Debug.LogError(e.ToString());
-            if (onFinish != null)
-            {
-                onFinish(false);
-            }
-        }
-        finally
-        {
-            if (onFinish != null)
-            {
-                Debug.LogFormat("[unzip]onfinish:{0}-{1}", extractCount, extractNumber);
-                //onFinish(extractCount > 0 && extractCount == extractNumber);
-                //onFinish(extractCount > 0);
-                onFinish(true);
-            }
-        }
-    }
-
-    public static void ExtractGZipFile(string archiveFilenameIn, string password, string outFolder, Action<bool> onFinish = null, Action<int, int> onProcess = null)
-    {
-        Debug.LogFormat("Extract start:{0}", archiveFilenameIn);
-        bool result = true;
-        FileStream fs = null;
-        ZipInputStream zipStream = null;
-        ZipEntry zipEntry = null;
-        string fileName;
-
-        if (!File.Exists(archiveFilenameIn))
-        {
-            if (onFinish != null) { onFinish(false); }
-            return;
-        }
-
-        if (!Directory.Exists(outFolder))
-        {
-            Directory.CreateDirectory(outFolder);
-        }
-
-        try
-        {
-            int process = 1;
-            int entryCount = GetZipFileCount(archiveFilenameIn, password);
-            zipStream = new ZipInputStream(File.OpenRead(archiveFilenameIn.Trim()));
-            if (!string.IsNullOrEmpty(password)) zipStream.Password = password;
-            while ((zipEntry = zipStream.GetNextEntry()) != null)
-            {
-                if (!string.IsNullOrEmpty(zipEntry.Name))
+                var archive = new ZipFile(stream);
+                try
                 {
-                    String entryFileName = zipEntry.Name;
-                    String fullZipToPath = Path.Combine(outFolder, zipEntry.Name);
-                    string directoryName = Path.GetDirectoryName(fullZipToPath);
-                    fileName = Path.Combine(outFolder, zipEntry.Name);
-                    fileName = fileName.Replace('/', '\\');
-
-                    /*
-                    if (fileName.EndsWith("\\"))
-                    {
-                        Directory.CreateDirectory(fileName);
-                        continue;
-                    }
-                    */
-                    if (directoryName.Length > 0)
-                    {
-                        Directory.CreateDirectory(directoryName);
-                        //Debug.Log(directoryName);
-                        //continue;
-                    }
-                    if (!zipEntry.IsFile)
-                    {
-                        continue;           // Ignore directories
-                    }
-
-                    using (fs = File.Create(fullZipToPath))
-                    {
-                        int size = 2048;
-                        byte[] data = new byte[size];
-                        while (true)
-                        {
-                            size = zipStream.Read(data, 0, data.Length);
-                            if (size > 0)
-                                fs.Write(data, 0, size);
-                            else
-                                break;
-                        }
-                    }
-                    if (onProcess != null) { onProcess(process, entryCount); }
-                    process++;
+                    return (int)archive.Count;
+                }
+                finally
+                {
+                    archive.Close();
                 }
             }
         }
-        catch (Exception e)
+        catch (Exception)
         {
-            Debug.LogException(e);
-            result = false;
-            onFinish(result);
-        }
-        finally
-        {
-            if (fs != null)
-            {
-                fs.Close();
-                fs.Dispose();
-            }
-            if (zipStream != null)
-            {
-                zipStream.Close();
-                zipStream.Dispose();
-            }
-            if (zipEntry != null)
-            {
-                zipEntry = null;
-            }
-            GC.Collect();
-            GC.Collect(1);
-        }
-        Debug.LogFormat("Extract finish:{0}", archiveFilenameIn);
-        onFinish(result);
-        //return result;
-    }
-
-    public static void CopyTo(Stream src, Stream dest)
-    {
-        byte[] bytes = new byte[4096];
-
-        int cnt;
-
-        while ((cnt = src.Read(bytes, 0, bytes.Length)) != 0)
-        {
-            dest.Write(bytes, 0, cnt);
+            return 0;
         }
     }
 
-    public static byte[] Zip(string str)
+    public static void FastExtractZipFile(string archiveFilenameIn, string password, string outFolder,
+        Action<bool> onFinish = null, Action<int, int> onProcess = null)
     {
-        var bytes = Encoding.UTF8.GetBytes(str);
-
-        using (var msi = new MemoryStream(bytes))
-        using (var mso = new MemoryStream())
+        bool succeeded = false;
+        try
         {
-            using (GZipOutputStream gs = new GZipOutputStream(mso))
-            //using (var gs = new GZipStream(mso, CompressionMode.Compress))
+            string root = GetExtractionRoot(outFolder);
+            int count = ValidateArchive(archiveFilenameIn, root);
+            int processed = 0;
+            var events = new FastZipEvents
             {
-                //msi.CopyTo(gs);
-                CopyTo(msi, gs);
+                ProcessFile = (object sender, ScanEventArgs args) => onProcess?.Invoke(processed++, count)
+            };
+            var extractor = new FastZip(events)
+            {
+                Password = password,
+                UseZip64 = UseZip64.On
+            };
+            extractor.ExtractZip(archiveFilenameIn, root, null);
+            succeeded = true;
+        }
+        catch (Exception error)
+        {
+            Debug.LogException(error);
+        }
+
+        onFinish?.Invoke(succeeded);
+    }
+
+    // The historical Lua name is retained. The input is a ZIP archive.
+    public static void ExtractGZipFile(string archiveFilenameIn, string password, string outFolder,
+        Action<bool> onFinish = null, Action<int, int> onProcess = null)
+    {
+        if (!File.Exists(archiveFilenameIn))
+        {
+            onFinish?.Invoke(false);
+            return;
+        }
+
+        bool succeeded = false;
+        try
+        {
+            string root = GetExtractionRoot(outFolder);
+            int count = ValidateArchive(archiveFilenameIn, root);
+            Directory.CreateDirectory(root);
+            using (var input = new ZipInputStream(File.OpenRead(archiveFilenameIn)))
+            {
+                if (!string.IsNullOrEmpty(password))
+                {
+                    input.Password = password;
+                }
+
+                int processed = 0;
+                ZipEntry entry;
+                while ((entry = input.GetNextEntry()) != null)
+                {
+                    string destination = ResolveEntryPath(root, entry.Name);
+                    if (!entry.IsFile)
+                    {
+                        Directory.CreateDirectory(destination);
+                        continue;
+                    }
+
+                    Directory.CreateDirectory(Path.GetDirectoryName(destination));
+                    using (var output = File.Create(destination))
+                    {
+                        input.CopyTo(output);
+                    }
+
+                    onProcess?.Invoke(++processed, count);
+                }
             }
 
-            return mso.ToArray();
+            succeeded = true;
+        }
+        catch (Exception error)
+        {
+            Debug.LogException(error);
+        }
+
+        onFinish?.Invoke(succeeded);
+    }
+
+    public static void CopyTo(Stream src, Stream dest) => src.CopyTo(dest);
+
+    public static byte[] Zip(string str) => GZipText.Compress(str);
+
+    public static string Unzip(byte[] bytes) => GZipText.Decompress(bytes);
+
+    public static string Unzip(string data) => GZipText.DecompressBase64(data);
+
+    private static int ValidateArchive(string archivePath, string root)
+    {
+        using (var stream = File.OpenRead(archivePath))
+        {
+            var archive = new ZipFile(stream);
+            try
+            {
+                foreach (ZipEntry entry in archive)
+                {
+                    ResolveEntryPath(root, entry.Name);
+                }
+
+                return (int)archive.Count;
+            }
+            finally
+            {
+                archive.Close();
+            }
         }
     }
 
-    public static string Unzip(byte[] bytes)
+    private static string GetExtractionRoot(string directory)
     {
-        using (var msi = new MemoryStream(bytes))
-        using (var mso = new MemoryStream())
-        {
-            using (GZipInputStream gs = new GZipInputStream(msi))
-            //using (var gs = new GZipStream(msi, CompressionMode.Decompress))
-            {
-                //gs.CopyTo(mso);
-                CopyTo(gs, mso);
-            }
-            return Encoding.UTF8.GetString(mso.ToArray());
-        }
+        return Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            + Path.DirectorySeparatorChar;
     }
 
-    public static string Unzip(string data)
+    private static string ResolveEntryPath(string root, string entryName)
     {
-        byte[] bytes = Convert.FromBase64String(data);
-        return Unzip(bytes);
+        string relativePath = entryName.Replace('\\', '/');
+        if (string.IsNullOrEmpty(relativePath) || relativePath.StartsWith("/", StringComparison.Ordinal)
+            || relativePath.IndexOf(':') >= 0)
+        {
+            throw new InvalidDataException("ZIP entry has an invalid path.");
+        }
+
+        string destination = Path.GetFullPath(Path.Combine(root, relativePath));
+        if (!destination.StartsWith(root, StringComparison.Ordinal) || destination == root)
+        {
+            throw new InvalidDataException("ZIP entry is outside the extraction directory.");
+        }
+
+        string current = root;
+        foreach (string segment in destination.Substring(root.Length).Split(Path.DirectorySeparatorChar))
+        {
+            current = Path.Combine(current, segment);
+            try
+            {
+                if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+                {
+                    throw new InvalidDataException("ZIP entry resolves through a filesystem link.");
+                }
+            }
+            catch (FileNotFoundException)
+            {
+                break;
+            }
+            catch (DirectoryNotFoundException)
+            {
+                break;
+            }
+        }
+
+        return destination;
     }
 }

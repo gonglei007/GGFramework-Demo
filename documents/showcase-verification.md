@@ -1,5 +1,9 @@
 # 体验大厅验收记录
 
+## 旧日志与压缩入口迁移回归
+
+2026-12-09 在 Windows / Unity 6000.3.13f1 下，使用 Core `v0.4.0-preview.3` 的 Demo EditMode 回归通过 158 项。覆盖旧 Prefab 组件、实际 ToLua 绑定、旧 SharpZipLib 文本解码、带密码与普通 ZIP 的进度和单次结果回调，以及越界条目拒绝。本轮验证范围为 EditMode。[旧日志与 ZIP 入口](showcase-guide.md#旧日志与-zip-入口)
+
 ## 旧 HTTP 与文件下载迁移回归
 
 2026-12-08 在独立 GitHub 克隆验证 [`7fd311a`](https://github.com/gonglei007/GGFramework-Demo/commit/7fd311a7c925e8ee61a37e5a604a5549cc4395e3)。Windows 与 Unity 6000.3.13f1 的本地执行通过全部 9 阶段，Editor 冒烟 97 项，Windows x64 Mono Player 冒烟 96 项。覆盖旧 C#／ToLua HTTP 调用、回调与确认重试，以及下载落盘、等待重试时取消、失败保留文件和单次完成回调。[阶段配置](../ci/unity-regression.json) · [复验步骤](../tools/ci/README.md)
@@ -10,7 +14,7 @@
 
 ## 历史验证
 
-2026-11-22 使用 Core **v0.4.0-preview.1** 的独立克隆通过了七阶段回归。结果对应当时的固定版本，可查阅 [完整记录](verification-2026-11-22/README.md) 和 [报告摘要](verification-2026-11-22/results.json)。当前 Demo 固定到 Core **v0.4.0-preview.2**，新增 [切页代次令牌体验](page-generation-showcase.md)。
+2026-11-22 使用 Core **v0.4.0-preview.1** 的独立克隆通过了七阶段回归。结果对应当时的固定版本，可查阅 [完整记录](verification-2026-11-22/README.md) 和 [报告摘要](verification-2026-11-22/results.json)。随后 Demo 升级到 Core **v0.4.0-preview.2**，加入 [切页代次令牌体验](page-generation-showcase.md)。
 
 验证日期：2026-11-19（Asia/Shanghai）。环境：Windows 11、Unity 6000.3.13f1、Windows x64 Mono Development Player。
 

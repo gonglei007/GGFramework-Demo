@@ -1,11 +1,11 @@
 {
   "dependencies": {
     "com.gonglei.ggframework.core": {
-      "version": "https://github.com/gonglei007/GGFramework-Core.git#v0.4.0-preview.2",
+      "version": "https://github.com/gonglei007/GGFramework-Core.git#v0.4.0-preview.3",
       "depth": 0,
       "source": "git",
       "dependencies": {},
-      "hash": "cb890bc810e70c44fb19fb67554465887d1dcfaa"
+      "hash": "7bb636fafc54521676da4e7ac08a7d98e4ad9876"
     },
     "com.gonglei.ggframework.core.audio": {
       "version": "https://github.com/gonglei007/GGFramework-Core.git?path=/Optional~/Audio#10dcb4e05dfaed3fdb683028c5400360c44bd49d",

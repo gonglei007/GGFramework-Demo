@@ -7,4 +7,4 @@
 
 示例使用真实的 `Resources.LoadAsync<TextAsset>`。为让竞态可复现，Demo 固定在新页应用结果后才交付旧页结果，磁盘速度不会影响演示顺序。切页推进 Core 的 `GenerationScope`，提交结果前在主线程检查代次令牌。旧请求允许完成，它的结果会被丢弃。
 
-Demo 固定引用 [Core v0.4.0-preview.2](https://github.com/gonglei007/GGFramework-Core/tree/v0.4.0-preview.2)。可在 Unity Test Runner 运行 `PageGenerationDropsLateLoadsAfterSwitchingInBothDirections`，验证主页到背包和背包到主页都只应用新页结果。
+Demo 固定引用 [Core v0.4.0-preview.3](https://github.com/gonglei007/GGFramework-Core/tree/v0.4.0-preview.3)。可在 Unity Test Runner 运行 `PageGenerationDropsLateLoadsAfterSwitchingInBothDirections`，验证主页到背包和背包到主页都只应用新页结果。

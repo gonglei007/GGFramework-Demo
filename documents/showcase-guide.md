@@ -13,7 +13,7 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 ```
 
 Core 由 Unity Package Manager 自动从公开 GitHub 仓库获取，固定依赖为
-`https://github.com/gonglei007/GGFramework-Core.git#v0.4.0-preview.2`。
+`https://github.com/gonglei007/GGFramework-Core.git#v0.4.0-preview.3`。
 Audio 和 Persistence 可选包固定到 Core 提交 `10dcb4e`。[可选包体验指南](optional-core-showcase.md)
 无需将 Core 放在同级目录，也无需克隆其他模块仓库；其余模块源码继续使用 Demo 内的既有副本。
 
@@ -118,6 +118,12 @@ ToLua 绑定读取上述属性与调用 `Abort()`。低层 `PostWebRequest` 的�
 
 Lua 页每次创建并释放独立解释器，只运行基础 Lua 规则，不加载旧业务脚本、Unity Lua 模块或远程补丁。
 
+### 旧日志与 ZIP 入口
+
+旧 `GGFramework.prefab` 和 ToLua 保留 `GameDebugger`，Lua 仍可调用 `GameDebugger.sPushLog`。旧 `ZipUtil.Zip` / `Unzip` 经 [Core GZipText](https://github.com/gonglei007/GGFramework-Core#040-preview3gzip-文本编解码) 编解码 UTF-8，Lua 的 `Unzip` 同时接受二进制 GZip 和 Base64 文本。
+
+热更解包仍通过 SharpZipLib 读取 ZIP。历史方法名 `ExtractGZipFile` 继续接受密码并报告进度。每次调用返回一次完成结果，归档条目仅写到目标目录内。
+
 ## 自动验证
 
 先执行 **GGFramework → Demo → Build Sample Bundles**，再执行 **Run Smoke Tests** 进入 Play Mode，
@@ -195,7 +201,7 @@ Player 自动测试会写入报告与主要页面截图，然后用 0（成功�
 - `Editor/ShowcaseTools.cs`：打开场景、播放、构建示例资源、批处理验证。
 
 热更版本库通过 UPM 固定到 GGResource 预览版。Demo 提供清单解析和临时版本库根目录。热更示例持有独立的 GGNetwork `FileDownloadClient`，退出时清理本次下载。Editor 与 Windows Player 的冒烟回归都验证 16 MiB 文件落盘、两种取消时机、原文件保留和重新打开下载实例。固定提交记录在 [Unity manifest](../unity_project/Packages/manifest.json)。
-共享能力使用公开的 Core v0.4.0-preview.2 固定标签。GGUser 发布渠道与认证接口，Demo 维护模拟适配器、回环服务和操作界面。
+共享能力使用公开的 Core v0.4.0-preview.3 固定标签。GGUser 发布渠道与认证接口，Demo 维护模拟适配器、回环服务和操作界面。
 
 ## 自动化回归与 CI
 

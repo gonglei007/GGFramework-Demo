@@ -78,6 +78,7 @@ namespace GGFramework.Demo
 
             yield return ExerciseOptionalCore(demo, passed);
             yield return ExerciseHitEffects(demo, passed);
+            yield return ExerciseVisualEffects(demo, passed);
 
             demo.LoadResource();
             yield return Until(() => !demo.ResourceBusy, "Unity Resources load");

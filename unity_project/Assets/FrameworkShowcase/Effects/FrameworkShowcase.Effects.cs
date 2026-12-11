@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,17 +15,28 @@ namespace GGFramework.Demo
     internal sealed class ShowcaseHitScope
     {
         public const string Hit = "ShowcaseHit";
-        private const string ResourcePath = "ShowcaseEffects/" + Hit;
+        public const string Ring = "ShowcaseShockwave";
+        public const string Trail = "ShowcaseTrail";
+        private const string ResourcePath = "ShowcaseEffects/";
         private const int PreviewLayer = 30;
         private readonly ResourceGroups groups;
         private readonly Camera camera;
         private readonly CancellationTokenSource lifetime = new();
-        private TaskCompletionSource<EffectPrefabLease> pending;
-        private IDisposable pendingRegistration;
+        private sealed class PendingLoad
+        {
+            public readonly TaskCompletionSource<EffectPrefabLease> Completion =
+                new(TaskCreationOptions.RunContinuationsAsynchronously);
+            public IDisposable Registration;
+        }
+
+        private readonly Dictionary<string, PendingLoad> pending = new(StringComparer.Ordinal);
+        private Material markerMaterial;
         private bool closing;
 
         public Scene Scene { get; }
         public EffectPlayer Player { get; }
+        public CameraEffects CameraMotion { get; }
+        public ScreenEffects Overlay { get; }
         public RenderTexture Preview { get; private set; }
         public int Reads { get; private set; }
         public int Leases { get; private set; }
@@ -37,49 +49,73 @@ namespace GGFramework.Demo
             groups = new ResourceGroups(Read);
             Player = root.AddComponent<EffectPlayer>();
             Player.Initialize(Acquire, maxIdlePerPrefab: 2);
-            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
+            Overlay = root.AddComponent<ScreenEffects>();
 
             var view = new GameObject("Hit effect camera");
             view.transform.SetParent(root.transform, false);
             view.transform.localPosition = new Vector3(0, 0, -6);
             camera = view.AddComponent<Camera>();
+            CameraMotion = view.AddComponent<CameraEffects>();
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(.05f, .09f, .15f);
             camera.cullingMask = 1 << PreviewLayer;
             camera.orthographic = true;
             camera.orthographicSize = 2.8f;
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+            {
+                camera.enabled = false;
+                return;
+            }
+            AddPreviewMarker(root.transform);
             Preview = new RenderTexture(560, 220, 16) { name = "Hit effect preview" };
             camera.targetTexture = Preview;
         }
 
-        public Task<EffectPlayback> PlayAsync(float duration = 1.5f) =>
-            Player.PlayAsync(Hit, Vector3.zero, Quaternion.identity, duration, lifetime.Token);
+        private void AddPreviewMarker(Transform parent)
+        {
+            var shader = Shader.Find("Sprites/Default");
+            if (!shader) return;
+            markerMaterial = new Material(shader);
+            var marker = new GameObject("Preview target") { layer = PreviewLayer };
+            marker.transform.SetParent(parent, false);
+            var line = marker.AddComponent<LineRenderer>();
+            line.sharedMaterial = markerMaterial;
+            line.useWorldSpace = false;
+            line.loop = true;
+            line.positionCount = 4;
+            line.SetPositions(new[] { Vector3.up, Vector3.right, Vector3.down, Vector3.left });
+            line.widthMultiplier = .03f;
+            line.startColor = line.endColor = new Color(.21f, .5f, .58f);
+            line.sortingOrder = -1;
+        }
+
+        public Task<EffectPlayback> PlayAsync(float duration = 1.5f) => PlayAsync(Hit, duration);
+
+        public Task<EffectPlayback> PlayAsync(string key, float duration = 1.5f) =>
+            Player.PlayAsync(key, Vector3.zero, Quaternion.identity, duration, lifetime.Token);
 
         private Task<EffectPrefabLease> Acquire(string key)
         {
-            if (key != Hit) throw new ArgumentOutOfRangeException(nameof(key));
-            var request = new TaskCompletionSource<EffectPrefabLease>(TaskCreationOptions.RunContinuationsAsynchronously);
-            pending = request;
+            if (key != Hit && key != Ring && key != Trail) throw new ArgumentOutOfRangeException(nameof(key));
+            var request = new PendingLoad();
+            pending.Add(key, request);
             GameObject prefab = null;
-            // Keep the Groups reference alive for the lifetime of the pool.
-            pendingRegistration = groups.Listen(Hit, ResourceTag.VFX, key,
+            request.Registration = groups.Listen(key, ResourceTag.VFX, key,
                 entry => prefab = entry.assetObject as GameObject, retain: true);
-            groups.Add(Hit, new GroupResourceRequest<ResourceTag>(key, ResourceTag.VFX, ResourcePath, 0));
-            groups.Start(Hit, null, error =>
+            groups.Add(key, new GroupResourceRequest<ResourceTag>(key, ResourceTag.VFX, ResourcePath + key, 0));
+            groups.Start(key, null, error =>
             {
-                var registration = pendingRegistration;
-                pendingRegistration = null;
-                pending = null;
+                pending.Remove(key);
                 if (error != null || !prefab)
                 {
-                    registration.Dispose();
-                    request.TrySetException(error ?? new IOException("Effect prefab is missing: " + key));
+                    request.Registration.Dispose();
+                    request.Completion.TrySetException(error ?? new IOException("Effect prefab is missing: " + key));
                     return;
                 }
                 Leases++;
-                request.TrySetResult(new EffectPrefabLease(prefab, new ResourceReference(this, registration)));
+                request.Completion.TrySetResult(new EffectPrefabLease(prefab, new ResourceReference(this, request.Registration)));
             });
-            return request.Task;
+            return request.Completion.Task;
         }
 
         private void Read(string path, string name, Action<Object> loaded, Action<Exception> done)
@@ -98,10 +134,13 @@ namespace GGFramework.Demo
         {
             closing = true;
             lifetime.Cancel();
-            pendingRegistration?.Dispose();
-            pendingRegistration = null;
-            pending?.TrySetCanceled();
-            pending = null;
+            foreach (var request in pending.Values)
+            {
+                request.Registration?.Dispose();
+                request.Completion.TrySetCanceled();
+            }
+            pending.Clear();
+            if (markerMaterial) Object.Destroy(markerMaterial);
             if (camera) camera.targetTexture = null;
             if (Preview)
             {
@@ -148,6 +187,7 @@ namespace GGFramework.Demo
         private EffectPlayback lastHit;
         private AsyncOperation leavingHitScene;
         private bool loadingHit;
+        private string lastEffect = ShowcaseHitScope.Hit;
         private string hitStatus = "尚未加载命中特效。";
 
         internal ShowcaseHitScope OpenHitScene()
@@ -175,17 +215,18 @@ namespace GGFramework.Demo
             return leavingHitScene;
         }
 
-        private async void PlayHitFromUi()
+        private async void PlayFromUi(string key, string label)
         {
             var scope = OpenHitScene();
             loadingHit = true;
-            hitStatus = "GGResource 正在异步读取命中特效 Prefab…";
+            hitStatus = $"GGResource 正在准备{label}…";
             try
             {
-                var playback = await scope.PlayAsync();
+                var playback = await scope.PlayAsync(key);
                 if (scope != hitScope) return;
                 lastHit = playback;
-                hitStatus = $"播放中，实例 ID {playback.Instance.GetInstanceID()}。";
+                lastEffect = key;
+                hitStatus = $"播放{label}，实例 ID {playback.Instance.GetInstanceID()}。";
                 Log(hitStatus);
             }
             catch (OperationCanceledException) { }
@@ -198,17 +239,19 @@ namespace GGFramework.Demo
 
         private void DrawHitEffects()
         {
-            Heading("GGRendering / 命中特效",
-                "首次播放经 GGResource 异步读取粒子 Prefab。提前停止后再播放，比对实例 ID。卸载会销毁已播放和池中实例，再释放 Prefab 引用。");
+            Heading("GGRendering / 2D、摄像机和全屏特效",
+                "播放任意 2D 特效，体验异步读取与实例复用。摄像机动效作用于预览区域，全屏覆盖层作用于整个体验窗口。");
             GUILayout.Label(hitStatus, textStyle);
             var scope = hitScope;
             GUILayout.Label(scope == null ? "当前无特效场景" :
-                $"加载 {scope.Reads} 次 · 播放 {scope.Player.ActiveCount} · 池中 {scope.Player.CountIdle(ShowcaseHitScope.Hit)} · 租约 {scope.Leases}", smallStyle);
+                $"加载 {scope.Reads} 次 · 播放 {scope.Player.ActiveCount} · 池中 {scope.Player.CountIdle(lastEffect)} · 租约 {scope.Leases}", smallStyle);
 
             GUILayout.BeginHorizontal();
             bool wasEnabled = GUI.enabled;
             GUI.enabled = wasEnabled && !loadingHit && (leavingHitScene == null || leavingHitScene.isDone);
-            if (GUILayout.Button("播放命中特效", buttonStyle)) PlayHitFromUi();
+            if (GUILayout.Button("命中火花", buttonStyle)) PlayFromUi(ShowcaseHitScope.Hit, "命中火花");
+            if (GUILayout.Button("2D 冲击波", buttonStyle)) PlayFromUi(ShowcaseHitScope.Ring, "冲击波");
+            if (GUILayout.Button("2D 方向火花", buttonStyle)) PlayFromUi(ShowcaseHitScope.Trail, "方向火花");
             GUI.enabled = wasEnabled && lastHit?.IsPlaying == true;
             if (GUILayout.Button("提前停止", buttonStyle))
             {
@@ -221,6 +264,17 @@ namespace GGFramework.Demo
             if (GUILayout.Button("卸载特效场景", buttonStyle)) CloseHitScene();
             GUI.enabled = wasEnabled;
             GUILayout.EndHorizontal();
+            GUI.enabled = wasEnabled && (leavingHitScene == null || leavingHitScene.isDone);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("摄像机震动", buttonStyle)) OpenHitScene().CameraMotion.Shake(.3f, .5f);
+            if (GUILayout.Button("摄像机推近", buttonStyle)) OpenHitScene().CameraMotion.PunchZoom(.34f, .65f);
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("全屏闪光", buttonStyle)) OpenHitScene().Overlay.Flash(new Color(.7f, .9f, 1, .8f), .45f);
+            if (GUILayout.Button("受击暗角", buttonStyle)) OpenHitScene().Overlay.VignettePulse(new Color(.8f, .08f, .12f, .92f), .9f);
+            if (GUILayout.Button("淡黑转场", buttonStyle)) OpenHitScene().Overlay.FadePulse(Color.black, 1.15f);
+            GUILayout.EndHorizontal();
+            GUI.enabled = wasEnabled;
             Rect preview = GUILayoutUtility.GetAspectRect(560f / 220f, GUILayout.MaxWidth(560));
             if (hitScope?.Preview is RenderTexture texture)
                 GUI.DrawTexture(preview, texture, ScaleMode.ScaleToFit, false);

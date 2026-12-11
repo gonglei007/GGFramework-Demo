@@ -77,6 +77,7 @@ namespace GGFramework.Demo
             Check(GGFramework.Core.MainThreadDispatcher.IsMainThread, "Async completion observed on main thread", passed);
 
             yield return ExerciseOptionalCore(demo, passed);
+            yield return ExerciseHitEffects(demo, passed);
 
             demo.LoadResource();
             yield return Until(() => !demo.ResourceBusy, "Unity Resources load");

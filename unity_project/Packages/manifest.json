@@ -1,5 +1,6 @@
 {
   "testables": [
+    "com.gonglei.ggframework.ggrendering.effects",
     "com.gonglei.ggframework.core",
     "com.gonglei.ggframework.core.audio",
     "com.gonglei.ggframework.core.persistence",
@@ -7,6 +8,7 @@
     "com.gonglei.ggframework.gguser.channels"
   ],
   "dependencies": {
+    "com.gonglei.ggframework.ggrendering.effects": "https://github.com/gonglei007/GGFramework-GGRendering.git?path=/Effects#15aefbcd5dd36bb46446e01b717aec134f80bf4c",
     "com.gonglei.ggframework.core": "https://github.com/gonglei007/GGFramework-Core.git#v0.4.0-preview.3",
     "com.gonglei.ggframework.core.audio": "https://github.com/gonglei007/GGFramework-Core.git?path=/Optional~/Audio#10dcb4e05dfaed3fdb683028c5400360c44bd49d",
     "com.gonglei.ggframework.core.persistence": "https://github.com/gonglei007/GGFramework-Core.git?path=/Optional~/Persistence#10dcb4e05dfaed3fdb683028c5400360c44bd49d",

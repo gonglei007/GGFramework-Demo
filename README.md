@@ -16,6 +16,8 @@ Demo 通过公开 GitHub UPM 依赖固定使用 **Core v0.4.0-preview.3**，可�
 
 [音频 / 存档](documents/optional-core-showcase.md)使用 Core 的 Audio 和 Persistence 可选包，固定到同一 GitHub 提交 `10dcb4e`。可体验音效声部复用、音乐暂停续播、旧存档写入被拒绝以及备份保留。
 
+[渲染 / 特效](documents/effects-showcase.md) 使用 GGRendering Effects 预览包和 GGResource Groups，体验命中粒子的异步加载、播放、提前停止、对象池复用和场景卸载。
+
 「HTTP 请求」页和游戏服认证通过 UPM 使用 GGNetwork Transport `0.1.0-preview.5`。认证页还固定引用 GGUser 的会话和 GGNetwork 适配包 `0.1.0-preview.1`。[HTTP 操作说明](documents/showcase-guide.md#http-与-sdk-的边界) · [游戏服认证体验](documents/game-server-auth-showcase.md)
 
 大厅模拟渠道使用 GGUser Channel SDK Lifecycle `0.1.0-preview.1`。可体验登录失败重试、三种本地支付结果和登出后重开。[渠道 SDK 体验](documents/showcase-guide.md#http-与-sdk-的边界)

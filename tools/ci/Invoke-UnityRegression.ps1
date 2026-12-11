@@ -9,11 +9,11 @@ param(
 )
 $ErrorActionPreference='Stop'
 $repo=(Resolve-Path -LiteralPath $RepositoryRoot).Path
-if (!$UnityEditor) {$UnityEditor='C:/Program Files/Unity/Hub/Editor/6000.3.13f1/Editor/Unity.exe'}
-if (!(Test-Path -LiteralPath $UnityEditor)) {throw 'Unity 6000.3.13f1 editor is required'}
+if (!$UnityEditor) {$UnityEditor='C:/Program Files/Unity/Hub/Editor/6000.7.0f1/Editor/Unity.exe'}
+if (!(Test-Path -LiteralPath $UnityEditor)) {throw 'Unity 6000.7.0f1 editor is required'}
 $UnityEditor=(Resolve-Path -LiteralPath $UnityEditor).Path
 $editorVersion=(Get-Item -LiteralPath $UnityEditor).VersionInfo.ProductVersion
-if (!$editorVersion.StartsWith('6000.3.13f1')) {throw 'Editor executable version is not Unity 6000.3.13f1'}
+if (!$editorVersion.StartsWith('6000.7.0f1')) {throw 'Editor executable version is not Unity 6000.7.0f1'}
 if (!$PythonExecutable) {
     $pythonCommand=Get-Command python -ErrorAction SilentlyContinue
     if ($pythonCommand) {$PythonExecutable=$pythonCommand.Source}

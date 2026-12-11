@@ -2,7 +2,7 @@
 
 GGFramework 的 Unity 集成演示与开发者体验大厅，覆盖 Core 基础能力、资源与热更、HTTP／WebSocket／HttpDNS、UI 导航、渠道 SDK 与游戏服认证、Lua、音频和存档。
 
-[![Unity 6000.3.13f1](https://img.shields.io/badge/Unity-6000.3.13f1-222222?logo=unity)](https://github.com/gonglei007/GGFramework-Demo/blob/main/unity_project/ProjectSettings/ProjectVersion.txt) [![Core dependency v0.4.0-preview.3](https://img.shields.io/badge/Core_dependency-v0.4.0--preview.3-2563eb)](https://github.com/gonglei007/GGFramework-Core/tree/v0.4.0-preview.3) [![Branch main](https://img.shields.io/badge/Branch-main-64748b)](https://github.com/gonglei007/GGFramework-Demo/tree/main)
+[![Unity 6000.7.0f1](https://img.shields.io/badge/Unity-6000.7.0f1-222222?logo=unity)](https://github.com/gonglei007/GGFramework-Demo/blob/main/unity_project/ProjectSettings/ProjectVersion.txt) [![Core dependency v0.4.0-preview.3](https://img.shields.io/badge/Core_dependency-v0.4.0--preview.3-2563eb)](https://github.com/gonglei007/GGFramework-Core/tree/v0.4.0-preview.3) [![Branch main](https://img.shields.io/badge/Branch-main-64748b)](https://github.com/gonglei007/GGFramework-Demo/tree/main)
 
 ## 项目导航
 
@@ -37,7 +37,7 @@ WebSocket 长连接通过 UPM 使用 GGNetwork WebSocket `0.1.0-preview.1`。Dem
 从左侧选择功能页。右侧显示操作说明和当前状态，下方的「操作记录」显示实际回调和结果。
 
 1. 安装 Git 并单独克隆本仓库：`git clone https://github.com/gonglei007/GGFramework-Demo.git`。无需克隆 Core 或其他模块仓库。
-2. 用 **Unity 6000.3.13f1** 打开 `unity_project`，等待导入完成。
+2. 用 **Unity 6000.7.0f1** 打开 `unity_project`，等待导入完成。
 3. 选择菜单 **GGFramework → Demo → Play Showcase**，或打开 `Assets/FrameworkShowcase/Scenes/FrameworkShowcase.unity` 后播放。
 4. 从侧栏选择功能页，按右侧操作指引运行示例，在「操作记录」中查看实际回调。
 5. 资源页的真实 AssetBundle 示例先执行 **Build Sample Bundles**。之后可用 **Run Smoke Tests** 验证主要流程。
@@ -88,7 +88,7 @@ Windows 11 / Unity 6000.3.13f1：Core 66/66、Editor 冒烟 28/28、Windows x64 
 
 ## 环境
 
-- 适用 Unity 版本：**Unity 6000.3.13f1**
+- 适用 Unity 版本：**Unity 6000.7.0f1**
 - 框架依赖：经 UPM 引用公开 GitHub 仓库中的 GGFramework.Core，`unity_project/Packages/manifest.json` 固定到 **v0.4.0-preview.3** 标签：
 
   ```json
@@ -117,6 +117,6 @@ Windows 11 / Unity 6000.3.13f1：Core 66/66、Editor 冒烟 28/28、Windows x64 
 
 ## 自动化 Unity 回归与 CI
 
-共享执行器与一次性 runner 启动说明见 [tools/ci/README.md](tools/ci/README.md)，本仓契约为 [ci/unity-regression.json](ci/unity-regression.json)。分支 push 自动创建真实 Unity 回归 job；使用已激活的 Windows Unity 6000.3.13f1 一次性 runner，每轮结束后注销，不安装常驻服务。PR 的 GitHub 托管契约检查与真实 Unity 结果分别显示，未启动 runner 时不能算作 Unity 通过。
+共享执行器与一次性 runner 启动说明见 [tools/ci/README.md](tools/ci/README.md)，本仓契约为 [ci/unity-regression.json](ci/unity-regression.json)。分支 push 自动创建真实 Unity 回归 job；使用已激活的 Windows Unity 6000.7.0f1 一次性 runner，每轮结束后注销，不安装常驻服务。PR 的 GitHub 托管契约检查与真实 Unity 结果分别显示，未启动 runner 时不能算作 Unity 通过。
 
 Demo CI 的门槛为至少 156 项 Edit Mode 测试和 15 项 Audio Play Mode 测试。Editor 和 Windows Mono Player 冒烟覆盖热更、资源预算、WebSocket、HttpDNS、音频暂停续播和存档冲突。生命周期回归在关闭 Domain Reload 的 Editor 中连续退出两次，并在 Player 中验证清理。artifact 提供准确 SHA、逐项结果和报告摘要；完整授权日志不公开上传。其他模块按固定 Demo SHA 复用脚本，并保持各自运行时依赖。

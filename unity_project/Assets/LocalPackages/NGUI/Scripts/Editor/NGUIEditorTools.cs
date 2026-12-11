@@ -582,7 +582,7 @@ static public class NGUIEditorTools
 	{
 		if (tex != null)
 		{
-			string path = AssetDatabase.GetAssetPath(tex.GetInstanceID());
+			string path = AssetDatabase.GetAssetPath(tex);
 			return ImportTexture(path, forInput, force, alphaTransparency);
 		}
 		return null;
@@ -609,7 +609,7 @@ static public class NGUIEditorTools
 
 		if (texture != null)
 		{
-			path = AssetDatabase.GetAssetPath(texture.GetInstanceID());
+			path = AssetDatabase.GetAssetPath(texture);
 
 			if (!string.IsNullOrEmpty(path))
 			{
@@ -619,7 +619,7 @@ static public class NGUIEditorTools
 		}
 
 		// No texture to use -- figure out a name using the atlas
-		path = AssetDatabase.GetAssetPath(obj.GetInstanceID());
+		path = AssetDatabase.GetAssetPath(obj);
 		path = string.IsNullOrEmpty(path) ? "Assets/" + obj.name + ".png" : path.Replace(".asset", ".png");
 		return path;
 	}
@@ -632,7 +632,7 @@ static public class NGUIEditorTools
 	{
 		if (Selection.activeObject != null)
 		{
-			string path = AssetDatabase.GetAssetPath(Selection.activeObject.GetInstanceID());
+			string path = AssetDatabase.GetAssetPath(Selection.activeObject);
 
 			if (!string.IsNullOrEmpty(path))
 			{
@@ -1865,12 +1865,12 @@ static public class NGUIEditorTools
 	/// Gets the internal class ID of the specified type.
 	/// </summary>
 
-	static public int GetClassID (System.Type type)
+	static public EntityId GetClassID (System.Type type)
 	{
 		var go = EditorUtility.CreateGameObjectWithHideFlags("Temp", HideFlags.HideAndDontSave);
 		var uiSprite = go.AddComponent(type);
 		var ob = new SerializedObject(uiSprite);
-		var classID = ob.FindProperty("m_Script").objectReferenceInstanceIDValue;
+		var classID = ob.FindProperty("m_Script").objectReferenceEntityIdValue;
 		NGUITools.DestroyImmediate(go);
 		return classID;
 	}
@@ -1879,7 +1879,7 @@ static public class NGUIEditorTools
 	/// Gets the internal class ID of the specified type.
 	/// </summary>
 
-	static public int GetClassID<T> () where T : MonoBehaviour
+	static public EntityId GetClassID<T> () where T : MonoBehaviour
 	{
 		return GetClassID(typeof(T));
 	}
@@ -1893,7 +1893,7 @@ static public class NGUIEditorTools
 		var id = GetClassID(type);
 		var ob = new SerializedObject(mb);
 		ob.Update();
-		ob.FindProperty("m_Script").objectReferenceInstanceIDValue = id;
+		ob.FindProperty("m_Script").objectReferenceEntityIdValue = id;
 		ob.ApplyModifiedProperties();
 		ob.Update();
 		return ob;
@@ -1903,11 +1903,11 @@ static public class NGUIEditorTools
 	/// Convenience function that replaces the specified MonoBehaviour with one of specified class ID.
 	/// </summary>
 
-	static public SerializedObject ReplaceClass (MonoBehaviour mb, int classID)
+	static public SerializedObject ReplaceClass (MonoBehaviour mb, EntityId classID)
 	{
 		var ob = new SerializedObject(mb);
 		ob.Update();
-		ob.FindProperty("m_Script").objectReferenceInstanceIDValue = classID;
+		ob.FindProperty("m_Script").objectReferenceEntityIdValue = classID;
 		ob.ApplyModifiedProperties();
 		ob.Update();
 		return ob;
@@ -1917,9 +1917,9 @@ static public class NGUIEditorTools
 	/// Convenience function that replaces the specified MonoBehaviour with one of specified class ID.
 	/// </summary>
 
-	static public void ReplaceClass (SerializedObject ob, int classID)
+	static public void ReplaceClass (SerializedObject ob, EntityId classID)
 	{
-		ob.FindProperty("m_Script").objectReferenceInstanceIDValue = classID;
+		ob.FindProperty("m_Script").objectReferenceEntityIdValue = classID;
 		ob.ApplyModifiedProperties();
 		ob.Update();
 	}
@@ -1930,7 +1930,7 @@ static public class NGUIEditorTools
 
 	static public void ReplaceClass (SerializedObject ob, System.Type type)
 	{
-		ob.FindProperty("m_Script").objectReferenceInstanceIDValue = GetClassID(type);
+		ob.FindProperty("m_Script").objectReferenceEntityIdValue = GetClassID(type);
 		ob.ApplyModifiedProperties();
 		ob.Update();
 	}
@@ -1959,7 +1959,7 @@ static public class NGUIEditorTools
 				UIWidgetInspector.instance.target as UITexture : null;
 
 			// Determine the object instance ID of the UISprite class
-			int spriteID = GetClassID<UISprite>();
+			var spriteID = GetClassID<UISprite>();
 
 			// Run through all the UI textures and change them to sprites
 			for (int i = 0; i < uits.Count; ++i)
@@ -2126,8 +2126,6 @@ static public class NGUIEditorTools
 		return (!string.IsNullOrEmpty(path)) ? AssetDatabase.AssetPathToGUID(path) : null;
 	}
 
-	private static MethodInfo s_GetInstanceIDFromGUID;
-
 	/// <summary>
 	/// Convert the specified GUID to an object reference.
 	/// </summary>
@@ -2136,20 +2134,6 @@ static public class NGUIEditorTools
 	{
 		if (string.IsNullOrEmpty(guid)) return null;
 
-		if (s_GetInstanceIDFromGUID == null)
-		{
-			var type = typeof(AssetDatabase);
-
-			// Unity 3, 4, 5 and 2017
-			s_GetInstanceIDFromGUID = type.GetMethod("GetInstanceIDFromGUID", BindingFlags.Static | BindingFlags.NonPublic);
-
-			// Unity 2018+
-			if (s_GetInstanceIDFromGUID == null) s_GetInstanceIDFromGUID = type.GetMethod("GetMainAssetInstanceID", BindingFlags.Static | BindingFlags.NonPublic);
-			if (s_GetInstanceIDFromGUID == null) return null;
-		}
-
-		int id = (int)s_GetInstanceIDFromGUID.Invoke(null, new object[] { guid });
-		if (id != 0) return EditorUtility.InstanceIDToObject(id);
 		string path = AssetDatabase.GUIDToAssetPath(guid);
 		if (string.IsNullOrEmpty(path)) return null;
 		return AssetDatabase.LoadAssetAtPath(path, typeof(Object));

@@ -64,27 +64,16 @@ public class NGUISettings
 
 	static public void Set (string name, Object obj)
 	{
-		if (obj == null)
+		string path = obj == null ? string.Empty : AssetDatabase.GetAssetPath(obj);
+		if (string.IsNullOrEmpty(path))
 		{
 			EditorPrefs.DeleteKey(name);
+			SessionState.SetEntityId(name, obj == null ? EntityId.None : obj.GetEntityId());
+			return;
 		}
-		else
-		{
-			if (obj != null)
-			{
-				string path = AssetDatabase.GetAssetPath(obj);
 
-				if (!string.IsNullOrEmpty(path))
-				{
-					EditorPrefs.SetString(name, path);
-				}
-				else
-				{
-					EditorPrefs.SetString(name, obj.GetInstanceID().ToString());
-				}
-			}
-			else EditorPrefs.DeleteKey(name);
-		}
+		SessionState.SetEntityId(name, EntityId.None);
+		EditorPrefs.SetString(name, path);
 	}
 
 	/// <summary>
@@ -155,17 +144,10 @@ public class NGUISettings
 	static public T Get<T> (string name, T defaultValue) where T : Object
 	{
 		string path = EditorPrefs.GetString(name);
-		if (string.IsNullOrEmpty(path)) return null;
+		if (!string.IsNullOrEmpty(path)) return NGUIEditorTools.LoadAsset<T>(path);
 
-		T retVal = NGUIEditorTools.LoadAsset<T>(path);
-
-		if (retVal == null)
-		{
-			int id;
-			if (int.TryParse(path, out id))
-				return EditorUtility.InstanceIDToObject(id) as T;
-		}
-		return retVal;
+		var id = SessionState.GetEntityId(name, EntityId.None);
+		return id.IsValid() ? EditorUtility.EntityIdToObject(id) as T : null;
 	}
 #endregion
 

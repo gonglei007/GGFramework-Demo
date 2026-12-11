@@ -67,7 +67,7 @@ namespace GGFramework.Demo
             Check(demo.Coins == 1, "Unsubscribe stops delivery", passed);
             demo.SubscribeCoins(true);
             Check(demo.ChangeFlow(FrameworkShowcase.Flow.Running), "FSM guard permits after event", passed);
-            int token = demo.SpawnToken();
+            var token = demo.SpawnToken();
             demo.ReleaseToken();
             Check(demo.SpawnToken() == token, "Pool reuses same instance", passed);
             demo.ReleaseToken();

@@ -64,7 +64,7 @@ namespace GGFramework.Demo
             var reused = previouslyUsed.SingleOrDefault(source => source.clip == brightEffect);
             DemoEffectReused = previouslyUsed.Length == 2 && reused != null
                 && optionalAudioHost.GetComponents<AudioSource>().Length == 3;
-            Log(DemoEffectReused ? $"第 3 次播放复用音源 {reused.GetInstanceID()}，音效声部仍为 2。" : "未观察到音效声部复用。");
+            Log(DemoEffectReused ? $"第 3 次播放复用音源 {reused.GetEntityId()}，音效声部仍为 2。" : "未观察到音效声部复用。");
         }
 
         internal void SetDemoMusicEnabled(bool enabled)

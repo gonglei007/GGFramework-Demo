@@ -74,7 +74,11 @@ namespace GGFramework.Demo.Editor
                 HotUpdateBuild("v1"),
                 HotUpdateBuild("v2")
             };
-            var unityManifest = BuildPipeline.BuildAssetBundles(directory, builds, BuildAssetBundleOptions.ChunkBasedCompression, target);
+            var options = BuildAssetBundleOptions.ChunkBasedCompression;
+            if (Array.Exists(builds, build => !File.Exists(Path.Combine(directory, build.assetBundleName))))
+                options |= BuildAssetBundleOptions.ForceRebuildAssetBundle;
+
+            var unityManifest = BuildPipeline.BuildAssetBundles(directory, builds, options, target);
             if (unityManifest == null) throw new Exception("Sample AssetBundle build failed.");
             string bundleFile = Path.Combine(directory, "showcaseconfig");
             BuildPipeline.GetCRCForAssetBundle(bundleFile, out uint crc);

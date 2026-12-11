@@ -6,7 +6,7 @@
 
 ## 启动
 
-安装 Git 和 Unity 6000.3.13f1 后，单独克隆 Demo 即可：
+安装 Git 和 Unity 6000.7.0f1 后，单独克隆 Demo 即可：
 
 ```powershell
 git clone https://github.com/gonglei007/GGFramework-Demo.git
@@ -17,7 +17,7 @@ Core 由 Unity Package Manager 自动从公开 GitHub 仓库获取，固定依�
 Audio 和 Persistence 可选包固定到 Core 提交 `10dcb4e`。[可选包体验指南](optional-core-showcase.md)
 无需将 Core 放在同级目录，也无需克隆其他模块仓库；其余模块源码继续使用 Demo 内的既有副本。
 
-用 Unity 6000.3.13f1 打开 `unity_project`。选择 **GGFramework → Demo → Play Showcase**。
+用 Unity 6000.7.0f1 打开 `unity_project`。选择 **GGFramework → Demo → Play Showcase**。
 也可直接打开 `Assets/FrameworkShowcase/Scenes/FrameworkShowcase.unity` 后播放。
 场景已加入 Build Settings 并作为默认构建入口，旧 Launcher / Demo 场景仍保留。
 
@@ -134,7 +134,7 @@ Lua 页每次创建并释放独立解释器，只运行基础 Lua 规则，不�
 Windows PowerShell 批处理示例（从仓库根执行）：
 
 ```powershell
-$editor = 'C:\Program Files\Unity\Hub\Editor\6000.3.13f1\Editor\Unity.exe'
+$editor = 'C:\Program Files\Unity\Hub\Editor\6000.7.0f1\Editor\Unity.exe'
 $project = Join-Path $PWD 'unity_project'
 # 首次或修改资源后构建示例 Bundle。
 Start-Process $editor -WindowStyle Hidden -Wait -ArgumentList @(

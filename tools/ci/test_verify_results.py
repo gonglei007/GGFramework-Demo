@@ -48,7 +48,7 @@ class EvidenceTests(unittest.TestCase):
             text_result(p, 1, ['completed Play Mode exits=2'])
 
     def test_stale_or_failed_process_cannot_reuse_success(self):
-        contract = {'schemaVersion': 1, 'unityVersion': '6000.3.13f1', 'stages': [dict(name='test', kind='nunit', minimum=1, platform='EditMode')]}
+        contract = {'schemaVersion': 1, 'unityVersion': '6000.7.0f1', 'stages': [dict(name='test', kind='nunit', minimum=1, platform='EditMode')]}
         now = dt.datetime.now(dt.timezone.utc).isoformat()
         record = {'repository': 'example', 'commit': 'a' * 40, 'stages': [dict(name='test', startedUtc=now, finishedUtc=now, exitCode=0)]}
         self.xml()
@@ -62,7 +62,7 @@ class EvidenceTests(unittest.TestCase):
             verify(contract, record, self.root)
 
     def test_missing_or_duplicate_stages_rejected(self):
-        contract = {'schemaVersion': 1, 'unityVersion': '6000.3.13f1', 'stages': [dict(name='test', kind='nunit', minimum=1, platform='EditMode')]}
+        contract = {'schemaVersion': 1, 'unityVersion': '6000.7.0f1', 'stages': [dict(name='test', kind='nunit', minimum=1, platform='EditMode')]}
         with self.assertRaises(ValueError):
             verify(contract, {'stages': []}, self.root)
         bad = copy.deepcopy(contract)
@@ -71,7 +71,7 @@ class EvidenceTests(unittest.TestCase):
             validate_contract(bad)
 
     def test_successful_build_requires_produced_file_receipt(self):
-        contract = {'schemaVersion': 1, 'unityVersion': '6000.3.13f1', 'stages': [dict(name='build', kind='method', producedFiles=['output/Player.exe'])]}
+        contract = {'schemaVersion': 1, 'unityVersion': '6000.7.0f1', 'stages': [dict(name='build', kind='method', producedFiles=['output/Player.exe'])]}
         now = dt.datetime.now(dt.timezone.utc).isoformat()
         record = {'repository': 'example', 'commit': 'a' * 40, 'stages': [dict(name='build', startedUtc=now, finishedUtc=now, exitCode=0)]}
         with self.assertRaises(ValueError):

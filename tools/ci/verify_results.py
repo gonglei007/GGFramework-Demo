@@ -11,7 +11,7 @@ import xml.etree.ElementTree as ET
 
 
 def validate_contract(contract: dict) -> None:
-    if contract.get('schemaVersion') != 1 or contract.get('unityVersion') != '6000.3.13f1':
+    if contract.get('schemaVersion') != 1 or contract.get('unityVersion') != '6000.7.0f1':
         raise ValueError('Unsupported contract or Unity version')
     stages = contract.get('stages', [])
     names = [s['name'] for s in stages]

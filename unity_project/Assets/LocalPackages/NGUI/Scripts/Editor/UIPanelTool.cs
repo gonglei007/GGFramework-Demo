@@ -41,7 +41,7 @@ public class UIPanelTool : EditorWindow
 			if (a.panel.depth > b.panel.depth) return 1;
 			int val = string.Compare(a.panel.name, b.panel.name);
 			if (val != 0) return val;
-			return (a.panel.GetInstanceID() < b.panel.GetInstanceID()) ? -1 : 1;
+			return a.panel.GetEntityId().CompareTo(b.panel.GetEntityId());
 		}
 		return 0;
 	}

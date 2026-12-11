@@ -1,6 +1,6 @@
 # Core 可选包体验
 
-用 Unity 6000.3.13f1 打开 `unity_project`，选择 **GGFramework → Demo → Play Showcase**，点击左侧 **音频 / 存档**。
+用 Unity 6000.7.0f1 打开 `unity_project`，选择 **GGFramework → Demo → Play Showcase**，点击左侧 **音频 / 存档**。
 
 ## Audio
 

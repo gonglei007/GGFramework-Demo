@@ -108,19 +108,19 @@ namespace GGFramework.Demo
             Log(changed ? "FSM: " + state : "FSM: 转移被拒绝（状态相同或金币不足）");
             return changed;
         }
-        public int SpawnToken()
+        public GameObject SpawnToken()
         {
             var token = pool.Get();
             active.Add(token);
-            Log("Pool.Get: instanceID=" + token.GetInstanceID());
-            return token.GetInstanceID();
+            Log("Pool.Get: entityId=" + token.GetEntityId());
+            return token;
         }
         public void ReleaseToken()
         {
             if (active.Count == 0) return;
             var token = active[active.Count - 1];
             active.RemoveAt(active.Count - 1);
-            Log("Pool.Release: instanceID=" + token.GetInstanceID());
+            Log("Pool.Release: entityId=" + token.GetEntityId());
             pool.Release(token);
         }
         public void RunBackground()

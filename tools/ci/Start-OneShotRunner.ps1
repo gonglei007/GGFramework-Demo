@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory)][ValidatePattern('^gonglei007/GGFramework-(Demo|Core|GGResource|GGNetwork|GGUI|GGUser)$')][string]$Repository,
     [Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{40}$')][string]$Commit,
     [Parameter(Mandatory)][string]$RunnerRoot,
-    [string]$UnityEditor='C:/Program Files/Unity/Hub/Editor/6000.3.13f1/Editor/Unity.exe',
+    [string]$UnityEditor='C:/Program Files/Unity/Hub/Editor/6000.7.0f1/Editor/Unity.exe',
     [string]$PythonExecutable=$env:GGFRAMEWORK_PYTHON,
     [string]$SeedRepository,
     [long]$RunId=0,
@@ -17,7 +17,7 @@ function Api([string]$Endpoint,[string]$Method='GET') {
     if ($LASTEXITCODE -ne 0) {throw "GitHub API failed: $Endpoint"}
     return ($json|ConvertFrom-Json)
 }
-if (!(Test-Path -LiteralPath $UnityEditor)) {throw 'Install and activate Unity 6000.3.13f1 for the current Windows user first'}
+if (!(Test-Path -LiteralPath $UnityEditor)) {throw 'Install and activate Unity 6000.7.0f1 for the current Windows user first'}
 if (!$PythonExecutable) {
     $python=Get-Command python -ErrorAction SilentlyContinue
     if ($python) {$PythonExecutable=$python.Source}

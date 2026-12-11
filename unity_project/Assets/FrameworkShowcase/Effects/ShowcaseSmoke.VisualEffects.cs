@@ -22,13 +22,13 @@ namespace GGFramework.Demo
             Check(scope.Reads == 2 && scope.Leases == 2 && sprite.sprite && sprite.color.a < 1,
                 "Effects loads two 2D prefabs in parallel and animates their sprite and particles", passed);
 
-            var id = wave.Instance.GetInstanceID();
+            var id = wave.Instance.GetEntityId();
             wave.Stop();
             Check(sprite.transform.localScale == baseScale && Mathf.Approximately(sprite.color.a, 1),
                 "Effects resets pooled sprite scale and opacity on stop", passed);
             var replay = scope.PlayAsync(ShowcaseHitScope.Ring);
             yield return Until(() => replay.IsCompleted, "Replaying shockwave");
-            Check(replay.GetAwaiter().GetResult().Instance.GetInstanceID() == id && scope.Reads == 2,
+            Check(replay.GetAwaiter().GetResult().Instance.GetEntityId() == id && scope.Reads == 2,
                 "Effects replays a 2D shockwave without reloading", passed);
 
             var motion = scope.CameraMotion;

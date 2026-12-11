@@ -2062,7 +2062,7 @@ public class UnityEngine_PhysicsWrap
 			ToLua.CheckArgsCount(L, 2);
 			int arg0 = (int)LuaDLL.luaL_checknumber(L, 1);
 			bool arg1 = LuaDLL.luaL_checkboolean(L, 2);
-			UnityEngine.Physics.BakeMesh(arg0, arg1);
+			UnityEngine.Physics.BakeMesh(UnityEngine_ObjectWrap.GetLegacyMeshEntityId(arg0), arg1);
 			return 0;
 		}
 		catch (Exception e)

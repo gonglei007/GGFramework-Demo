@@ -392,7 +392,7 @@ public static class UnityBuildSettingsUtility
 #endif
 
 
-#if !UNITY_5_1_AND_LESSER // 5.2 and greater
+#if !UNITY_5_1_AND_LESSER && !UNITY_6000_7_OR_NEWER
 		settings.EnableVirtualRealitySupport = PlayerSettings.virtualRealitySupported;
 #endif
 

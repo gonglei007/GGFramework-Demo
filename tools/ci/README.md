@@ -17,7 +17,7 @@
 
 ## 本地复现
 
-Windows、PowerShell 7.2+、Python 3.10+、Git、已为当前用户激活的 Unity **6000.3.13f1**，Demo 还需 Windows Mono 构建支持和匹配的 ToLua 插件。生命周期 Editor 使用图形设备；Player 以 `-batchmode -nographics` 验证逻辑。
+Windows、PowerShell 7.2+、Python 3.10+、Git、已为当前用户激活的 Unity **6000.7.0f1**，Demo 还需 Windows Mono 构建支持和匹配的 ToLua 插件。生命周期 Editor 使用图形设备；Player 以 `-batchmode -nographics` 验证逻辑。
 
 从 Demo 仓库根运行：
 

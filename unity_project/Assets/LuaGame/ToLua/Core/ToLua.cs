@@ -45,7 +45,7 @@ namespace LuaInterface
         static public Dictionary<Type, LuaPushVarObject> VarPushMap  = new Dictionary<Type, LuaPushVarObject>();
 
 #if UNITY_EDITOR
-        static int _instanceID = -1;
+        static EntityId _sourceScriptId;
         static int _line = 201;
         private static object consoleWindow;
         private static object logListView;
@@ -111,7 +111,7 @@ namespace LuaInterface
             LuaDLL.lua_setfield(L, LuaIndexes.LUA_GLOBALSINDEX, "null");
 
 #if UNITY_EDITOR
-            //GetToLuaInstanceID();
+            //FindToLuaSourceScript();
             //GetConsoleWindowListView();
 #endif
         }
@@ -508,29 +508,30 @@ namespace LuaInterface
             return null;
         }
 
-        static void GetToLuaInstanceID()
+        static void FindToLuaSourceScript()
         {
-            if (_instanceID == -1)
+            if (!_sourceScriptId.IsValid())
             {
                 int start = LuaConst.toluaDir.IndexOf("Assets");
                 int end = LuaConst.toluaDir.LastIndexOf("/Lua");
                 string dir = LuaConst.toluaDir.Substring(start, end - start);
                 dir += "/Core/ToLua.cs";
-                _instanceID = AssetDatabase.LoadAssetAtPath(dir, typeof(MonoScript)).GetInstanceID();//"Assets/ggsource/ToLua/Core/ToLua.cs"
+                var script = AssetDatabase.LoadAssetAtPath<MonoScript>(dir);
+                if (script != null) _sourceScriptId = script.GetEntityId();
             }
         }
 
         [OnOpenAssetAttribute(0)]
-        public static bool OnOpenAsset(int instanceID, int line)
+        public static bool OnOpenAsset(EntityId entityId, int line)
         {
-            GetToLuaInstanceID();
+            FindToLuaSourceScript();
 
             if (!GetConsoleWindowListView() || (object)EditorWindow.focusedWindow != consoleWindow)
             {
                 return false;
             }
 
-            if (instanceID == _instanceID && line == _line)
+            if (entityId == _sourceScriptId && line == _line)
             {
                 string fileName = GetListViewRowCount(ref line);
 

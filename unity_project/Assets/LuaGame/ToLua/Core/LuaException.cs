@@ -22,6 +22,7 @@ SOFTWARE.
 
 using System;
 using System.Diagnostics;
+using System.IO;
 using System.Reflection;
 using System.Text;
 using UnityEngine;
@@ -160,7 +161,8 @@ namespace LuaInterface
                     fileName = fileName.Replace('\\', '/');
                     sb.Append(" (at ");
 
-                    if (fileName.StartsWith(projectFolder))
+                    if (!string.IsNullOrEmpty(projectFolder) &&
+                        fileName.StartsWith(projectFolder, StringComparison.Ordinal))
                     {
                         fileName = fileName.Substring(projectFolder.Length, fileName.Length - projectFolder.Length);
                     }
@@ -181,10 +183,8 @@ namespace LuaInterface
         public static void Init(IntPtr L0)
         {
             L = L0;
-            Type type = typeof(StackTraceUtility);
-            FieldInfo field = type.GetField("projectFolder", BindingFlags.Static | BindingFlags.GetField | BindingFlags.NonPublic);
-            LuaException.projectFolder = (string)field.GetValue(null);
-            projectFolder = projectFolder.Replace('\\', '/');
+            var directory = Path.GetDirectoryName(Application.dataPath);
+            projectFolder = string.IsNullOrEmpty(directory) ? string.Empty : directory.Replace('\\', '/').TrimEnd('/') + "/";
 #if DEVELOPER
             Debugger.Log("projectFolder is {0}", projectFolder);
 #endif

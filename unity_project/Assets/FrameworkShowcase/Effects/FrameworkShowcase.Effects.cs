@@ -226,7 +226,7 @@ namespace GGFramework.Demo
                 if (scope != hitScope) return;
                 lastHit = playback;
                 lastEffect = key;
-                hitStatus = $"播放{label}，实例 ID {playback.Instance.GetInstanceID()}。";
+                hitStatus = $"播放{label}，实例 ID {playback.Instance.GetEntityId()}。";
                 Log(hitStatus);
             }
             catch (OperationCanceledException) { }
@@ -255,7 +255,7 @@ namespace GGFramework.Demo
             GUI.enabled = wasEnabled && lastHit?.IsPlaying == true;
             if (GUILayout.Button("提前停止", buttonStyle))
             {
-                int id = lastHit.Instance.GetInstanceID();
+                var id = lastHit.Instance.GetEntityId();
                 lastHit.Stop();
                 hitStatus = $"提前停止并归还实例 {id}。";
                 Log(hitStatus);

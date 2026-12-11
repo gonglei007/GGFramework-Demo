@@ -397,7 +397,7 @@ namespace GOEditorLib
         {
             if (Selection.activeObject != null)
             {
-                string path = AssetDatabase.GetAssetPath(Selection.activeObject.GetInstanceID());
+                string path = AssetDatabase.GetAssetPath(Selection.activeObject);
 
                 if (!string.IsNullOrEmpty(path))
                 {
@@ -976,12 +976,12 @@ namespace GOEditorLib
         /// Gets the internal class ID of the specified type.
         /// </summary>
 
-        static public int GetClassID(System.Type type)
+        static public EntityId GetClassID(System.Type type)
         {
             GameObject go = EditorUtility.CreateGameObjectWithHideFlags("Temp", HideFlags.HideAndDontSave);
             Component uiSprite = go.AddComponent(type);
             SerializedObject ob = new SerializedObject(uiSprite);
-            int classID = ob.FindProperty("m_Script").objectReferenceInstanceIDValue;
+            EntityId classID = ob.FindProperty("m_Script").objectReferenceEntityIdValue;
             DestroyImmediate(go);
             return classID;
         }
@@ -1004,7 +1004,7 @@ namespace GOEditorLib
         /// Gets the internal class ID of the specified type.
         /// </summary>
 
-        static public int GetClassID<T>() where T : MonoBehaviour { return GetClassID(typeof(T)); }
+        static public EntityId GetClassID<T>() where T : MonoBehaviour { return GetClassID(typeof(T)); }
 
         /// <summary>
         /// Convenience function that replaces the specified MonoBehaviour with one of specified type.
@@ -1012,10 +1012,10 @@ namespace GOEditorLib
 
         static public SerializedObject ReplaceClass(MonoBehaviour mb, System.Type type)
         {
-            int id = GetClassID(type);
+            var id = GetClassID(type);
             SerializedObject ob = new SerializedObject(mb);
             ob.Update();
-            ob.FindProperty("m_Script").objectReferenceInstanceIDValue = id;
+            ob.FindProperty("m_Script").objectReferenceEntityIdValue = id;
             ob.ApplyModifiedProperties();
             ob.Update();
             return ob;
@@ -1025,11 +1025,11 @@ namespace GOEditorLib
         /// Convenience function that replaces the specified MonoBehaviour with one of specified class ID.
         /// </summary>
 
-        static public SerializedObject ReplaceClass(MonoBehaviour mb, int classID)
+        static public SerializedObject ReplaceClass(MonoBehaviour mb, EntityId classID)
         {
             SerializedObject ob = new SerializedObject(mb);
             ob.Update();
-            ob.FindProperty("m_Script").objectReferenceInstanceIDValue = classID;
+            ob.FindProperty("m_Script").objectReferenceEntityIdValue = classID;
             ob.ApplyModifiedProperties();
             ob.Update();
             return ob;
@@ -1039,9 +1039,9 @@ namespace GOEditorLib
         /// Convenience function that replaces the specified MonoBehaviour with one of specified class ID.
         /// </summary>
 
-        static public void ReplaceClass(SerializedObject ob, int classID)
+        static public void ReplaceClass(SerializedObject ob, EntityId classID)
         {
-            ob.FindProperty("m_Script").objectReferenceInstanceIDValue = classID;
+            ob.FindProperty("m_Script").objectReferenceEntityIdValue = classID;
             ob.ApplyModifiedProperties();
             ob.Update();
         }
@@ -1052,7 +1052,7 @@ namespace GOEditorLib
 
         static public void ReplaceClass(SerializedObject ob, System.Type type)
         {
-            ob.FindProperty("m_Script").objectReferenceInstanceIDValue = GetClassID(type);
+            ob.FindProperty("m_Script").objectReferenceEntityIdValue = GetClassID(type);
             ob.ApplyModifiedProperties();
             ob.Update();
         }
@@ -1117,8 +1117,6 @@ namespace GOEditorLib
             return (!string.IsNullOrEmpty(path)) ? AssetDatabase.AssetPathToGUID(path) : null;
         }
 
-        static MethodInfo s_GetInstanceIDFromGUID;
-
         /// <summary>
         /// Convert the specified GUID to an object reference.
         /// </summary>
@@ -1127,11 +1125,6 @@ namespace GOEditorLib
         {
             if (string.IsNullOrEmpty(guid)) return null;
 
-            if (s_GetInstanceIDFromGUID == null)
-                s_GetInstanceIDFromGUID = typeof(AssetDatabase).GetMethod("GetInstanceIDFromGUID", BindingFlags.Static | BindingFlags.NonPublic);
-
-            int id = (int)s_GetInstanceIDFromGUID.Invoke(null, new object[] { guid });
-            if (id != 0) return EditorUtility.InstanceIDToObject(id);
             string path = AssetDatabase.GUIDToAssetPath(guid);
             if (string.IsNullOrEmpty(path)) return null;
             return AssetDatabase.LoadAssetAtPath(path, typeof(Object));

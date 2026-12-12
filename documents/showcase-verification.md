@@ -1,5 +1,17 @@
 # 体验大厅验收记录
 
+## Effects 标签切换的远端 Unity Regression
+
+2026-12-12，Demo `main` 的提交 [`f26eb51`](https://github.com/gonglei007/GGFramework-Demo/commit/f26eb51395137b2dd983d402877f69140f7a3e18) 将 Effects 切换到 [`v0.1.0-preview.2`](https://github.com/gonglei007/GGFramework-GGRendering/releases/tag/v0.1.0-preview.2)，UPM 锁文件解析到 `8cc91e5`。一次性 Windows runner 使用 Unity `6000.7.0f1` 完成实际 Unity 作业，全部 9 个阶段通过。[GitHub Actions 运行与验收产物](https://github.com/gonglei007/GGFramework-Demo/actions/runs/48925800455) · [Unity 作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/48925800455/job/150475934857)
+
+| 检查 | Effects 结果 | 阶段结果 |
+| --- | --- | --- |
+| 包级 Edit Mode | 4 / 4 测试通过 | Edit Mode 阶段通过 |
+| Editor 冒烟 | 15 / 15 条断言通过 | 共 119 条通过 |
+| Windows x64 Mono Player 冒烟 | 15 / 15 条断言通过 | Player 构建成功，共 118 条断言通过 |
+
+两端断言均覆盖通过 GGResource 异步加载、粒子提前停止与实例复用、2D Sprite 动画和归池重置、暂停时相机震动与缩放复位、全屏闪光／暗角／淡出，以及场景卸载后释放资源并处理加载中取消。Windows Player 冒烟以 `-batchmode -nographics` 运行，验证运行时行为。[体验步骤](visual-effects-showcase.md) · [阶段配置](../ci/unity-regression.json)
+
 ## 旧日志与压缩入口迁移回归
 
 2026-12-09 在 Windows / Unity 6000.3.13f1 下，使用 Core `v0.4.0-preview.3` 的 Demo EditMode 回归通过 158 项。覆盖旧 Prefab 组件、实际 ToLua 绑定、旧 SharpZipLib 文本解码、带密码与普通 ZIP 的进度和单次结果回调，以及越界条目拒绝。本轮验证范围为 EditMode。[旧日志与 ZIP 入口](showcase-guide.md#旧日志与-zip-入口)

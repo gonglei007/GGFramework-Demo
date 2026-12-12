@@ -1,5 +1,20 @@
 # 体验大厅验收记录
 
+## ClientStartup 接入的远端 Unity Regression
+
+2026-12-12，Demo `main` 的 ClientStartup 接入提交 [`ce49fa0`](https://github.com/gonglei007/GGFramework-Demo/commit/ce49fa0e273b03e7fd9c75960d5beba02859bc2c) 在一次性 Windows runner 上使用 Unity `6000.7.0f1` 完成回归，**全部 11 个阶段通过**，包括 Windows Player 构建。Edit Mode 通过 167/167 项，其中 ClientStartup 包级测试通过 5/5 项。[GitHub Actions 运行与验收产物](https://github.com/gonglei007/GGFramework-Demo/actions/runs/48974536330) · [Unity 作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/48974536330/job/150636703312)
+
+| 检查 | 启动断言 |
+| --- | --- |
+| Editor（`editor-startup`） | 7/7 通过 |
+| Windows x64 Mono Player（`player-startup`） | 7/7 通过 |
+
+- **正常进大厅**：激活并读取 v2 后进入大厅。
+- **更新失败回退**：校验拒绝损坏的 v3，读取保留的 v1 后仍能进入大厅。
+- **旧回调隔离**：取消立即使本次启动失效。旧回调迟到时无法发布数据或推进重试，重试使用自身的数据完成。
+
+[体验步骤](client-startup-showcase.md) · [阶段配置](../ci/unity-regression.json)
+
 ## Effects 标签切换的远端 Unity Regression
 
 2026-12-12，Demo `main` 的提交 [`f26eb51`](https://github.com/gonglei007/GGFramework-Demo/commit/f26eb51395137b2dd983d402877f69140f7a3e18) 将 Effects 切换到 [`v0.1.0-preview.2`](https://github.com/gonglei007/GGFramework-GGRendering/releases/tag/v0.1.0-preview.2)，UPM 锁文件解析到 `8cc91e5`。一次性 Windows runner 使用 Unity `6000.7.0f1` 完成实际 Unity 作业，全部 9 个阶段通过。[GitHub Actions 运行与验收产物](https://github.com/gonglei007/GGFramework-Demo/actions/runs/48925800455) · [Unity 作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/48925800455/job/150475934857)

@@ -11,6 +11,7 @@ namespace GGFramework.Demo.Editor
     {
         public const string ScenePath = "Assets/FrameworkShowcase/Scenes/FrameworkShowcase.unity";
         private const string SmokeKey = "GGFramework.ShowcaseSmoke";
+        private const string StartupSmokeKey = "GGFramework.StartupSmoke";
         private const string ExitKey = "GGFramework.ShowcaseSmoke.Exit";
         private static double deadline;
 
@@ -39,19 +40,33 @@ namespace GGFramework.Demo.Editor
             EditorApplication.isPlaying = true;
         }
 
+        [MenuItem("GGFramework/Demo/Play Client Startup")]
+        public static void PlayClientStartup()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            EditorSceneManager.OpenScene(StartupShowcase.ScenePath);
+            EditorApplication.isPlaying = true;
+        }
+
+        [MenuItem("GGFramework/Demo/Run Startup Smoke Tests")]
+        public static void RunStartupSmokeTests() => BeginSmoke(StartupShowcase.ScenePath, true);
+
         [MenuItem("GGFramework/Demo/Run Smoke Tests")]
-        public static void RunSmokeTests()
+        public static void RunSmokeTests() => BeginSmoke(ScenePath, false);
+
+        private static void BeginSmoke(string scene, bool startup)
         {
             if (EditorApplication.isPlaying) throw new InvalidOperationException("Stop Play Mode before running smoke tests.");
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             if (!File.Exists(Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles/manifest.json")))
                 throw new InvalidOperationException("Run GGFramework/Demo/Build Sample Bundles before smoke tests.");
             SessionState.SetBool(SmokeKey, true);
+            SessionState.SetBool(StartupSmokeKey, startup);
             SessionState.SetInt(ExitKey, 1);
             deadline = EditorApplication.timeSinceStartup + 100;
             EditorApplication.update -= Watchdog;
             EditorApplication.update += Watchdog;
-            EditorSceneManager.OpenScene(ScenePath);
+            EditorSceneManager.OpenScene(scene);
             EditorApplication.isPaused = false;
             EditorApplication.isPlaying = true;
         }
@@ -139,7 +154,7 @@ namespace GGFramework.Demo.Editor
                 PlayerSettings.insecureHttpOption = InsecureHttpOption.DevelopmentOnly;
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
-                    scenes = new[] { ScenePath, ShowcaseUguiNavigation.ScenePath },
+                    scenes = new[] { ScenePath, ShowcaseUguiNavigation.ScenePath, StartupShowcase.ScenePath },
                     locationPathName = "output/showcase/GGFrameworkDemo.exe",
                     target = BuildTarget.StandaloneWindows64,
                     options = BuildOptions.Development
@@ -167,6 +182,11 @@ namespace GGFramework.Demo.Editor
             {
                 EditorApplication.isPaused = false;
                 Application.runInBackground = true;
+                if (SessionState.GetBool(StartupSmokeKey, false))
+                {
+                    RunStartup();
+                    return;
+                }
                 var demo = UnityEngine.Object.FindFirstObjectByType<FrameworkShowcase>();
                 if (demo == null) { Finish(false, "Showcase scene failed to initialize."); return; }
                 demo.StartCoroutine(ShowcaseSmoke.Run(demo, Finish));
@@ -174,15 +194,32 @@ namespace GGFramework.Demo.Editor
             if (state == PlayModeStateChange.EnteredEditMode)
             {
                 SessionState.SetBool(SmokeKey, false);
+                SessionState.SetBool(StartupSmokeKey, false);
                 EditorApplication.update -= Watchdog;
                 if (Application.isBatchMode) EditorApplication.Exit(SessionState.GetInt(ExitKey, 1));
+            }
+        }
+
+        private static async void RunStartup()
+        {
+            try
+            {
+                var demo = UnityEngine.Object.FindFirstObjectByType<StartupShowcase>();
+                if (!demo) throw new InvalidOperationException("Startup scene failed to initialize.");
+                Finish(true, await demo.VerifyAsync());
+            }
+            catch (Exception error)
+            {
+                Finish(false, error.ToString());
             }
         }
 
         private static void Finish(bool success, string report)
         {
             Directory.CreateDirectory("Logs");
-            File.WriteAllText("Logs/showcase-smoke-results.txt", (success ? "SUCCESS\n" : "FAILURE\n") + report);
+            bool startup = SessionState.GetBool(StartupSmokeKey, false);
+            string path = startup ? "Logs/startup-results.txt" : "Logs/showcase-smoke-results.txt";
+            File.WriteAllText(path, startup && success ? report : (success ? "SUCCESS\n" : "FAILURE\n") + report);
             SessionState.SetInt(ExitKey, success ? 0 : 1);
             if (success) Debug.Log(report); else Debug.LogError(report);
             EditorApplication.isPlaying = false;

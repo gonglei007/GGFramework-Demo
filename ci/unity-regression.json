@@ -235,6 +235,29 @@
       "graphics": true
     },
     {
+      "name": "editor-startup",
+      "kind": "method",
+      "method": "GGFramework.Demo.Editor.ShowcaseTools.RunStartupSmokeTests",
+      "quit": false,
+      "graphics": true,
+      "reports": [
+        {
+          "source": "Logs/startup-results.txt",
+          "minimum": 7,
+          "required": [
+            "Startup activates and reads v2",
+            "Normal startup enters the lobby",
+            "Startup rejects corrupt v3 and reads retained v1",
+            "Fallback startup enters the lobby",
+            "Cancel immediately invalidates startup",
+            "Late result cannot publish or advance the retry",
+            "Retry completes with its own data"
+          ],
+          "successHeader": true
+        }
+      ]
+    },
+    {
       "name": "windows-player-build",
       "kind": "method",
       "method": "GGFramework.Demo.Editor.ShowcaseTools.BuildWindowsShowcase",
@@ -406,6 +429,28 @@
             "Exit clears budget cache and destroys owned textures",
             "Exit invalidates budget request leases",
             "Reopened budget state starts empty"
+          ],
+          "successHeader": true
+        }
+      ]
+    },
+    {
+      "name": "player-startup",
+      "kind": "player",
+      "mode": "startup",
+      "graphics": false,
+      "reports": [
+        {
+          "source": "startup-results.txt",
+          "minimum": 7,
+          "required": [
+            "Startup activates and reads v2",
+            "Normal startup enters the lobby",
+            "Startup rejects corrupt v3 and reads retained v1",
+            "Fallback startup enters the lobby",
+            "Cancel immediately invalidates startup",
+            "Late result cannot publish or advance the retry",
+            "Retry completes with its own data"
           ],
           "successHeader": true
         }

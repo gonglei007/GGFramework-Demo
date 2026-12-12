@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
+using System.Threading;
 using GGFramework.GGResource;
 using GGFramework.GGResource.Versioning;
 using Loxodon.Framework.Bundles;
@@ -78,16 +79,27 @@ namespace GGFramework.Demo
             ShowcaseSmoke.Check(store.ReadActiveVersion().DirectoryPath == first.DirectoryPath, Recovered, passed);
         }
 
-        private IEnumerator DownloadAndActivate(string version, bool expectCorruption)
+        internal IEnumerator PrepareStartup(bool useFallback, CancellationToken cancellation, Action<string> selected)
+        {
+            yield return DownloadAndActivate("v1", false, cancellation);
+            yield return DownloadAndActivate(useFallback ? "v3" : "v2", useFallback, cancellation);
+            string version = useFallback ? "v1" : "v2";
+            yield return ReadPayload(version);
+            cancellation.ThrowIfCancellationRequested();
+            selected(version);
+        }
+
+        private IEnumerator DownloadAndActivate(string version, bool expectCorruption, CancellationToken cancellation = default)
         {
             string staging = store.CreateStagingDirectory();
             string manifest = Path.Combine(staging, BundleSetting.ManifestFilename);
             string bundleName = ShowcaseHotUpdateFixture.BundleName(version);
             string bundle = Path.Combine(staging, bundleName);
             string checksumFile = Path.Combine(staging, ShowcaseHotUpdateFixture.ChecksumsFile);
-            yield return Download(version, "checksums", checksumFile);
-            yield return Download(version, "manifest", manifest);
-            yield return Download(version, "bundle", bundle);
+            yield return Download(version, "checksums", checksumFile, cancellation);
+            yield return Download(version, "manifest", manifest, cancellation);
+            yield return Download(version, "bundle", bundle, cancellation);
+            cancellation.ThrowIfCancellationRequested();
 
             var checksums = JsonUtility.FromJson<ShowcaseHotUpdateFixture.Checksums>(File.ReadAllText(checksumFile));
             if (checksums == null) throw new InvalidDataException("Missing release checksums for " + version);
@@ -110,12 +122,15 @@ namespace GGFramework.Demo
             }
         }
 
-        private IEnumerator Download(string version, string file, string destination)
+        private IEnumerator Download(string version, string file, string destination, CancellationToken cancellation)
         {
+            cancellation.ThrowIfCancellationRequested();
             string url = server + "hot-update/" + version + "/" + file;
             string completed = null;
             var task = downloads.Download(url, destination, complete: result => completed = result);
+            using var registration = cancellation.Register(() => task.Cancel());
             yield return ShowcaseSmoke.Until(() => task.IsDone, "Download " + url);
+            cancellation.ThrowIfCancellationRequested();
             if (completed != url) throw new IOException("Download failed for " + url);
         }
 

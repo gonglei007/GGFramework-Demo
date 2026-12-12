@@ -1,0 +1,57 @@
+name: Notify Docs of Demo dependency lock updates
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      compare_to:
+        description: Optional Demo commit to compare with main for a dispatch test
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Compare lock file blobs
+        id: lock
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE_SHA: ${{ github.event.before || inputs.compare_to }}
+        run: |
+          lock_blob() {
+            gh api --method GET "repos/$GITHUB_REPOSITORY/contents/unity_project/Packages/packages-lock.json" \
+              -f ref="$1" --jq .sha
+          }
+
+          after=$(lock_blob "$GITHUB_SHA")
+          [[ "$after" =~ ^[0-9a-f]{40}$ ]]
+          if [[ -z "$BEFORE_SHA" || "$BEFORE_SHA" == 0000000000000000000000000000000000000000 ]]; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          else
+            [[ "$BEFORE_SHA" =~ ^[0-9a-f]{40}$ ]]
+            before=$(lock_blob "$BEFORE_SHA")
+            [[ "$before" =~ ^[0-9a-f]{40}$ ]]
+            if [[ "$before" != "$after" ]]; then
+              echo 'changed=true' >> "$GITHUB_OUTPUT"
+            else
+              echo 'changed=false' >> "$GITHUB_OUTPUT"
+              echo 'The Demo dependency lock is unchanged.'
+            fi
+          fi
+      - name: Trigger the Docs sync
+        if: steps.lock.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.DOCS_WORKFLOW_DISPATCH_TOKEN }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo '::error::Configure DOCS_WORKFLOW_DISPATCH_TOKEN with Actions write access to GGFramework-Docs.'
+            exit 1
+          fi
+          gh api --method POST repos/gonglei007/GGFramework-Docs/actions/workflows/sync-demo-dependencies.yml/dispatches \
+            -f ref=main -f "inputs[demo_revision]=$GITHUB_SHA"

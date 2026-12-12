@@ -12,12 +12,13 @@
 | GGNetwork | Edit Mode，含默认后端和可选依赖诊断 | [GGNetwork](https://github.com/gonglei007/GGFramework-GGNetwork/blob/main/ci/unity-regression.json) |
 | GGUI | 模块 Edit Mode | [GGUI](https://github.com/gonglei007/GGFramework-GGUI/blob/main/ci/unity-regression.json) |
 | GGUser | Edit Mode 和 Play Mode，使用本地模拟渠道与网关 | [GGUser](https://github.com/gonglei007/GGFramework-GGUser/blob/main/ci/unity-regression.json) |
+| GGRendering | Effects 包的 Edit Mode 与 Windows D3D11 Player 像素和相机检查 | [GGRendering](https://github.com/gonglei007/GGFramework-GGRendering/blob/main/ci/unity-regression.json) |
 
 阈值用于防止空跑和整批用例丢失，新用例可增加数量。报告检查同时核对每个 case 的结果，拒绝任何 Failed / Skipped / Inconclusive。Demo 还必须包含 UI 归属、资源与池销毁、事件退订、迟到结果隔离、监听关闭、重开以及“两次实际退出且设置恢复”的证据，不能只统计 PASS 行。
 
 ## 本地复现
 
-Windows、PowerShell 7.2+、Python 3.10+、Git、已为当前用户激活的 Unity **6000.7.0f1**，Demo 还需 Windows Mono 构建支持和匹配的 ToLua 插件。生命周期 Editor 使用图形设备；Player 以 `-batchmode -nographics` 验证逻辑。
+Windows、PowerShell 7.2+、Python 3.10+、Git、已为当前用户激活的 Unity **6000.7.0f1**，Demo 还需 Windows Mono 构建支持和匹配的 ToLua 插件。Demo 的生命周期 Editor 使用图形设备，Windows Player 冒烟以 `-batchmode -nographics` 验证逻辑。GGRendering 需启用 Windows x64 Mono 构建支持和可运行 D3D11 窗口的桌面会话。
 
 从 Demo 仓库根运行：
 

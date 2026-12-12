@@ -1,7 +1,7 @@
 #Requires -Version 7.2
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidatePattern('^gonglei007/GGFramework-(Demo|Core|GGResource|GGNetwork|GGUI|GGUser)$')][string]$Repository,
+    [Parameter(Mandatory)][ValidatePattern('^gonglei007/GGFramework-(Demo|Core|GGResource|GGNetwork|GGUI|GGUser|GGRendering)$')][string]$Repository,
     [Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{40}$')][string]$Commit,
     [Parameter(Mandatory)][string]$RunnerRoot,
     [string]$UnityEditor='C:/Program Files/Unity/Hub/Editor/6000.7.0f1/Editor/Unity.exe',
@@ -55,7 +55,7 @@ if ($asset[0].browser_download_url -notlike 'https://github.com/actions/runner/r
 $archive=Join-Path $root $asset[0].name
 if (!(Test-Path -LiteralPath $archive)) {Invoke-WebRequest -Uri $asset[0].browser_download_url -OutFile $archive}
 if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expectedDigest) {throw 'Runner download checksum mismatch'}
-$instance=Join-Path $root ("runner-"+$target.id+'-'+$target.run_attempt+'-'+[guid]::NewGuid().ToString('N'))
+$instance=Join-Path $root ($target.id.ToString()+'-'+$target.run_attempt+'-'+[guid]::NewGuid().ToString('N').Substring(0,12))
 Expand-Archive -LiteralPath $archive -DestinationPath $instance
 $work=Join-Path $instance 'work'
 if ($SeedRepository) {

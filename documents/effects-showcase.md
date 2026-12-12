@@ -7,9 +7,9 @@
 3. 播放时点 **卸载特效场景**。体验大厅保持打开，独立预览场景消失，活动实例、空闲实例和 Prefab 租约都被清理。
 4. 再次播放会创建新的预览场景并重新获取资源。首次加载尚未完成时也可以卸载，迟到的资源结果不会开始播放。
 
-[GGRendering Effects 安装与 API](https://github.com/gonglei007/GGFramework-GGRendering/tree/eff1459c45c0d892adfd49543653ac6a059efadc/Effects)
+[GGRendering Effects 安装与 API](https://github.com/gonglei007/GGFramework-GGRendering/blob/v0.1.0-preview.2/Effects/README.md)
 
-Demo 通过 Git 固定 Effects 的预览提交。Effects 复用 Core 泛型对象池，Demo 使用 GGResource Groups 当前固定版本的 `Listen(..., retain: true)` 提供 Prefab 租约。粒子 Prefab、预览相机和操作记录由 Demo 提供。
+Demo 通过 Git 固定 [Effects v0.1.0-preview.2](https://github.com/gonglei007/GGFramework-GGRendering/releases/tag/v0.1.0-preview.2)。Effects 复用 Core 泛型对象池，Demo 使用 GGResource Groups 当前固定版本的 `Listen(..., retain: true)` 提供 Prefab 租约。粒子 Prefab、预览相机和操作记录由 Demo 提供。
 
 Editor 菜单 **GGFramework → Demo → Run Smoke Tests** 和 Windows Player 的 `--showcase-smoke` 共用同一组断言，覆盖异步加载、粒子发射、提前停止、重复播放、过期自动回收、真正的 Unity 场景卸载和加载中的卸载。运行前按 [体验指南](showcase-guide.md) 生成已有的冒烟测试 Bundle。
 

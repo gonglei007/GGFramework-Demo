@@ -1,0 +1,7 @@
+{
+  "environment": "loopback",
+  "lobbyScene": "Assets/FrameworkShowcase/Scenes/FrameworkShowcase.unity",
+  "updateTimeoutSeconds": 45,
+  "maxDownloadRetries": 3,
+  "allowFallback": true
+}

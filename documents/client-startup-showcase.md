@@ -12,4 +12,18 @@ Windows x64 Player 通过 **Build Windows Showcase** 构建。在 Windows 终端
 
 Demo 固定使用 [ClientStartup `v0.1.0-preview.1`](https://github.com/gonglei007/GGFramework-GGClient/releases/tag/v0.1.0-preview.1)。包运行阶段并隔离旧尝试，Demo 提供回环服务、热更适配和大厅跳转。每次尝试使用独立的临时版本目录。
 
+## 配置启动体验
+
+编辑 [StartupSettings.json](../unity_project/Assets/FrameworkShowcase/Resources/FrameworkShowcase/StartupSettings.json)，重新进入启动场景即可体验修改。Windows Player 在构建时打包这份配置。
+
+| 字段 | 用途 |
+| --- | --- |
+| `environment` | 默认 `loopback`，由 Demo 启动本地 HTTP 服务。`http` 使用 `updateBaseUrl` 指定的 HTTP(S) 根路径，服务需提供与 Demo 一致的 `hot-update/{version}/{file}` 路由和示例资源。 |
+| `lobbyScene` | 启动成功后加载的场景。填写构建场景列表中的完整 Unity 资产路径。 |
+| `updateTimeoutSeconds` | 安装基线、下载更新和读取资源共用的超时预算，范围 1–300 秒。 |
+| `maxDownloadRetries` | 每个文件首次下载后允许的重试次数，范围 0–5，受整体超时预算限制。 |
+| `allowFallback` | 更新下载或完整性校验失败时，允许读取本次启动已安装的 v1。设为 `false` 后，损坏更新示例会停在启动页并显示失败。 |
+
+启动阶段仍由 `StartupFlow` 编排。回退要求先成功安装 v1，因此该示例需要能访问更新服务以取得基线。配置错误会在启动页显示。自定义 Player 构建是否允许明文 HTTP 由 Unity 的 Player Settings 决定，远程服务可使用 HTTPS。
+
 自动验证可运行菜单 **Run Startup Smoke Tests**，或执行 `GGFrameworkDemo.exe --showcase-startup --showcase-output <目录>`。两端都检查真实 v2 激活、v3 校验失败后读取 v1、加载大厅以及取消后旧回调不能推进重试。

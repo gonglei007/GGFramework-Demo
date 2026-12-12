@@ -1,0 +1,10 @@
+[
+  { "id": "ShowcaseHit", "label": "命中火花", "kind": "prefab", "resource": "ShowcaseEffects/ShowcaseHit", "duration": 1.5 },
+  { "id": "ShowcaseShockwave", "label": "2D 冲击波", "kind": "prefab", "resource": "ShowcaseEffects/ShowcaseShockwave", "duration": 1.5 },
+  { "id": "ShowcaseTrail", "label": "2D 方向火花", "kind": "prefab", "resource": "ShowcaseEffects/ShowcaseTrail", "duration": 1.5 },
+  { "id": "cameraShake", "label": "摄像机震动", "kind": "shake", "strength": 0.3, "duration": 0.5 },
+  { "id": "cameraZoom", "label": "摄像机推近", "kind": "zoom", "strength": 0.34, "duration": 0.65 },
+  { "id": "screenFlash", "label": "全屏闪光", "kind": "flash", "color": "#B3E6FFCC", "duration": 0.45 },
+  { "id": "screenVignette", "label": "受击暗角", "kind": "vignette", "color": "#CC141FEB", "duration": 0.9 },
+  { "id": "screenFade", "label": "淡黑转场", "kind": "fade", "color": "#000000FF", "duration": 1.15 }
+]

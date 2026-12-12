@@ -29,13 +29,13 @@ namespace GGFramework.Demo
         private readonly BundleVersionStore<BundleManifest> store;
         private NativeBundleLoader currentLoader;
 
-        internal ShowcaseHotUpdate(string server)
+        internal ShowcaseHotUpdate(string server, int maxDownloadRetries = 3)
         {
             this.server = server;
             cacheRoot = Path.GetFullPath(Application.temporaryCachePath).TrimEnd('/', '\\');
             root = Path.Combine(cacheRoot, "GGFrameworkShowcaseHotUpdate-" + Guid.NewGuid().ToString("N"));
             store = OpenVersionStore();
-            downloads = new FileDownloadClient();
+            downloads = new FileDownloadClient(maxRetries: maxDownloadRetries);
         }
 
         private BundleVersionStore<BundleManifest> OpenVersionStore() =>
@@ -79,15 +79,10 @@ namespace GGFramework.Demo
             ShowcaseSmoke.Check(store.ReadActiveVersion().DirectoryPath == first.DirectoryPath, Recovered, passed);
         }
 
-        internal IEnumerator PrepareStartup(bool useFallback, CancellationToken cancellation, Action<string> selected)
-        {
-            yield return DownloadAndActivate("v1", false, cancellation);
-            yield return DownloadAndActivate(useFallback ? "v3" : "v2", useFallback, cancellation);
-            string version = useFallback ? "v1" : "v2";
-            yield return ReadPayload(version);
-            cancellation.ThrowIfCancellationRequested();
-            selected(version);
-        }
+        internal IEnumerator InstallStartupVersion(string version, CancellationToken cancellation) =>
+            DownloadAndActivate(version, false, cancellation);
+
+        internal IEnumerator ReadStartupVersion(string version) => ReadPayload(version);
 
         private IEnumerator DownloadAndActivate(string version, bool expectCorruption, CancellationToken cancellation = default)
         {
@@ -129,7 +124,15 @@ namespace GGFramework.Demo
             string completed = null;
             var task = downloads.Download(url, destination, complete: result => completed = result);
             using var registration = cancellation.Register(() => task.Cancel());
-            yield return ShowcaseSmoke.Until(() => task.IsDone, "Download " + url);
+            if (cancellation.CanBeCanceled)
+            {
+                while (!task.IsDone)
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                    yield return null;
+                }
+            }
+            else yield return ShowcaseSmoke.Until(() => task.IsDone, "Download " + url);
             cancellation.ThrowIfCancellationRequested();
             if (completed != url) throw new IOException("Download failed for " + url);
         }

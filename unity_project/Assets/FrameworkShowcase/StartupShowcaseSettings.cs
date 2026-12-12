@@ -1,0 +1,53 @@
+using System;
+using System.IO;
+using Newtonsoft.Json;
+using UnityEngine;
+
+namespace GGFramework.Demo
+{
+    [JsonObject(MemberSerialization.OptIn)]
+    internal sealed class StartupShowcaseSettings
+    {
+        [JsonProperty("environment", Required = Required.Always)] public string Environment { get; private set; }
+        [JsonProperty("updateBaseUrl")] private string UpdateBaseUrl { get; set; }
+        [JsonProperty("lobbyScene", Required = Required.Always)] public string LobbyScene { get; private set; }
+        [JsonProperty("updateTimeoutSeconds", Required = Required.Always)] public int UpdateTimeoutSeconds { get; private set; }
+        [JsonProperty("maxDownloadRetries", Required = Required.Always)] public int MaxDownloadRetries { get; private set; }
+        [JsonProperty("allowFallback", Required = Required.Always)] public bool AllowFallback { get; private set; }
+
+        public Uri UpdateEndpoint { get; private set; }
+
+        public static StartupShowcaseSettings Load()
+        {
+            var asset = Resources.Load<TextAsset>("FrameworkShowcase/StartupSettings");
+            if (!asset) throw new InvalidDataException("StartupSettings.json is missing.");
+            return Parse(asset.text);
+        }
+
+        public static StartupShowcaseSettings Parse(string json)
+        {
+            var settings = JsonConvert.DeserializeObject<StartupShowcaseSettings>(json,
+                new JsonSerializerSettings { MissingMemberHandling = MissingMemberHandling.Error });
+            if (settings == null) throw new InvalidDataException("Startup settings are empty.");
+            if (string.IsNullOrWhiteSpace(settings.LobbyScene) || settings.LobbyScene == StartupShowcase.ScenePath)
+                throw new InvalidDataException("Choose a lobby scene distinct from the startup scene.");
+            if (settings.UpdateTimeoutSeconds < 1 || settings.UpdateTimeoutSeconds > 300 ||
+                settings.MaxDownloadRetries < 0 || settings.MaxDownloadRetries > 5)
+                throw new InvalidDataException("Use an update timeout of 1–300 seconds and 0–5 download retries.");
+
+            switch (settings.Environment)
+            {
+                case "loopback" when string.IsNullOrEmpty(settings.UpdateBaseUrl):
+                    break;
+                case "http" when Uri.TryCreate(settings.UpdateBaseUrl, UriKind.Absolute, out var address) &&
+                    (address.Scheme == Uri.UriSchemeHttps || address.Scheme == Uri.UriSchemeHttp) &&
+                    address.UserInfo.Length == 0 && address.Query.Length == 0 && address.Fragment.Length == 0:
+                    settings.UpdateEndpoint = new Uri(address.AbsoluteUri.TrimEnd('/') + "/");
+                    break;
+                default:
+                    throw new InvalidDataException("Choose loopback or configure an HTTP(S) updateBaseUrl for the http environment.");
+            }
+            return settings;
+        }
+    }
+}

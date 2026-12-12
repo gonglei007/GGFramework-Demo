@@ -17,8 +17,8 @@ namespace GGFramework.Demo
         public const string Hit = "ShowcaseHit";
         public const string Ring = "ShowcaseShockwave";
         public const string Trail = "ShowcaseTrail";
-        private const string ResourcePath = "ShowcaseEffects/";
         private const int PreviewLayer = 30;
+        private readonly ShowcaseEffectCatalog catalog;
         private readonly ResourceGroups groups;
         private readonly Camera camera;
         private readonly CancellationTokenSource lifetime = new();
@@ -41,8 +41,9 @@ namespace GGFramework.Demo
         public int Reads { get; private set; }
         public int Leases { get; private set; }
 
-        public ShowcaseHitScope()
+        public ShowcaseHitScope(ShowcaseEffectCatalog catalog)
         {
+            this.catalog = catalog;
             Scene = SceneManager.CreateScene("GGRendering Hit Preview");
             var root = new GameObject("Scene-owned hit effects");
             SceneManager.MoveGameObjectToScene(root, Scene);
@@ -89,20 +90,38 @@ namespace GGFramework.Demo
             line.sortingOrder = -1;
         }
 
-        public Task<EffectPlayback> PlayAsync(float duration = 1.5f) => PlayAsync(Hit, duration);
+        public Task<EffectPlayback> PlayAsync(float? duration = null) => PlayAsync(Hit, duration);
 
-        public Task<EffectPlayback> PlayAsync(string key, float duration = 1.5f) =>
-            Player.PlayAsync(key, Vector3.zero, Quaternion.identity, duration, lifetime.Token);
+        public Task<EffectPlayback> PlayAsync(string key, float? duration = null)
+        {
+            var recipe = catalog[key];
+            if (!recipe.IsPrefab) throw new ArgumentException("Expected a prefab recipe.", nameof(key));
+            return Player.PlayAsync(key, Vector3.zero, Quaternion.identity, duration ?? recipe.Duration, lifetime.Token);
+        }
+
+        public void PlayMotion(string key)
+        {
+            var recipe = catalog[key];
+            switch (recipe.Kind)
+            {
+                case "shake": CameraMotion.Shake(recipe.Strength.Value, recipe.Duration); break;
+                case "zoom": CameraMotion.PunchZoom(recipe.Strength.Value, recipe.Duration); break;
+                case "flash": Overlay.Flash(recipe.Color, recipe.Duration); break;
+                case "vignette": Overlay.VignettePulse(recipe.Color, recipe.Duration); break;
+                case "fade": Overlay.FadePulse(recipe.Color, recipe.Duration); break;
+                default: throw new ArgumentException("Expected a camera or fullscreen recipe.", nameof(key));
+            }
+        }
 
         private Task<EffectPrefabLease> Acquire(string key)
         {
-            if (key != Hit && key != Ring && key != Trail) throw new ArgumentOutOfRangeException(nameof(key));
+            var recipe = catalog[key];
             var request = new PendingLoad();
             pending.Add(key, request);
             GameObject prefab = null;
             request.Registration = groups.Listen(key, ResourceTag.VFX, key,
                 entry => prefab = entry.assetObject as GameObject, retain: true);
-            groups.Add(key, new GroupResourceRequest<ResourceTag>(key, ResourceTag.VFX, ResourcePath + key, 0));
+            groups.Add(key, new GroupResourceRequest<ResourceTag>(key, ResourceTag.VFX, recipe.Resource, 0));
             groups.Start(key, null, error =>
             {
                 pending.Remove(key);
@@ -184,6 +203,8 @@ namespace GGFramework.Demo
     public partial class FrameworkShowcase
     {
         private ShowcaseHitScope hitScope;
+        private ShowcaseEffectCatalog effectCatalog;
+        private string effectCatalogError;
         private EffectPlayback lastHit;
         private AsyncOperation leavingHitScene;
         private bool loadingHit;
@@ -194,7 +215,7 @@ namespace GGFramework.Demo
         {
             if (leavingHitScene != null && !leavingHitScene.isDone)
                 throw new InvalidOperationException("The previous effect scene is still unloading.");
-            return hitScope ??= new ShowcaseHitScope();
+            return hitScope ??= new ShowcaseHitScope(effectCatalog ??= ShowcaseEffectCatalog.Load());
         }
 
         internal AsyncOperation CloseHitScene()
@@ -241,6 +262,16 @@ namespace GGFramework.Demo
         {
             Heading("GGRendering / 2D、摄像机和全屏特效",
                 "播放任意 2D 特效，体验异步读取与实例复用。摄像机动效作用于预览区域，全屏覆盖层作用于整个体验窗口。");
+            if (effectCatalog == null && effectCatalogError == null)
+            {
+                try { effectCatalog = ShowcaseEffectCatalog.Load(); }
+                catch (Exception error) { effectCatalogError = error.Message; }
+            }
+            if (effectCatalog == null)
+            {
+                GUILayout.Label(effectCatalogError, textStyle);
+                return;
+            }
             GUILayout.Label(hitStatus, textStyle);
             var scope = hitScope;
             GUILayout.Label(scope == null ? "当前无特效场景" :
@@ -249,9 +280,8 @@ namespace GGFramework.Demo
             GUILayout.BeginHorizontal();
             bool wasEnabled = GUI.enabled;
             GUI.enabled = wasEnabled && !loadingHit && (leavingHitScene == null || leavingHitScene.isDone);
-            if (GUILayout.Button("命中火花", buttonStyle)) PlayFromUi(ShowcaseHitScope.Hit, "命中火花");
-            if (GUILayout.Button("2D 冲击波", buttonStyle)) PlayFromUi(ShowcaseHitScope.Ring, "冲击波");
-            if (GUILayout.Button("2D 方向火花", buttonStyle)) PlayFromUi(ShowcaseHitScope.Trail, "方向火花");
+            foreach (var recipe in effectCatalog.Recipes)
+                if (recipe.IsPrefab && GUILayout.Button(recipe.Label, buttonStyle)) PlayFromUi(recipe.Id, recipe.Label);
             GUI.enabled = wasEnabled && lastHit?.IsPlaying == true;
             if (GUILayout.Button("提前停止", buttonStyle))
             {
@@ -266,13 +296,13 @@ namespace GGFramework.Demo
             GUILayout.EndHorizontal();
             GUI.enabled = wasEnabled && (leavingHitScene == null || leavingHitScene.isDone);
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("摄像机震动", buttonStyle)) OpenHitScene().CameraMotion.Shake(.3f, .5f);
-            if (GUILayout.Button("摄像机推近", buttonStyle)) OpenHitScene().CameraMotion.PunchZoom(.34f, .65f);
+            foreach (var recipe in effectCatalog.Recipes)
+                if (recipe.IsCamera && GUILayout.Button(recipe.Label, buttonStyle)) OpenHitScene().PlayMotion(recipe.Id);
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("全屏闪光", buttonStyle)) OpenHitScene().Overlay.Flash(new Color(.7f, .9f, 1, .8f), .45f);
-            if (GUILayout.Button("受击暗角", buttonStyle)) OpenHitScene().Overlay.VignettePulse(new Color(.8f, .08f, .12f, .92f), .9f);
-            if (GUILayout.Button("淡黑转场", buttonStyle)) OpenHitScene().Overlay.FadePulse(Color.black, 1.15f);
+            foreach (var recipe in effectCatalog.Recipes)
+                if (!recipe.IsPrefab && !recipe.IsCamera && GUILayout.Button(recipe.Label, buttonStyle))
+                    OpenHitScene().PlayMotion(recipe.Id);
             GUILayout.EndHorizontal();
             GUI.enabled = wasEnabled;
             Rect preview = GUILayoutUtility.GetAspectRect(560f / 220f, GUILayout.MaxWidth(560));

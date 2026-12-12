@@ -39,20 +39,20 @@ namespace GGFramework.Demo
             try
             {
                 Time.timeScale = 0;
-                motion.Shake(.24f, .4f);
-                motion.PunchZoom(.28f, .4f);
+                scope.PlayMotion("cameraShake");
+                scope.PlayMotion("cameraZoom");
                 yield return Until(() => camera.transform.localPosition != home && camera.orthographicSize < size,
                     "Camera shake and zoom update in unscaled time");
                 yield return Until(() => !motion.IsShaking && !motion.IsZooming, "Camera effects end");
                 Check(camera.transform.localPosition == home && camera.orthographicSize == size,
                     "Effects camera shake and zoom restore the pose and lens at timeScale zero", passed);
 
-                scope.Overlay.Flash(Color.white, .4f);
+                scope.PlayMotion("screenFlash");
                 Check(scope.Overlay.IsPlaying, "Effects starts a fullscreen flash", passed);
-                scope.Overlay.VignettePulse(Color.red, .4f);
+                scope.PlayMotion("screenVignette");
                 yield return null;
                 Check(scope.Overlay.IsPlaying, "Effects replaces the flash with a fullscreen vignette", passed);
-                scope.Overlay.FadePulse(Color.black, .2f);
+                scope.PlayMotion("screenFade");
                 yield return Until(() => !scope.Overlay.IsPlaying, "Fullscreen fade ends in unscaled time");
                 Check(!scope.Overlay.IsPlaying, "Effects fullscreen fade ends at timeScale zero", passed);
 

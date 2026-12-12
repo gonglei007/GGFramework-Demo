@@ -1,6 +1,6 @@
 # GGFramework-Demo
 
-[客户端启动体验](documents/client-startup-showcase.md) 展示进入大厅、热更回退及取消后旧回调隔离。
+[客户端启动体验](documents/client-startup-showcase.md) 展示 GGClient 如何编排启动、热更回退和旧回调隔离，并说明如何配置更新服务、重试策略和目标大厅。
 
 GGFramework 的 Unity 集成演示与开发者体验大厅，覆盖 Core 基础能力、资源与热更、HTTP／WebSocket／HttpDNS、UI 导航、渠道 SDK 与游戏服认证、Lua、音频和存档。
 
@@ -47,6 +47,8 @@ WebSocket 长连接通过 UPM 使用 GGNetwork WebSocket `0.1.0-preview.1`。Dem
 7. 在资源页点击 **验证热更切换与回退**。Demo 通过回环 HTTP 下载真实 Bundle，激活 v1 和 v2，拒绝校验失败的 v3，再模拟 v2 文件缺失并从 v1 重新读取 Bundle。
 
 默认构建入口已设为体验大厅。无需旧业务服务器、热更包或渠道账号；本机 HTTP 服务随播放启停。模拟支付仅产生本地事件。
+
+体验独立启动流程时，先执行 **Build Sample Bundles**，再选 **Play Client Startup**。Windows Player 用 `GGFrameworkDemo.exe --startup` 进入该场景。[启动体验与实拍](documents/client-startup-showcase.md)
 
 热更示例通过 UPM 使用 **GGResource Bundle Version Store 0.1.0-preview.1**。文件下载通过 GGNetwork Transport 的 `FileDownloadClient` 直接落盘，热更示例独立管理自己的下载任务。示例构建会生成完整清单及发布端 SHA-256。Editor 和 Windows Player 的冒烟回归使用独立临时版本库，验证 v1 安装、v2 激活、v3 校验失败和 v2 缺失后的 v1 回退。 [版本库说明](https://github.com/gonglei007/GGFramework-GGResource/tree/versioning-v0.1.0-preview.1/GGResource/Packages/com.gonglei.ggframework.ggresource.versioning) · [下载 API](https://github.com/gonglei007/GGFramework-GGNetwork/blob/transport-v0.1.0-preview.5/Transport/README.md#streaming-file-downloads)
 

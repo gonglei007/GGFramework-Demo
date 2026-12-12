@@ -8,6 +8,12 @@
 
 点击 **卸载特效场景** 可结束所有效果并释放资源。Editor 与 Windows Player 的冒烟检查验证两种新 Prefab 的并行读取、Sprite 归池重置、摄像机与全屏效果在时间缩放归零时的运行，以及卸载后的资源清理。
 
+## Windows Player 实拍
+
+下图来自配置版 Demo `5a2d6a5` 的 Windows Player，展示 **2D 冲击波** 与 **摄像机推近** 叠加时的预览和资源租约计数。可用菱形标记观察镜头缩放。全屏覆盖效果的逐像素验证见 [GGRendering D3D11 验收](https://github.com/gonglei007/GGFramework-GGRendering/blob/main/docs/effects-regression.md)。
+
+![冲击波在摄像机预览内扩散，资源租约为 1](images/showcase-effect-shockwave-camera.png)
+
 ## 特效配方
 
 [EffectRecipes.json](../unity_project/Assets/FrameworkShowcase/Resources/FrameworkShowcase/EffectRecipes.json) 定义特效按钮和播放参数。每条配方包含唯一的 `id`、按钮 `label`、`kind` 和以秒为单位的 `duration`。

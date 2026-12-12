@@ -12,6 +12,24 @@ Windows x64 Player 通过 **Build Windows Showcase** 构建。在 Windows 终端
 
 Demo 固定使用 [ClientStartup `v0.1.0-preview.1`](https://github.com/gonglei007/GGFramework-GGClient/releases/tag/v0.1.0-preview.1)。包运行阶段并隔离旧尝试，Demo 提供回环服务、热更适配和大厅跳转。每次尝试使用独立的临时版本目录。
 
+## Demo 如何接线
+
+| 阶段 | Demo 中的实现 |
+| --- | --- |
+| 检查本地数据 | `loopback` 环境检查本地示例资源。`http` 环境使用配置的更新服务。 |
+| 检查更新并加载数据 | GGNetwork Transport 下载清单与 Bundle，GGResource 校验并选定版本，再加载真实 Bundle 数据。启用回退时，更新下载或完整性校验失败后读取本次已安装的 v1。 |
+| 初始化大厅数据 | 阶段确认已取得可用版本。启动成功且结果仍属于当前请求时，示例加载 `lobbyScene`。 |
+
+重试创建新的尝试。旧回调在发布加载结果前检查 `StartupContext.IsCurrent`，失去归属的回调会被丢弃。[Demo 启动适配器](../unity_project/Assets/FrameworkShowcase/StartupShowcase.cs) · [GGClient 启动流程](https://github.com/gonglei007/GGFramework-GGClient)
+
+## Windows Player 实拍
+
+选择损坏更新后，启动面板显示 `Entering lobby with v1`，三个阶段均已完成。取消并重试后再交付旧回调，面板显示 `Late result discarded`，新尝试仍停在更新阶段。
+
+![更新失败后使用 v1，三个阶段已完成](images/showcase-startup-fallback-v1.png)
+
+![迟到的旧回调已丢弃，新尝试仍在等待](images/showcase-startup-stale-callback.png)
+
 ## 配置启动体验
 
 编辑 [StartupSettings.json](../unity_project/Assets/FrameworkShowcase/Resources/FrameworkShowcase/StartupSettings.json)，重新进入启动场景即可体验修改。Windows Player 在构建时打包这份配置。
@@ -26,4 +44,4 @@ Demo 固定使用 [ClientStartup `v0.1.0-preview.1`](https://github.com/gonglei0
 
 启动阶段仍由 `StartupFlow` 编排。回退要求先成功安装 v1，因此该示例需要能访问更新服务以取得基线。配置错误会在启动页显示。自定义 Player 构建是否允许明文 HTTP 由 Unity 的 Player Settings 决定，远程服务可使用 HTTPS。
 
-自动验证可运行菜单 **Run Startup Smoke Tests**，或执行 `GGFrameworkDemo.exe --showcase-startup --showcase-output <目录>`。两端都检查真实 v2 激活、v3 校验失败后读取 v1、加载大厅以及取消后旧回调不能推进重试。
+自动验证使用随仓库提供的配置。运行菜单 **Run Startup Smoke Tests**，或执行 `GGFrameworkDemo.exe --showcase-startup --showcase-output <目录>`。两端都检查真实 v2 激活、v3 校验失败后读取 v1、加载大厅以及取消后旧回调不能推进重试。[验收记录](showcase-verification.md#clientstartup-接入的远端-unity-regression)

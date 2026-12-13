@@ -1,16 +1,19 @@
 # 客户端启动体验
 
+单独克隆 Demo 即可。Unity 会根据 Demo 的 manifest 和锁文件，从 GitHub 安装 ClientStartup `0.1.0-preview.2` 开发提交。[固定提交 `7c3f47e`](https://github.com/gonglei007/GGFramework-GGClient/commit/7c3f47e9ca44938930c9030b869ed7c4409cc77c)
+
 使用 Unity **6000.7.0f1** 打开 `unity_project`。先运行 **GGFramework → Demo → Build Sample Bundles**，再运行 **GGFramework → Demo → Play Client Startup**。Unity 也可直接打开 `Assets/FrameworkShowcase/Scenes/ClientStartup.unity`。
 
 | 操作 | 预期结果 |
 | --- | --- |
-| **Start normally** | 通过回环 HTTP 下载、校验并激活 v2，读取真实 AssetBundle 数据后进入原体验大厅。 |
+| **Start normally** | 通过回环 HTTP 下载、校验并激活 v2。大厅接收从真实 AssetBundle 读取的启动数据，在操作记录中显示 `ClientStartup 交接 v2`，并在离开大厅时释放数据。 |
 | **Reject corrupt update** | 先安装 v1，拒绝与发布摘要不符的 v3，读回仍可用的 v1 并进入大厅。 |
-| **Hold a callback → Cancel → Retry from start → Deliver the old callback** | 旧回调显示为已丢弃，重试仍停在当前阶段。点 **Continue the current attempt** 后，新尝试独立完成并进入大厅。 |
+| **Fail lobby initialization** | 更新完成并准备数据后，在初始化阶段模拟失败。界面显示 `Prepared data released`，停留在启动页。 |
+| **Hold a callback → Cancel → Retry from start → Deliver the old callback** | 第一次准备好数据后点取消，旧资源立即释放。重试会准备自己的数据，迟到的旧回调显示为已丢弃。点 **Continue the current attempt** 后，大厅只接收重试的数据。 |
 
 Windows x64 Player 通过 **Build Windows Showcase** 构建。在 Windows 终端运行 `GGFrameworkDemo.exe --startup` 打开独立启动场景。默认启动入口继续打开原大厅。
 
-Demo 固定使用 [ClientStartup `v0.1.0-preview.1`](https://github.com/gonglei007/GGFramework-GGClient/releases/tag/v0.1.0-preview.1)。包运行阶段并隔离旧尝试，Demo 提供回环服务、热更适配和大厅跳转。每次尝试使用独立的临时版本目录。
+包运行阶段、管理交接资源并隔离旧尝试。Demo 提供回环服务、热更适配和大厅跳转，每次尝试使用独立的临时版本目录。已发布的 [ClientStartup `v0.1.0-preview.1`](https://github.com/gonglei007/GGFramework-GGClient/releases/tag/v0.1.0-preview.1) 对应上一轮启动体验。
 
 ## Demo 如何接线
 
@@ -18,7 +21,7 @@ Demo 固定使用 [ClientStartup `v0.1.0-preview.1`](https://github.com/gonglei0
 | --- | --- |
 | 检查本地数据 | `loopback` 环境检查本地示例资源。`http` 环境使用配置的更新服务。 |
 | 检查更新并加载数据 | GGNetwork Transport 下载清单与 Bundle，GGResource 校验并选定版本，再加载真实 Bundle 数据。启用回退时，更新下载或完整性校验失败后读取本次已安装的 v1。 |
-| 初始化大厅数据 | 阶段确认已取得可用版本。启动成功且结果仍属于当前请求时，示例加载 `lobbyScene`。 |
+| 初始化大厅数据 | 阶段确认已取得可用数据。启动成功且结果仍属于当前请求时，调用方领取一次交接，加载 `lobbyScene`，并将清理责任转给大厅。场景加载失败时，由调用方释放已领取的资源。 |
 
 重试创建新的尝试。旧回调在发布加载结果前检查 `StartupContext.IsCurrent`，失去归属的回调会被丢弃。[Demo 启动适配器](../unity_project/Assets/FrameworkShowcase/StartupShowcase.cs) · [GGClient 启动流程](https://github.com/gonglei007/GGFramework-GGClient)
 
@@ -37,11 +40,11 @@ Demo 固定使用 [ClientStartup `v0.1.0-preview.1`](https://github.com/gonglei0
 | 字段 | 用途 |
 | --- | --- |
 | `environment` | 默认 `loopback`，由 Demo 启动本地 HTTP 服务。`http` 使用 `updateBaseUrl` 指定的 HTTP(S) 根路径，服务需提供与 Demo 一致的 `hot-update/{version}/{file}` 路由和示例资源。 |
-| `lobbyScene` | 启动成功后加载的场景。填写构建场景列表中的完整 Unity 资产路径。 |
+| `lobbyScene` | 启动成功后加载的场景。填写构建场景列表中的完整 Unity 资产路径，场景根节点须有接收交接的 `FrameworkShowcase`。 |
 | `updateTimeoutSeconds` | 安装基线、下载更新和读取资源共用的超时预算，范围 1–300 秒。 |
 | `maxDownloadRetries` | 每个文件首次下载后允许的重试次数，范围 0–5，受整体超时预算限制。 |
 | `allowFallback` | 更新下载或完整性校验失败时，允许读取本次启动已安装的 v1。设为 `false` 后，损坏更新示例会停在启动页并显示失败。 |
 
 启动阶段仍由 `StartupFlow` 编排。回退要求先成功安装 v1，因此该示例需要能访问更新服务以取得基线。配置错误会在启动页显示。自定义 Player 构建是否允许明文 HTTP 由 Unity 的 Player Settings 决定，远程服务可使用 HTTPS。
 
-自动验证使用随仓库提供的配置。运行菜单 **Run Startup Smoke Tests**，或执行 `GGFrameworkDemo.exe --showcase-startup --showcase-output <目录>`。两端都检查真实 v2 激活、v3 校验失败后读取 v1、加载大厅以及取消后旧回调不能推进重试。[验收记录](showcase-verification.md#clientstartup-接入的远端-unity-regression)
+自动验证使用随仓库提供的配置。运行菜单 **Run Startup Smoke Tests**，或执行 `GGFrameworkDemo.exe --showcase-startup --showcase-output <目录>`。Editor 与 Windows Player 均验证实际数据交接、大厅卸载释放、初始化失败清理、热更回退，以及取消后迟到的结果不会影响重试。[本地资源交接验收](showcase-verification.md#clientstartup-资源交接独立克隆验收) · [上一版远端验收](showcase-verification.md#clientstartup-接入的远端-unity-regression)

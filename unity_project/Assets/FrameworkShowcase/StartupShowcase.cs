@@ -15,7 +15,29 @@ namespace GGFramework.Demo
         public const string ScenePath = "Assets/FrameworkShowcase/Scenes/ClientStartup.unity";
         public const string LobbyPath = "Assets/FrameworkShowcase/Scenes/FrameworkShowcase.unity";
 
-        private enum Mode { Normal, Fallback, Held }
+        private enum Mode { Normal, Fallback, FailInitialization, Held }
+
+        internal sealed class LobbyData : IDisposable
+        {
+            private TextAsset payload;
+
+            public LobbyData(string version, string text)
+            {
+                Version = version;
+                payload = new TextAsset(text);
+            }
+
+            public string Version { get; }
+            public string Text => payload.text;
+            public bool IsDisposed => payload == null;
+
+            public void Dispose()
+            {
+                if (payload == null) return;
+                Destroy(payload);
+                payload = null;
+            }
+        }
 
         private sealed class Request
         {
@@ -28,7 +50,8 @@ namespace GGFramework.Demo
             public Mode Mode { get; }
             public TaskCompletionSource<bool> Gate { get; }
             public bool Discarded { get; set; }
-            public string Version { get; set; }
+            public LobbyData Prepared { get; set; }
+            public LobbyData Published { get; set; }
         }
 
         private StartupFlow flow;
@@ -71,24 +94,34 @@ namespace GGFramework.Demo
 
         private Task InitializeLobby(StartupContext _)
         {
-            if (string.IsNullOrEmpty(current.Version))
+            if (current.Published == null || current.Published.IsDisposed)
                 throw new InvalidOperationException("Startup has no verified data version.");
+            if (current.Mode == Mode.FailInitialization)
+                throw new InvalidOperationException("Simulated lobby initialization failure.");
             return Task.CompletedTask;
         }
 
         private async Task PrepareAsync(Request request, StartupContext context)
         {
+            var (version, text) = await LoadDataAsync(request.Mode, context);
+            var data = new LobbyData(version, text);
+            if (!context.TryOwn(data, transferOnSuccess: true)) return;
+            request.Prepared = data;
             if (request.Gate != null)
             {
                 // Simulate a provider that completes even after its caller cancelled.
                 await request.Gate.Task;
                 if (!context.IsCurrent)
                 {
-                    request.Discarded = true;
+                    request.Discarded = !context.TryOwn(new LobbyData(version, text), transferOnSuccess: true);
                     return;
                 }
             }
+            request.Published = data;
+        }
 
+        private async Task<(string Version, string Text)> LoadDataAsync(Mode mode, StartupContext context)
+        {
             using var server = settings.UpdateEndpoint == null ? new ShowcaseServer(BundleDirectory) : null;
             using var update = new ShowcaseHotUpdate(settings.UpdateEndpoint?.AbsoluteUri ?? server.Address,
                 settings.MaxDownloadRetries);
@@ -98,11 +131,11 @@ namespace GGFramework.Demo
             try
             {
                 await DriveAsync(update.InstallStartupVersion("v1", token), token);
-                string version = request.Mode == Mode.Fallback ? "v3" : "v2";
+                string version = mode == Mode.Fallback ? "v3" : "v2";
                 try
                 {
                     await DriveAsync(update.InstallStartupVersion(version, token), token);
-                    if (request.Mode == Mode.Fallback)
+                    if (mode == Mode.Fallback)
                         throw new InvalidOperationException("The corrupt fixture unexpectedly passed verification.");
                 }
                 catch (Exception error) when (settings.AllowFallback &&
@@ -110,9 +143,10 @@ namespace GGFramework.Demo
                 {
                     version = "v1";
                 }
-                await DriveAsync(update.ReadStartupVersion(version), token);
+                string payload = null;
+                await DriveAsync(update.ReadStartupVersion(version, text => payload = text), token);
                 token.ThrowIfCancellationRequested();
-                if (context.IsCurrent) request.Version = version;
+                return (version, payload);
             }
             catch (OperationCanceledException) when (!context.CancellationToken.IsCancellationRequested)
             {
@@ -178,17 +212,24 @@ namespace GGFramework.Demo
                 if (!this || current != request || result.State == StartupState.Cancelled) return;
                 if (result.State != StartupState.Succeeded)
                 {
-                    status = result.Stage + ": " + result.Error.Message;
+                    status = result.Stage + ": " + result.Error.Message +
+                        (request.Prepared?.IsDisposed == true ? " Prepared data released." : "");
                     return;
                 }
 
-                status = "Entering lobby with " + request.Version;
                 entering = true;
-                SceneManager.LoadSceneAsync(settings.LobbyScene);
+                status = "Entering lobby with " + request.Published.Version;
+                var (scene, _) = await LoadLobbyAsync(request, result);
+                SceneManager.SetActiveScene(scene);
+                await SceneManager.UnloadSceneAsync(gameObject.scene);
             }
             catch (Exception error)
             {
-                if (this && current == request) status = error.Message;
+                if (this && current == request)
+                {
+                    entering = false;
+                    status = error.Message;
+                }
             }
         }
 
@@ -207,10 +248,13 @@ namespace GGFramework.Demo
             var step = flow.Current;
             GUILayout.Label($"{step.State}  ·  {step.CompletedStages}/{step.TotalStages}  {step.Stage}");
             if (stale?.Discarded == true) GUILayout.Label("Late result discarded.");
+            if (current?.Prepared != null)
+                GUILayout.Label(current.Prepared.IsDisposed ? "Prepared data released." : "Prepared data ready.");
             GUI.enabled = !entering;
             if (GUILayout.Button("Start normally · activate v2")) Present(Mode.Normal);
             string fallbackLabel = settings.AllowFallback ? "Reject corrupt update · use v1" : "Reject corrupt update · stop";
             if (GUILayout.Button(fallbackLabel)) Present(Mode.Fallback);
+            if (GUILayout.Button("Fail lobby initialization")) Present(Mode.FailInitialization);
             if (GUILayout.Button("Hold a callback")) Present(Mode.Held);
             if (GUILayout.Button("Cancel")) { CancelCurrent(); status = "Cancelled"; }
             if (GUILayout.Button("Retry from start")) Present(current?.Mode ?? Mode.Normal);
@@ -232,45 +276,89 @@ namespace GGFramework.Demo
             if (flow == null) throw new InvalidOperationException(status);
             var rows = new List<string>();
             var normal = new Request(Mode.Normal);
-            Require((await Begin(normal)).State == StartupState.Succeeded && normal.Version == "v2",
+            var normalResult = await Begin(normal);
+            Require(normalResult.State == StartupState.Succeeded && normal.Published?.Version == "v2",
                 "Startup activates and reads v2", rows);
-            await VerifyLobbyAsync();
+            var (scene, lobby) = await LoadLobbyAsync(normal, normalResult);
             Require(true, "Normal startup enters the lobby", rows);
+            Require(ReferenceEquals(lobby.StartupData, normal.Published) && !lobby.StartupData.IsDisposed &&
+                lobby.StartupData.Text == "GGFramework hot update payload v2",
+                "Lobby receives live startup data exactly once", rows);
+            await SceneManager.UnloadSceneAsync(scene);
+            Require(normal.Published.IsDisposed, "Lobby unload releases handed-off data", rows);
 
             var fallback = new Request(Mode.Fallback);
-            Require((await Begin(fallback)).State == StartupState.Succeeded && fallback.Version == "v1",
+            var fallbackResult = await Begin(fallback);
+            Require(fallbackResult.State == StartupState.Succeeded && fallback.Published?.Version == "v1",
                 "Startup rejects corrupt v3 and reads retained v1", rows);
-            await VerifyLobbyAsync();
+            (scene, lobby) = await LoadLobbyAsync(fallback, fallbackResult);
+            await SceneManager.UnloadSceneAsync(scene);
             Require(true, "Fallback startup enters the lobby", rows);
+
+            var failed = new Request(Mode.FailInitialization);
+            var failure = await Begin(failed);
+            Require(failure.State == StartupState.Failed && failure.Stage == "Initialize lobby data" &&
+                failed.Prepared?.IsDisposed == true && !flow.TryTakeHandoff(failure, out _) &&
+                !SceneManager.GetSceneByPath(settings.LobbyScene).isLoaded,
+                "Initialization failure releases prepared data and skips the lobby", rows);
 
             var old = new Request(Mode.Held);
             var pending = Begin(old);
+            await WaitForPreparationAsync(old, pending);
             CancelCurrent();
             Require(flow.Current.State == StartupState.Cancelled, "Cancel immediately invalidates startup", rows);
+            Require(old.Prepared.IsDisposed, "Cancel releases prepared data before the old callback arrives", rows);
             var replacement = new Request(Mode.Held);
             var retry = Begin(replacement);
+            await WaitForPreparationAsync(replacement, retry);
             old.Gate.SetResult(true);
-            Require((await pending).State == StartupState.Cancelled && old.Discarded &&
-                old.Version == null && replacement.Version == null && flow.Current.State == StartupState.Running,
+            var cancelled = await pending;
+            Require(cancelled.State == StartupState.Cancelled && old.Discarded && old.Published == null &&
+                replacement.Published == null && !replacement.Prepared.IsDisposed &&
+                flow.Current.State == StartupState.Running && !flow.TryTakeHandoff(cancelled, out _),
                 "Late result cannot publish or advance the retry", rows);
             replacement.Gate.SetResult(true);
-            Require((await retry).State == StartupState.Succeeded && replacement.Version == "v2",
+            var retried = await retry;
+            Require(retried.State == StartupState.Succeeded && replacement.Published?.Version == "v2",
                 "Retry completes with its own data", rows);
+            (scene, lobby) = await LoadLobbyAsync(replacement, retried);
+            Require(ReferenceEquals(lobby.StartupData, replacement.Prepared) &&
+                !ReferenceEquals(lobby.StartupData, old.Prepared) && !flow.TryTakeHandoff(retried, out _),
+                "Only the successful retry hands its data to the lobby", rows);
+            await SceneManager.UnloadSceneAsync(scene);
             return "SUCCESS\n" + string.Join("\n", rows) + "\n";
         }
 
-        private async Task VerifyLobbyAsync()
+        private static async Task WaitForPreparationAsync(Request request, Task<StartupStatus> attempt)
         {
-            await SceneManager.LoadSceneAsync(settings.LobbyScene, LoadSceneMode.Additive);
-            var lobby = SceneManager.GetSceneByPath(settings.LobbyScene);
+            while (request.Prepared == null && !attempt.IsCompleted) await Awaitable.NextFrameAsync();
+            if (request.Prepared == null) throw new InvalidOperationException("Startup failed to prepare data.", (await attempt).Error);
+        }
+
+        private async Task<(Scene Scene, FrameworkShowcase Lobby)> LoadLobbyAsync(Request request, StartupStatus result)
+        {
+            if (current != request || !flow.TryTakeHandoff(result, out var handoff))
+                throw new InvalidOperationException("Startup handoff is unavailable.");
+            Scene scene = default;
             try
             {
-                if (!lobby.isLoaded || !Array.Exists(lobby.GetRootGameObjects(), root => root.GetComponent<FrameworkShowcase>()))
+                await SceneManager.LoadSceneAsync(settings.LobbyScene, LoadSceneMode.Additive);
+                scene = SceneManager.GetSceneByPath(settings.LobbyScene);
+                var root = Array.Find(scene.GetRootGameObjects(), item => item.GetComponent<FrameworkShowcase>());
+                if (!this || current != request || !root)
                     throw new InvalidOperationException("Cannot find the real showcase lobby.");
+                var lobby = root.GetComponent<FrameworkShowcase>();
+                lobby.AcceptStartupHandoff(handoff, request.Published);
+                handoff = null;
+                return (scene, lobby);
             }
             finally
             {
-                if (lobby.isLoaded) await SceneManager.UnloadSceneAsync(lobby);
+                if (handoff != null)
+                {
+                    handoff.Dispose();
+                    if (scene.isLoaded) await SceneManager.UnloadSceneAsync(scene);
+                }
             }
         }
 

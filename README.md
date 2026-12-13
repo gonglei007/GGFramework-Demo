@@ -2,6 +2,8 @@
 
 [客户端启动体验](documents/client-startup-showcase.md) 展示 GGClient 如何编排启动、热更回退和旧回调隔离，并说明如何配置更新服务、重试策略和目标大厅。
 
+启动资源交接示例使用 GitHub 上的 ClientStartup `0.1.0-preview.2` 开发提交。Unity 会按 manifest 和锁文件自动安装，不需要同级 GGClient 仓库。[启动资源交接](documents/client-startup-showcase.md)
+
 GGFramework 的 Unity 集成演示与开发者体验大厅，覆盖 Core 基础能力、资源与热更、HTTP／WebSocket／HttpDNS、UI 导航、渠道 SDK 与游戏服认证、Lua、音频和存档。
 
 [![Unity 6000.7.0f1](https://img.shields.io/badge/Unity-6000.7.0f1-222222?logo=unity)](https://github.com/gonglei007/GGFramework-Demo/blob/main/unity_project/ProjectSettings/ProjectVersion.txt) [![Core dependency v0.4.0-preview.3](https://img.shields.io/badge/Core_dependency-v0.4.0--preview.3-2563eb)](https://github.com/gonglei007/GGFramework-Core/tree/v0.4.0-preview.3) [![Branch main](https://img.shields.io/badge/Branch-main-64748b)](https://github.com/gonglei007/GGFramework-Demo/tree/main)
@@ -10,11 +12,11 @@ GGFramework 的 Unity 集成演示与开发者体验大厅，覆盖 Core 基础�
 
 **Demo 体验** · [架构文档](https://github.com/gonglei007/GGFramework-Docs) · [Core](https://github.com/gonglei007/GGFramework-Core) · [GGResource](https://github.com/gonglei007/GGFramework-GGResource) · [GGNetwork](https://github.com/gonglei007/GGFramework-GGNetwork) · [GGUI](https://github.com/gonglei007/GGFramework-GGUI) · [GGUser](https://github.com/gonglei007/GGFramework-GGUser)
 
-> **体验入口**：本仓库可单独克隆，使用 Unity 菜单 **GGFramework → Demo → Play Showcase** 打开功能大厅。[功能截图](#功能截图) · [操作指南](https://github.com/gonglei007/GGFramework-Demo/blob/main/documents/showcase-guide.md) · [验收记录](documents/showcase-verification.md)。
+> **体验入口**：使用 Unity 菜单 **GGFramework → Demo → Play Showcase** 打开功能大厅。[功能截图](#功能截图) · [操作指南](https://github.com/gonglei007/GGFramework-Demo/blob/main/documents/showcase-guide.md) · [验收记录](documents/showcase-verification.md)。
 
 ## 模块关系
 
-Demo 通过公开 GitHub UPM 依赖固定使用 **Core v0.4.0-preview.3**，可单独克隆。大厅的固定版本体验包括 [Core 切页代次令牌](documents/page-generation-showcase.md)、[GGUI 页面与对话框](documents/ugui-showcase.md)、[GGResource 双组隔离](documents/resource-groups-showcase.md)、[GGNetwork WebSocket 长连接](documents/websocket-showcase.md) 和 [GGUser 游戏服认证](documents/game-server-auth-showcase.md)。
+Demo 通过公开 GitHub UPM 依赖固定使用 **Core v0.4.0-preview.3**。大厅的固定版本体验包括 [Core 切页代次令牌](documents/page-generation-showcase.md)、[GGUI 页面与对话框](documents/ugui-showcase.md)、[GGResource 双组隔离](documents/resource-groups-showcase.md)、[GGNetwork WebSocket 长连接](documents/websocket-showcase.md) 和 [GGUser 游戏服认证](documents/game-server-auth-showcase.md)。
 
 [音频 / 存档](documents/optional-core-showcase.md)使用 Core 的 Audio 和 Persistence 可选包，固定到同一 GitHub 提交 `10dcb4e`。可体验音效声部复用、音乐暂停续播、旧存档写入被拒绝以及备份保留。
 
@@ -38,7 +40,7 @@ WebSocket 长连接通过 UPM 使用 GGNetwork WebSocket `0.1.0-preview.1`。Dem
 
 从左侧选择功能页。右侧显示操作说明和当前状态，下方的「操作记录」显示实际回调和结果。
 
-1. 安装 Git 并单独克隆本仓库：`git clone https://github.com/gonglei007/GGFramework-Demo.git`。无需克隆 Core 或其他模块仓库。
+1. 安装 Git 并单独克隆本仓库：`git clone https://github.com/gonglei007/GGFramework-Demo.git`。
 2. 用 **Unity 6000.7.0f1** 打开 `unity_project`，等待导入完成。
 3. 选择菜单 **GGFramework → Demo → Play Showcase**，或打开 `Assets/FrameworkShowcase/Scenes/FrameworkShowcase.unity` 后播放。
 4. 从侧栏选择功能页，按右侧操作指引运行示例，在「操作记录」中查看实际回调。

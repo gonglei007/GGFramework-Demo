@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
 using GGFramework.Core;
+using GGFramework.GGClient.Startup;
 using GGFramework.GGTask;
 using UnityEngine;
 using GGFramework.GGUser.Channels;
@@ -44,6 +45,16 @@ namespace GGFramework.Demo
         private bool coroutineBusy;
         private bool ready;
         private bool disposed;
+        private StartupHandoff startupHandoff;
+        internal StartupShowcase.LobbyData StartupData { get; private set; }
+
+        internal void AcceptStartupHandoff(StartupHandoff handoff, StartupShowcase.LobbyData data)
+        {
+            if (startupHandoff != null || data.IsDisposed) throw new InvalidOperationException("Invalid lobby handoff.");
+            Log($"ClientStartup 交接 {data.Version}：{data.Text}");
+            StartupData = data;
+            startupHandoff = handoff;
+        }
 
         private void Awake()
         {
@@ -212,6 +223,7 @@ namespace GGFramework.Demo
         private void OnDestroy()
         {
             disposed = true;
+            startupHandoff?.Dispose();
             pageGeneration.Dispose();
             StopAllCoroutines();
             DisposeAuthExperience();

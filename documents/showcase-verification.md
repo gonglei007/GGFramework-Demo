@@ -1,5 +1,17 @@
 # 体验大厅验收记录
 
+## ClientStartup 资源交接独立克隆验收
+
+2026-12-13，使用 Unity `6000.7.0f1` 在相邻的独立 GGClient 与 Demo 克隆中验证 ClientStartup `0.1.0-preview.2` 开发版本。完整本地回归 **11 个阶段全部通过**，Edit Mode **181/181**，其中新增交接测试 **7/7**。Editor 和 Windows x64 Mono Player 的启动断言均为 **12/12**。
+
+- 正常启动把从真实 AssetBundle 读取的 v2 数据交给大厅，大厅卸载时释放。损坏的 v3 仍可回退到 v1 并进入大厅。
+- 初始化失败时释放已准备的数据，停留在启动场景。
+- 取消立即回收旧数据。旧回调迟到后无法领取交接或推进重试，只有成功的重试可以将自身数据交给大厅。
+
+Demo 改用 GitHub 固定引用后，在独立克隆确认 Unity 解析到同一包源码，Editor 启动断言复跑 **12/12**。[ClientStartup 固定提交 `7c3f47e`](https://github.com/gonglei007/GGFramework-GGClient/commit/7c3f47e9ca44938930c9030b869ed7c4409cc77c)
+
+[启动体验](client-startup-showcase.md) · [回归契约](../ci/unity-regression.json)
+
 ## ClientStartup 接入的远端 Unity Regression
 
 2026-12-12，Demo `main` 的 ClientStartup 接入提交 [`ce49fa0`](https://github.com/gonglei007/GGFramework-Demo/commit/ce49fa0e273b03e7fd9c75960d5beba02859bc2c) 在一次性 Windows runner 上使用 Unity `6000.7.0f1` 完成回归，**全部 11 个阶段通过**，包括 Windows Player 构建。Edit Mode 通过 167/167 项，其中 ClientStartup 包级测试通过 5/5 项。[GitHub Actions 运行与验收产物](https://github.com/gonglei007/GGFramework-Demo/actions/runs/48974536330) · [Unity 作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/48974536330/job/150636703312)

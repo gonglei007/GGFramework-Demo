@@ -243,15 +243,20 @@
       "reports": [
         {
           "source": "Logs/startup-results.txt",
-          "minimum": 7,
+          "minimum": 12,
           "required": [
             "Startup activates and reads v2",
             "Normal startup enters the lobby",
+            "Lobby receives live startup data exactly once",
+            "Lobby unload releases handed-off data",
             "Startup rejects corrupt v3 and reads retained v1",
             "Fallback startup enters the lobby",
+            "Initialization failure releases prepared data and skips the lobby",
             "Cancel immediately invalidates startup",
+            "Cancel releases prepared data before the old callback arrives",
             "Late result cannot publish or advance the retry",
-            "Retry completes with its own data"
+            "Retry completes with its own data",
+            "Only the successful retry hands its data to the lobby"
           ],
           "successHeader": true
         }
@@ -442,15 +447,20 @@
       "reports": [
         {
           "source": "startup-results.txt",
-          "minimum": 7,
+          "minimum": 12,
           "required": [
             "Startup activates and reads v2",
             "Normal startup enters the lobby",
+            "Lobby receives live startup data exactly once",
+            "Lobby unload releases handed-off data",
             "Startup rejects corrupt v3 and reads retained v1",
             "Fallback startup enters the lobby",
+            "Initialization failure releases prepared data and skips the lobby",
             "Cancel immediately invalidates startup",
+            "Cancel releases prepared data before the old callback arrives",
             "Late result cannot publish or advance the retry",
-            "Retry completes with its own data"
+            "Retry completes with its own data",
+            "Only the successful retry hands its data to the lobby"
           ],
           "successHeader": true
         }

@@ -82,7 +82,7 @@ namespace GGFramework.Demo
         internal IEnumerator InstallStartupVersion(string version, CancellationToken cancellation) =>
             DownloadAndActivate(version, false, cancellation);
 
-        internal IEnumerator ReadStartupVersion(string version) => ReadPayload(version);
+        internal IEnumerator ReadStartupVersion(string version, Action<string> read) => ReadPayload(version, read);
 
         private IEnumerator DownloadAndActivate(string version, bool expectCorruption, CancellationToken cancellation = default)
         {
@@ -137,16 +137,16 @@ namespace GGFramework.Demo
             if (completed != url) throw new IOException("Download failed for " + url);
         }
 
-        private IEnumerator ReadPayload(string version)
+        private IEnumerator ReadPayload(string version, Action<string> read = null)
         {
             var selected = OpenVersionStore().ReadActiveVersion();
             if (selected == null || selected.Version != version)
                 throw new InvalidOperationException("Expected selected version " + version);
             yield return ReadBundlePayload(new Uri(selected.DirectoryPath + Path.DirectorySeparatorChar),
-                ShowcaseHotUpdateFixture.BundleName(version), version);
+                ShowcaseHotUpdateFixture.BundleName(version), version, read);
         }
 
-        private IEnumerator ReadBundlePayload(Uri directory, string bundleName, string version)
+        private IEnumerator ReadBundlePayload(Uri directory, string bundleName, string version, Action<string> read = null)
         {
             using (var loader = new NativeBundleLoader(directory))
             {
@@ -156,6 +156,7 @@ namespace GGFramework.Demo
                 yield return request;
                 if (!(request.asset is TextAsset payload) || payload.text.Trim() != "GGFramework hot update payload " + version)
                     throw new InvalidDataException("Bundle content does not match " + version);
+                read?.Invoke(payload.text.Trim());
             }
             currentLoader = null;
         }

@@ -243,7 +243,7 @@
       "reports": [
         {
           "source": "Logs/startup-results.txt",
-          "minimum": 20,
+          "minimum": 23,
           "required": [
             "Startup activates and reads v2",
             "Normal startup enters the lobby",
@@ -264,7 +264,10 @@
             "Initialization failure after login releases the attempt session",
             "Cancel releases the online session before the login response arrives",
             "Late online login cannot restore the old session or alter the retry",
-            "Retry hands off only the new online session"
+            "Retry hands off only the new online session",
+            "Lobby owns live resources before a simulated release failure",
+            "A failed handoff release is reported once and other startup resources are released",
+            "Lobby still clears effects, cache, event listeners and pooled objects after a release failure"
           ],
           "successHeader": true
         }
@@ -455,7 +458,7 @@
       "reports": [
         {
           "source": "startup-results.txt",
-          "minimum": 20,
+          "minimum": 23,
           "required": [
             "Startup activates and reads v2",
             "Normal startup enters the lobby",
@@ -476,7 +479,10 @@
             "Initialization failure after login releases the attempt session",
             "Cancel releases the online session before the login response arrives",
             "Late online login cannot restore the old session or alter the retry",
-            "Retry hands off only the new online session"
+            "Retry hands off only the new online session",
+            "Lobby owns live resources before a simulated release failure",
+            "A failed handoff release is reported once and other startup resources are released",
+            "Lobby still clears effects, cache, event listeners and pooled objects after a release failure"
           ],
           "successHeader": true
         }

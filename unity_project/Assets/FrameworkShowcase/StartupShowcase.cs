@@ -51,6 +51,7 @@ namespace GGFramework.Demo
             }
 
             public Mode Mode { get; }
+            public IDisposable ExtraResource { get; set; }
             public bool IsOnline => Mode == Mode.Online || Mode == Mode.RejectAuthentication ||
                 Mode == Mode.OnlineFailInitialization || Mode == Mode.OnlineHeld;
             public TaskCompletionSource<bool> Gate { get; }
@@ -166,6 +167,7 @@ namespace GGFramework.Demo
             var data = new LobbyData(version, text);
             if (!context.TryOwn(data, transferOnSuccess: true)) return;
             request.Prepared = data;
+            if (request.ExtraResource != null && !context.TryOwn(request.ExtraResource, transferOnSuccess: true)) return;
             if (request.Mode == Mode.Held)
             {
                 // Simulate a provider that completes even after its caller cancelled.
@@ -396,8 +398,60 @@ namespace GGFramework.Demo
                 !ReferenceEquals(lobby.StartupData, old.Prepared) && !flow.TryTakeHandoff(retried, out _),
                 "Only the successful retry hands its data to the lobby", rows);
             await SceneManager.UnloadSceneAsync(scene);
+            await VerifyCleanupAsync(rows);
             await VerifyOnlineAsync(rows);
             return "SUCCESS\n" + string.Join("\n", rows) + "\n";
+        }
+
+        private sealed class FailingLease : IDisposable
+        {
+            public readonly Exception Failure = new InvalidOperationException("Injected startup release failure");
+            public int Releases;
+            public void Dispose()
+            {
+                Releases++;
+                throw Failure;
+            }
+        }
+
+        private async Task VerifyCleanupAsync(List<string> rows)
+        {
+            var broken = new FailingLease();
+            var request = new Request(Mode.Online) { ExtraResource = broken };
+            var (scene, lobby) = await LoadLobbyAsync(request, await Begin(request));
+            try
+            {
+                lobby.PublishCoin();
+                var coins = lobby.Coins;
+                var token = lobby.SpawnToken();
+                lobby.LoadBudgetAsset("A");
+                var texture = lobby.BudgetTexture("A");
+                var effects = lobby.OpenHitScene();
+                var playback = await effects.PlayAsync(30);
+                Require(coins > 0 && token && texture && playback.IsPlaying && effects.Leases == 1 &&
+                    lobby.AuthSignedIn, "Lobby owns live resources before a simulated release failure", rows);
+
+                AggregateException failure = null;
+                try { lobby.Shutdown(); }
+                catch (AggregateException error) { failure = error; }
+                lobby.Shutdown();
+                lobby.PublishCoin();
+                Require(failure?.InnerExceptions.Count == 1 && failure.InnerException.InnerException is AggregateException handoff &&
+                    handoff.InnerException == broken.Failure && broken.Releases == 1 &&
+                    request.Published.IsDisposed && request.CreatedSession.State == GameServerSessionState.SignedOut,
+                    "A failed handoff release is reported once and other startup resources are released", rows);
+
+                var deadline = Time.realtimeSinceStartupAsDouble + 5;
+                while (effects.Scene.isLoaded && Time.realtimeSinceStartupAsDouble < deadline)
+                    await Awaitable.NextFrameAsync();
+                await Awaitable.NextFrameAsync();
+                Require(!effects.Scene.isLoaded && !playback.IsPlaying && effects.Leases == 0 &&
+                    lobby.Events.SubscriberCount<FrameworkShowcase.CoinEvent>() == 0 &&
+                    !texture && lobby.BudgetCache.Count == 0 && lobby.Coins == coins &&
+                    !token && lobby.ActiveCount == 0 && lobby.InactiveCount == 0,
+                    "Lobby still clears effects, cache, event listeners and pooled objects after a release failure", rows);
+            }
+            finally { await SceneManager.UnloadSceneAsync(scene); }
         }
 
         private async Task VerifyOnlineAsync(List<string> rows)
@@ -486,8 +540,8 @@ namespace GGFramework.Demo
             {
                 if (handoff != null)
                 {
-                    handoff.Dispose();
-                    if (scene.isLoaded) await SceneManager.UnloadSceneAsync(scene);
+                    try { handoff.Dispose(); }
+                    finally { if (scene.isLoaded) await SceneManager.UnloadSceneAsync(scene); }
                 }
             }
         }

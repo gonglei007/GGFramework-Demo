@@ -62,11 +62,11 @@ namespace GGFramework.Demo
             dnsBusy = false;
         }
 
-        private void DisposeHttpDns()
+        private void DisposeHttpDns(ShowcaseCleanup cleanup)
         {
-            dnsResolver?.Dispose();
-            dnsProvider?.Dispose();
-            dnsBusiness?.Dispose();
+            cleanup.Run(nameof(dnsResolver), () => dnsResolver?.Dispose());
+            cleanup.Run(nameof(dnsProvider), () => dnsProvider?.Dispose());
+            cleanup.Run(nameof(dnsBusiness), () => dnsBusiness?.Dispose());
         }
     }
 }

@@ -117,9 +117,16 @@ namespace GGFramework.Demo
 
         public void CloseShowcaseSocket()
         {
+            var cleanup = new ShowcaseCleanup();
+            CloseSocket(cleanup);
+            cleanup.ThrowIfFailed();
+        }
+
+        private void CloseSocket(ShowcaseCleanup cleanup)
+        {
             socketWanted = false;
-            InvalidateSocketAttempt();
-            socketServer?.Dispose();
+            cleanup.Run("Socket client", InvalidateSocketAttempt);
+            cleanup.Run("Socket server", () => socketServer?.Dispose());
             socketServer = null;
             SocketStatus = "已断开";
         }
@@ -127,10 +134,11 @@ namespace GGFramework.Demo
         private void InvalidateSocketAttempt()
         {
             socketGeneration++;
-            socketClient?.Dispose();
+            var client = socketClient;
             socketClient = null;
             SocketConnected = false;
             socketRetryAt = socketConnectDeadline = socketEchoDeadline = -1f;
+            client?.Dispose();
         }
 
         private void ScheduleSocketRetry()

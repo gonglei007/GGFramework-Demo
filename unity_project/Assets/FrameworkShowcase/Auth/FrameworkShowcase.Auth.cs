@@ -134,11 +134,12 @@ namespace GGFramework.Demo
             Log(status);
         }
 
-        private void DisposeAuthExperience()
+        private void DisposeAuthExperience(ShowcaseCleanup cleanup)
         {
-            if (startupAuthServer == null) authSession?.Dispose();
+            if (startupAuthServer == null) cleanup.Run("Auth session", () => authSession?.Dispose());
+            startupAuthServer = null;
             authSession = null;
-            authTransport?.Dispose();
+            cleanup.Run("Auth transport", () => authTransport?.Dispose());
             authTransport = null;
         }
 

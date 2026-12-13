@@ -123,22 +123,24 @@ namespace GGFramework.Demo
             }
         }
 
-        private void DisposeOptionalCore()
+        private void DisposeOptionalCore(ShowcaseCleanup cleanup)
         {
-            optionalAudio?.Dispose();
-            if (softEffect) Destroy(softEffect);
-            if (brightEffect) Destroy(brightEffect);
-            if (demoMusic) Destroy(demoMusic);
-            if (DemoSavePath == null) return;
+            cleanup.Run("Audio", () => optionalAudio?.Dispose());
+            if (softEffect) cleanup.Run(nameof(softEffect), () => Destroy(softEffect));
+            if (brightEffect) cleanup.Run(nameof(brightEffect), () => Destroy(brightEffect));
+            if (demoMusic) cleanup.Run(nameof(demoMusic), () => Destroy(demoMusic));
+            cleanup.Run("Demo save files", () => DeleteDemoSaveFiles(cleanup));
+        }
 
+        private void DeleteDemoSaveFiles(ShowcaseCleanup cleanup)
+        {
+            if (DemoSavePath == null) return;
             try
             {
                 string directory = Path.GetDirectoryName(DemoSavePath);
                 if (!Directory.Exists(directory)) return;
-                File.Delete(DemoSavePath);
-                File.Delete(DemoSavePath + ".writer");
-                File.Delete(DemoSavePath + ".tmp");
-                File.Delete(DemoSavePath + ".backup");
+                foreach (var suffix in new[] { "", ".writer", ".tmp", ".backup" })
+                    cleanup.Run("Demo save" + suffix, () => File.Delete(DemoSavePath + suffix));
                 Directory.Delete(directory);
             }
             catch (IOException e) { Debug.LogWarning("清理演示存档失败：" + e.Message); }

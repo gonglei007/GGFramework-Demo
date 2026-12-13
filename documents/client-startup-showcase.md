@@ -37,6 +37,12 @@ Windows x64 Player 通过 **Build Windows Showcase** 构建。在 Windows 终端
 
 ![迟到的旧回调已丢弃，新尝试仍在等待](images/showcase-startup-stale-callback.png)
 
+## 大厅退出时的异常处理
+
+大厅退出时先使页面令牌失效、停止协程，再逐项释放启动交接资源、认证与网络连接、资源组、缓存、特效、事件订阅和对象池。联机会话归启动交接对象所有，大厅不会重复释放。某项释放失败时，`Shutdown()` 会继续处理其余资源，最后抛出带步骤名称的 `AggregateException`。`OnDestroy` 将异常写入 Unity 日志。重复退出不会再次执行清理。
+
+启动冒烟测试还会在联机大厅注入一个释放时抛错的资源。测试先播放命中特效、创建预算纹理并借出池对象，再调用两次退出逻辑。检查交接数据和会话均已释放、错误只报告一次、订阅已移除，并等到预览场景卸载后核对租约和实例。最后卸载大厅并再次联机启动。
+
 ## 配置启动体验
 
 编辑 [StartupSettings.json](../unity_project/Assets/FrameworkShowcase/Resources/FrameworkShowcase/StartupSettings.json)，重新进入启动场景即可体验修改。Windows Player 在构建时打包这份配置。

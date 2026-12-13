@@ -151,32 +151,41 @@ namespace GGFramework.Demo
 
         public AsyncOperation Close()
         {
+            if (closing) return null;
             closing = true;
-            lifetime.Cancel();
+            var cleanup = new ShowcaseCleanup();
+            cleanup.Run("Effect cancellation", () => lifetime.Cancel());
             foreach (var request in pending.Values)
             {
-                request.Registration?.Dispose();
+                cleanup.Run("Effect registration", () => request.Registration?.Dispose());
                 request.Completion.TrySetCanceled();
             }
             pending.Clear();
-            if (markerMaterial) Object.Destroy(markerMaterial);
-            if (camera) camera.targetTexture = null;
+            if (markerMaterial) cleanup.Run("Preview material", () => Object.Destroy(markerMaterial));
+            if (camera) cleanup.Run("Preview camera", () => camera.targetTexture = null);
             if (Preview)
             {
-                Preview.Release();
-                Object.Destroy(Preview);
+                cleanup.Run("Preview texture", Preview.Release);
+                cleanup.Run("Preview object", () => Object.Destroy(Preview));
                 Preview = null;
             }
-            var unload = Scene.isLoaded ? SceneManager.UnloadSceneAsync(Scene) : null;
-            if (unload == null) ReleaseResources();
-            else unload.completed += _ => ReleaseResources();
+            AsyncOperation unload = null;
+            if (Scene.isLoaded) cleanup.Run("Effect scene", () => unload = SceneManager.UnloadSceneAsync(Scene));
+            if (unload == null) ReleaseResources(cleanup);
+            else unload.completed += _ =>
+            {
+                var deferred = new ShowcaseCleanup();
+                ReleaseResources(deferred);
+                deferred.LogFailures();
+            };
+            cleanup.ThrowIfFailed();
             return unload;
         }
 
-        private void ReleaseResources()
+        private void ReleaseResources(ShowcaseCleanup cleanup)
         {
-            groups.Dispose();
-            lifetime.Dispose();
+            cleanup.Run("Effect groups", groups.Dispose);
+            cleanup.Run("Effect lifetime", lifetime.Dispose);
         }
 
         private sealed class ResourceReference : IDisposable
@@ -193,9 +202,10 @@ namespace GGFramework.Demo
             public void Dispose()
             {
                 if (reference == null) return;
-                reference.Dispose();
+                var owned = reference;
                 reference = null;
                 scope.Leases--;
+                owned.Dispose();
             }
         }
     }

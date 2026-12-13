@@ -175,11 +175,13 @@ namespace GGFramework.Demo
 
         public bool ReplayCancelledBudgetResult() { return CompleteBudgetRequest(cancelledBudgetLease); }
 
-        private void DisposeBudgetExperience()
+        private void DisposeBudgetExperience(ShowcaseCleanup shutdown = null)
         {
-            BudgetRequests?.CancelAll();
+            var cleanup = shutdown ?? new ShowcaseCleanup();
+            cleanup.Run("Budget requests", () => BudgetRequests?.CancelAll());
             runningBudgetRequests.Clear();
-            BudgetCache?.Clear();
+            cleanup.Run("Budget cache", () => BudgetCache?.Clear());
+            if (shutdown == null) cleanup.ThrowIfFailed();
         }
 
         private void DrawBudgetExperience()

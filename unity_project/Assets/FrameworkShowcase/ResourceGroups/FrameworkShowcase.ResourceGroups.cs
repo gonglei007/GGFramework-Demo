@@ -194,13 +194,15 @@ namespace GGFramework.Demo
             GUILayout.Label(GroupReport, smallStyle);
         }
 
-        private void DisposeGroupExperience()
+        private void DisposeGroupExperience(ShowcaseCleanup shutdown = null)
         {
-            groupResources?.Dispose();
+            var cleanup = shutdown ?? new ShowcaseCleanup();
+            cleanup.Run("Resource groups", () => groupResources?.Dispose());
             groupResources = null;
-            groupBackend?.Dispose();
+            cleanup.Run("Group backend", () => groupBackend?.Dispose());
             groupBackend = null;
             borrowedGroupAsset = sharedGroupAsset = lobbyOnlyAsset = null;
+            if (shutdown == null) cleanup.ThrowIfFailed();
         }
     }
 }

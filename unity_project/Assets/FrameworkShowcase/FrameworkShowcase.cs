@@ -100,6 +100,7 @@ namespace GGFramework.Demo
 
         private void Update()
         {
+            if (disposed) return;
             Machine.Update(Time.deltaTime);
             UpdateShowcaseSocket();
         }
@@ -228,25 +229,70 @@ namespace GGFramework.Demo
 
         private void OnDestroy()
         {
+            try { Shutdown(); }
+            catch (AggregateException error) { Debug.LogException(error, this); }
+        }
+
+        internal void Shutdown()
+        {
+            if (disposed) return;
             disposed = true;
-            startupHandoff?.Dispose();
-            pageGeneration.Dispose();
-            StopAllCoroutines();
-            DisposeAuthExperience();
-            CloseShowcaseSocket();
-            DisposeGroupExperience();
-            DisposeHotUpdate();
-            DisposeBudgetExperience();
-            DisposeOptionalCore();
-            CloseHitScene();
-            DisposeHttpDns();
-            DisposeLoopbackHttp();
-            server?.Dispose();
-            localResourceGroups?.Dispose();
+            ready = false;
+            var cleanup = new ShowcaseCleanup();
+            cleanup.Run("Page generation", pageGeneration.Dispose);
+            cleanup.Run("Coroutines", StopAllCoroutines);
+            cleanup.Run("Startup handoff", () => startupHandoff?.Dispose());
+            startupHandoff = null;
+            DisposeAuthExperience(cleanup);
+            CloseSocket(cleanup);
+            DisposeGroupExperience(cleanup);
+            cleanup.Run("Hot update", DisposeHotUpdate);
+            DisposeBudgetExperience(cleanup);
+            DisposeOptionalCore(cleanup);
+            cleanup.Run("Effects", () => CloseHitScene());
+            DisposeHttpDns(cleanup);
+            DisposeLoopbackHttp(cleanup);
+            cleanup.Run("Loopback server", () => server?.Dispose());
+            server = null;
+            cleanup.Run("Local groups", () => localResourceGroups?.Dispose());
             localResourceGroups = null;
-            channelSession?.Dispose();
-            Events.Clear();
-            if (pool != null) { foreach (var token in active) pool.Release(token); pool.Clear(); }
+            cleanup.Run("Channel session", () => channelSession?.Dispose());
+            channelSession = null;
+            cleanup.Run("Event bus", Events.Clear);
+            if (pool != null)
+            {
+                foreach (var token in active)
+                    cleanup.Run("Active token", () => pool.Release(token));
+                active.Clear();
+                cleanup.Run("Token pool", pool.Clear);
+            }
+            cleanup.ThrowIfFailed();
+        }
+    }
+
+    // One collector per shutdown. Keep the step name and the original exception for diagnostics.
+    internal sealed class ShowcaseCleanup
+    {
+        private List<Exception> failures;
+
+        public void Run(string step, Action release)
+        {
+            try { release(); }
+            catch (Exception error)
+            {
+                failures ??= new List<Exception>();
+                failures.Add(new InvalidOperationException(step + " cleanup failed.", error));
+            }
+        }
+
+        public void LogFailures()
+        {
+            if (failures != null) Debug.LogException(new AggregateException("Showcase cleanup failed.", failures));
+        }
+
+        public void ThrowIfFailed()
+        {
+            if (failures != null) throw new AggregateException("Showcase cleanup failed.", failures);
         }
     }
 }

@@ -1,6 +1,6 @@
 # 2D、摄像机与全屏特效
 
-在体验大厅打开 **渲染 / 特效**。示例通过 Git 固定 [Effects v0.1.0-preview.2](https://github.com/gonglei007/GGFramework-GGRendering/releases/tag/v0.1.0-preview.2)。
+在体验大厅打开 **渲染 / 特效**。示例固定到 [Effects 清理修复 `1d0365a`](https://github.com/gonglei007/GGFramework-GGRendering/commit/1d0365a98800b71782f2237b720e64a0d61dd93b)，包含 [Effects v0.1.0-preview.2](https://github.com/gonglei007/GGFramework-GGRendering/releases/tag/v0.1.0-preview.2) 的全部演示功能。
 
 - **2D 场景特效**：命中火花、扩散冲击波、方向火花。监看加载次数、实例 ID 和池中数量，可验证首次加载、提前停止及实例复用。
 - **摄像机特效**：震动改变预览摄像机的局部位置，推近改变正交视野。预览中的菱形标记可用于观察幅度；两个效果可以叠加。

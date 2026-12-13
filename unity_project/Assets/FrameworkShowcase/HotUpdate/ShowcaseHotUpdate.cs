@@ -163,13 +163,27 @@ namespace GGFramework.Demo
 
         public void Dispose()
         {
-            downloads.Dispose();
-            currentLoader?.Dispose();
+            var cleanup = new ShowcaseCleanup();
+            cleanup.Run("Bundle downloads", downloads.Dispose);
+            cleanup.Run("Bundle loader", () => currentLoader?.Dispose());
             currentLoader = null;
-            var directory = new DirectoryInfo(root);
-            if (directory.Exists && directory.Parent?.FullName == cacheRoot &&
-                (directory.Attributes & FileAttributes.ReparsePoint) == 0)
-                directory.Delete(true);
+            cleanup.Run("Bundle fixture", DeleteFixture);
+            cleanup.ThrowIfFailed();
+        }
+
+        private void DeleteFixture()
+        {
+            try
+            {
+                var directory = new DirectoryInfo(root);
+                if (directory.Exists && directory.Parent?.FullName == cacheRoot &&
+                    (directory.Attributes & FileAttributes.ReparsePoint) == 0)
+                    directory.Delete(true);
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                Debug.LogWarning("Could not remove the showcase update fixture: " + error.Message);
+            }
         }
     }
 

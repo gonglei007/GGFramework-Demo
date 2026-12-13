@@ -49,12 +49,9 @@ namespace GGFramework.Demo
 
         private void DisposeHotUpdate()
         {
-            try { hotUpdate?.Dispose(); }
-            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
-            {
-                Debug.LogWarning("Could not remove the showcase update fixture: " + error.Message);
-            }
+            var update = hotUpdate;
             hotUpdate = null;
+            update?.Dispose();
         }
 
         public void LoadSampleBundle()

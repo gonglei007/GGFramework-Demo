@@ -59,7 +59,7 @@
       "hash": "faaf563ac508046e2b88c02e8c33be65392bfa4e"
     },
     "com.gonglei.ggframework.ggrendering.effects": {
-      "version": "https://github.com/gonglei007/GGFramework-GGRendering.git?path=/Effects#v0.1.0-preview.2",
+      "version": "https://github.com/gonglei007/GGFramework-GGRendering.git?path=/Effects#1d0365a98800b71782f2237b720e64a0d61dd93b",
       "depth": 0,
       "source": "git",
       "dependencies": {
@@ -67,7 +67,7 @@
         "com.unity.modules.particlesystem": "1.0.0",
         "com.unity.modules.imgui": "1.0.0"
       },
-      "hash": "8cc91e54ada96d399c179eb4b08923d4f9b9c848"
+      "hash": "1d0365a98800b71782f2237b720e64a0d61dd93b"
     },
     "com.gonglei.ggframework.ggresource.groups": {
       "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/GGResource/Packages/com.gonglei.ggframework.ggresource.groups#747d8a0dc0897d4e116f434cf1a2a0c07aea7995",

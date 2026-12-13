@@ -1,5 +1,21 @@
 # 体验大厅验收记录
 
+## 大厅退出与特效释放异常
+
+2026-12-13，Unity `6000.7.0f1` 独立克隆本地回归 **11/11 阶段通过**。Demo 的 manifest 和 UPM 锁文件固定到 [GGRendering `1d0365a`](https://github.com/gonglei007/GGFramework-GGRendering/commit/1d0365a98800b71782f2237b720e64a0d61dd93b)，包缓存中的播放器和测试源码已与该提交核对。
+
+| 检查 | Editor | Windows x64 Mono Player |
+| --- | --- | --- |
+| 启动与故障注入 | 23/23 | 23/23 |
+| 大厅生命周期 | 三轮各 42/42 | 42/42 |
+| 大厅冒烟 | 119/119 | 118/118 |
+
+Edit Mode **188/188**，含 Effects 六个用例。音频 Play Mode **15/15**，Windows Player UGUI **14/14**。
+
+[故障用例](client-startup-showcase.md#大厅退出时的异常处理)在联机大厅注入一个释放时抛错的交接资源。重复退出只报告一次原始错误，交接数据已释放，会话已登出。预览场景卸载后租约归零，缓存纹理和池对象已销毁，旧事件总线无法再更新金币。后续联机启动和受保护请求成功。
+
+旧依赖下单独预跑启动测试时，Editor 在进入 Play Mode 期间多次重新编译，触发 100 秒超时。使用上述固定提交按标准回归顺序执行时，启动阶段在原超时限制内完成。Editor 启动日志仍出现 `UnityEditor.Search.SearchDatabase` 建索引时的 `ArgumentOutOfRangeException`，调用栈位于编辑器搜索模块。Windows Player 启动日志未出现该异常。
+
 ## GGUser 可选启动适配验收
 
 2026-12-13，独立单机 Unity `6000.7.0f1` 宿主仅安装 Core 和 ClientStartup，在 Editor 和 Windows Player 中运行模拟本地读档与进入游戏的最小启动流程。两个环境均通过，包锁文件和运行时程序集检查均确认没有安装或加载 GGUser。

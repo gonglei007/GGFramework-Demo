@@ -100,10 +100,10 @@ namespace GGFramework.Demo
             attempt?.Cancel();
         }
 
-        private void DisposeLoopbackHttp()
+        private void DisposeLoopbackHttp(ShowcaseCleanup cleanup)
         {
-            CancelLoopbackRequest();
-            httpClient?.Dispose();
+            cleanup.Run("HTTP request", CancelLoopbackRequest);
+            cleanup.Run("HTTP client", () => httpClient?.Dispose());
             httpClient = null;
         }
     }

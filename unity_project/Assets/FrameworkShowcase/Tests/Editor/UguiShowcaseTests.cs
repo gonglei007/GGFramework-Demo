@@ -123,9 +123,9 @@ namespace GGFramework.Demo.Tests
             Assert.That(waiting.Find("Status").gameObject.activeInHierarchy, Is.True);
             yield return new WaitForSecondsRealtime(1.1f);
             Assert.That(waiting.gameObject.activeInHierarchy, Is.False);
-            navigation.GetMethod("ReturnToLobby").Invoke(null, null);
-            yield return WaitForScene(LobbyScene);
-            Assert.That(GameObject.FindWithTag("UIRoot").name, Is.EqualTo("Showcase UI Root"));
+            navigation.GetMethod("ReturnToStartup").Invoke(null, null);
+            yield return WaitForScene("Assets/FrameworkShowcase/Scenes/ClientStartup.unity");
+            Assert.That(GameObject.FindWithTag("UIRoot"), Is.Null);
             var review = System.Type.GetType("GGFramework.Demo.ShowcaseUguiSmoke, Assembly-CSharp", true);
             var evidence = new System.Collections.Generic.List<string>();
             yield return (IEnumerator)review.GetMethod("Exercise").Invoke(null, new object[] { evidence });

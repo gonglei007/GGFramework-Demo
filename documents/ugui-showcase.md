@@ -3,7 +3,7 @@
 1. 打开 `unity_project`，运行体验大厅场景 `Assets/FrameworkShowcase/Scenes/FrameworkShowcase.unity`。
 2. 在「开始体验」点击「新版 GGUI · UGUI 体验」。也可以直接打开同目录下的 `UguiDemo.unity`。
 3. 打开页面所属窗口，再切到详情页。返回首页后试用模态框、加载进度和等待提示。
-4. 点击右上角的 **Back to showcase** 回到大厅。
+4. 点击右上角的 **Back to startup** 回到 ClientStartup，可重新选择离线或联机进入大厅。
 
 示例通过 UPM 固定安装 [GGUI UGUI 0.1.0-preview.4](https://github.com/gonglei007/GGFramework-GGUI/tree/ugui-v0.1.0-preview.4/UGUI)。Demo 保留场景和引导脚本，包提供页面、Layer、窗口和通用叠层。引导脚本保留原场景 GUID。主大厅的页面栈和详情窗口同样使用该包。两个场景各自创建 UI 实例和 Canvas，旧业务场景与热更 Prefab 继续使用原有组件。
 

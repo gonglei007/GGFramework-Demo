@@ -29,22 +29,32 @@ namespace GGFramework.Demo.Editor
         public static void Open()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            EditorSceneManager.OpenScene(ScenePath);
+            EditorSceneManager.OpenScene(StartupShowcase.ScenePath);
         }
 
         [MenuItem("GGFramework/Demo/Play Showcase")]
         public static void Play()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            EditorSceneManager.OpenScene(ScenePath);
+            if (!File.Exists(Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles/manifest.json")))
+                BuildSampleBundles();
+            EditorSceneManager.OpenScene(StartupShowcase.ScenePath);
             EditorApplication.isPlaying = true;
         }
 
         [MenuItem("GGFramework/Demo/Play Client Startup")]
-        public static void PlayClientStartup()
+        public static void PlayClientStartup() => Play();
+
+        [MenuItem("GGFramework/Demo/Modules/Play Feature Lobby")]
+        public static void PlayFeatureLobby() => PlayModule(ScenePath);
+
+        [MenuItem("GGFramework/Demo/Modules/Play UGUI Sample")]
+        public static void PlayUguiSample() => PlayModule(ShowcaseUguiNavigation.ScenePath);
+
+        private static void PlayModule(string scene)
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            EditorSceneManager.OpenScene(StartupShowcase.ScenePath);
+            EditorSceneManager.OpenScene(scene);
             EditorApplication.isPlaying = true;
         }
 
@@ -145,6 +155,13 @@ namespace GGFramework.Demo.Editor
         [MenuItem("GGFramework/Demo/Build Windows Showcase")]
         public static void BuildWindowsShowcase()
         {
+            var enabled = Array.FindAll(EditorBuildSettings.scenes, scene => scene.enabled);
+            var scenes = Array.ConvertAll(enabled, scene => scene.path);
+            if (scenes.Length == 0 || scenes[0] != StartupShowcase.ScenePath ||
+                !Array.Exists(scenes, scene => scene == ScenePath) ||
+                !Array.Exists(scenes, scene => scene == ShowcaseUguiNavigation.ScenePath))
+                throw new InvalidOperationException("Enable ClientStartup as the first build scene and keep the lobby and UGUI sample enabled.");
+
             BuildSampleBundlesForTarget(BuildTarget.StandaloneWindows64);
             Directory.CreateDirectory("output/showcase");
             var previousHttpPolicy = PlayerSettings.insecureHttpOption;
@@ -154,7 +171,7 @@ namespace GGFramework.Demo.Editor
                 PlayerSettings.insecureHttpOption = InsecureHttpOption.DevelopmentOnly;
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
-                    scenes = new[] { ScenePath, ShowcaseUguiNavigation.ScenePath, StartupShowcase.ScenePath },
+                    scenes = scenes,
                     locationPathName = "output/showcase/GGFrameworkDemo.exe",
                     target = BuildTarget.StandaloneWindows64,
                     options = BuildOptions.Development

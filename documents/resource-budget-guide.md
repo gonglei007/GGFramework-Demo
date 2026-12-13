@@ -1,6 +1,6 @@
 # Core 0.4 预览：资源预算与请求队列
 
-Demo 固定依赖公开标签 [`v0.4.0-preview.3`](https://github.com/gonglei007/GGFramework-Core/tree/v0.4.0-preview.3)，单独克隆后即可运行。Unity 菜单 **GGFramework → Demo → Play Showcase**，进入左侧 **资源预算 / 队列**。本页不需要打包 Bundle、服务端或渠道账号。
+Demo 固定依赖公开标签 [`v0.4.0-preview.3`](https://github.com/gonglei007/GGFramework-Core/tree/v0.4.0-preview.3)，单独克隆后即可运行。用 Unity 菜单 **GGFramework → Demo → Modules → Play Feature Lobby** 打开大厅，再进入左侧 **资源预算 / 队列**。独立体验无需生成 Bundle 或配置服务端及渠道账号。
 
 ## 缓存：预算与保护范围
 

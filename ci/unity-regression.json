@@ -243,8 +243,9 @@
       "reports": [
         {
           "source": "Logs/startup-results.txt",
-          "minimum": 23,
+          "minimum": 25,
           "required": [
+            "Default entry opens ClientStartup alone before choosing a mode",
             "Startup activates and reads v2",
             "Normal startup enters the lobby",
             "Lobby receives live startup data exactly once",
@@ -267,7 +268,8 @@
             "Retry hands off only the new online session",
             "Lobby owns live resources before a simulated release failure",
             "A failed handoff release is reported once and other startup resources are released",
-            "Lobby still clears effects, cache, event listeners and pooled objects after a release failure"
+            "Lobby still clears effects, cache, event listeners and pooled objects after a release failure",
+            "Main entry activates the lobby and unloads startup after handoff"
           ],
           "successHeader": true
         }
@@ -412,7 +414,7 @@
             "Closing a modal restores the previous focus",
             "Waiting appears and dismisses through the packaged overlay",
             "Loading reports progress and dismisses",
-            "Return restores the legacy showcase lobby"
+            "UGUI sample returns to ClientStartup without creating a lobby"
           ],
           "successHeader": true
         }
@@ -458,8 +460,9 @@
       "reports": [
         {
           "source": "startup-results.txt",
-          "minimum": 23,
+          "minimum": 25,
           "required": [
+            "Default entry opens ClientStartup alone before choosing a mode",
             "Startup activates and reads v2",
             "Normal startup enters the lobby",
             "Lobby receives live startup data exactly once",
@@ -482,7 +485,8 @@
             "Retry hands off only the new online session",
             "Lobby owns live resources before a simulated release failure",
             "A failed handoff release is reported once and other startup resources are released",
-            "Lobby still clears effects, cache, event listeners and pooled objects after a release failure"
+            "Lobby still clears effects, cache, event listeners and pooled objects after a release failure",
+            "Main entry activates the lobby and unloads startup after handoff"
           ],
           "successHeader": true
         }

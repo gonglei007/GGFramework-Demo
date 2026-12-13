@@ -72,6 +72,7 @@ namespace GGFramework.Demo
         private Request stale;
         private string status = "Choose a startup scenario.";
         private bool entering;
+        private Vector2 scroll;
 
         private void Awake()
         {
@@ -86,22 +87,27 @@ namespace GGFramework.Demo
                 status = "Startup configuration: " + error.Message;
                 return;
             }
+            flow = offlineFlow = CreateFlow(online: false);
+        }
+
+        private StartupFlow CreateFlow(bool online)
+        {
             var stages = new List<StartupStage>
             {
                 new StartupStage("Check local fixtures", CheckFixtures),
                 new StartupStage("Check update and load data", context => PrepareAsync(current, context))
             };
-            var initialize = new StartupStage("Initialize lobby data", InitializeLobby);
-            offlineFlow = new StartupFlow(new[] { stages[0], stages[1], initialize });
-            stages.Add(GameServerStartup.CreateStage(_ =>
+            if (online)
             {
-                var ticket = FrameworkShowcase.ShowcaseGameServerTicket();
-                if (current.Mode == Mode.RejectAuthentication) ticket.channelToken = "rejected-fixture-ticket";
-                return Task.FromResult(ticket);
-            }, context => CreateStartupSession(current, context), session => current.AuthenticatedSession = session));
-            stages.Add(initialize);
-            flow = offlineFlow;
-            onlineFlow = new StartupFlow(stages);
+                stages.Add(GameServerStartup.CreateStage(_ =>
+                {
+                    var ticket = FrameworkShowcase.ShowcaseGameServerTicket();
+                    if (current.Mode == Mode.RejectAuthentication) ticket.channelToken = "rejected-fixture-ticket";
+                    return Task.FromResult(ticket);
+                }, context => CreateStartupSession(current, context), session => current.AuthenticatedSession = session));
+            }
+            stages.Add(new StartupStage("Initialize lobby data", InitializeLobby));
+            return new StartupFlow(stages);
         }
 
         private static GameServerSession CreateStartupSession(Request request, StartupContext context)
@@ -249,7 +255,7 @@ namespace GGFramework.Demo
         {
             CancelCurrent();
             current = request;
-            flow = request.IsOnline ? onlineFlow : offlineFlow;
+            flow = request.IsOnline ? (onlineFlow ??= CreateFlow(online: true)) : offlineFlow;
             return flow.RunAsync();
         }
 
@@ -281,9 +287,7 @@ namespace GGFramework.Demo
 
                 entering = true;
                 status = "Entering lobby with " + request.Published.Version;
-                var (scene, _) = await LoadLobbyAsync(request, result);
-                SceneManager.SetActiveScene(scene);
-                await SceneManager.UnloadSceneAsync(gameObject.scene);
+                await EnterLobbyAsync(request, result);
             }
             catch (Exception error)
             {
@@ -295,14 +299,25 @@ namespace GGFramework.Demo
             }
         }
 
+        private async Task<FrameworkShowcase> EnterLobbyAsync(Request request, StartupStatus result)
+        {
+            var startup = gameObject.scene;
+            var (scene, lobby) = await LoadLobbyAsync(request, result);
+            SceneManager.SetActiveScene(scene);
+            await SceneManager.UnloadSceneAsync(startup);
+            return lobby;
+        }
+
         private void OnGUI()
         {
             float width = Mathf.Min(510, Screen.width - 32);
             GUILayout.BeginArea(new Rect((Screen.width - width) / 2, 45, width, Screen.height - 60), GUI.skin.box);
+            scroll = GUILayout.BeginScrollView(scroll);
             GUILayout.Label("<size=24>Client startup</size>", new GUIStyle(GUI.skin.label) { richText = true });
             GUILayout.Label(status);
             if (flow == null)
             {
+                GUILayout.EndScrollView();
                 GUILayout.EndArea();
                 return;
             }
@@ -330,6 +345,7 @@ namespace GGFramework.Demo
             if (GUILayout.Button("Deliver the old callback")) stale?.Gate?.TrySetResult(true);
             if (GUILayout.Button("Continue the current attempt")) current?.Gate?.TrySetResult(true);
             GUI.enabled = true;
+            GUILayout.EndScrollView();
             GUILayout.EndArea();
         }
 
@@ -345,13 +361,17 @@ namespace GGFramework.Demo
         {
             if (flow == null) throw new InvalidOperationException(status);
             var rows = new List<string>();
+            Require(SceneUtility.GetScenePathByBuildIndex(0) == ScenePath &&
+                SceneManager.GetActiveScene() == gameObject.scene && SceneManager.sceneCount == 1 &&
+                FindFirstObjectByType<FrameworkShowcase>() == null && onlineFlow == null,
+                "Default entry opens ClientStartup alone before choosing a mode", rows);
             var normal = new Request(Mode.Normal);
             var normalResult = await Begin(normal);
             Require(normalResult.State == StartupState.Succeeded && normal.Published?.Version == "v2",
                 "Startup activates and reads v2", rows);
             var (scene, lobby) = await LoadLobbyAsync(normal, normalResult);
             Require(true, "Normal startup enters the lobby", rows);
-            Require(normal.CreatedSession == null && lobby.StartupSession == null && lobby.AuthProfileReads == 0,
+            Require(onlineFlow == null && normal.CreatedSession == null && lobby.StartupSession == null && lobby.AuthProfileReads == 0,
                 "Offline startup skips game-server authentication", rows);
             Require(ReferenceEquals(lobby.StartupData, normal.Published) && !lobby.StartupData.IsDisposed &&
                 lobby.StartupData.Text == "GGFramework hot update payload v2",
@@ -400,6 +420,13 @@ namespace GGFramework.Demo
             await SceneManager.UnloadSceneAsync(scene);
             await VerifyCleanupAsync(rows);
             await VerifyOnlineAsync(rows);
+            var final = new Request(Mode.Online);
+            var startup = gameObject.scene;
+            var entered = await EnterLobbyAsync(final, await Begin(final));
+            Require(!startup.isLoaded && SceneManager.GetActiveScene() == entered.gameObject.scene &&
+                ReferenceEquals(entered.StartupSession, final.CreatedSession) && entered.AuthProfileReads == 1 &&
+                entered.StartupData != null && !entered.StartupData.IsDisposed,
+                "Main entry activates the lobby and unloads startup after handoff", rows);
             return "SUCCESS\n" + string.Join("\n", rows) + "\n";
         }
 
@@ -553,17 +580,27 @@ namespace GGFramework.Demo
         }
 
 #if !UNITY_EDITOR
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void OpenFromCommandLine()
-        {
-            var args = Environment.GetCommandLineArgs();
-            if (Array.IndexOf(args, "--startup") >= 0 || Array.IndexOf(args, "--showcase-startup") >= 0)
-                SceneManager.LoadSceneAsync(ScenePath);
-        }
-
         private async void Start()
         {
             var args = Environment.GetCommandLineArgs();
+            if (Array.IndexOf(args, "--showcase-ugui") < 0 && Array.IndexOf(args, "--ugui") >= 0)
+            {
+                ShowcaseUguiNavigation.Open();
+                return;
+            }
+
+            bool lifecycle = Array.IndexOf(args, "--showcase-lifecycle") >= 0;
+            bool smoke = Array.IndexOf(args, "--showcase-smoke") >= 0;
+            if (lifecycle || smoke || Array.IndexOf(args, "--showcase-lobby") >= 0)
+            {
+                await SceneManager.LoadSceneAsync(LobbyPath);
+#if DEVELOPMENT_BUILD
+                if (lifecycle && !smoke)
+                    ShowcaseLifecycleChecks.RunFromPlayerArgs(FindFirstObjectByType<FrameworkShowcase>(), args);
+#endif
+                return;
+            }
+
             if (Array.IndexOf(args, "--showcase-startup") < 0) return;
             Application.runInBackground = true;
             int index = Array.IndexOf(args, "--showcase-output");

@@ -120,12 +120,11 @@ namespace GGFramework.Demo
             yield return ShowcaseSmoke.Until(() => !loading.gameObject.activeInHierarchy, "Loading dismissal");
             ShowcaseSmoke.Check(true, "Loading reports progress and dismisses", checks);
 
-            ShowcaseUguiNavigation.ReturnToLobby();
-            yield return ShowcaseSmoke.Until(() => SceneManager.GetActiveScene().path.EndsWith("/FrameworkShowcase.unity"),
-                "Return to lobby");
-            yield return null;
-            ShowcaseSmoke.Check(GameObject.FindWithTag("UIRoot").name == "Showcase UI Root",
-                "Return restores the legacy showcase lobby", checks);
+            ShowcaseUguiNavigation.ReturnToStartup();
+            yield return ShowcaseSmoke.Until(() => SceneManager.GetActiveScene().path == StartupShowcase.ScenePath,
+                "Return to startup");
+            ShowcaseSmoke.Check(FindFirstObjectByType<StartupShowcase>() && !FindFirstObjectByType<FrameworkShowcase>(),
+                "UGUI sample returns to ClientStartup without creating a lobby", checks);
         }
 
         private static void Press(Transform root, string path) => root.Find(path).GetComponent<Button>().onClick.Invoke();

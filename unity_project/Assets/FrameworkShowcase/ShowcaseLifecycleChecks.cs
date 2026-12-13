@@ -240,17 +240,14 @@ namespace GGFramework.Demo
         }
 
 #if !UNITY_EDITOR
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void RunFromPlayerArgs()
+        internal static void RunFromPlayerArgs(FrameworkShowcase demo, string[] args)
         {
-            string[] args = Environment.GetCommandLineArgs();
-            if (Array.IndexOf(args, "--showcase-lifecycle") < 0) return;
             Application.runInBackground = true;
             string output = Path.Combine(Application.persistentDataPath, "GGFrameworkShowcase", "lifecycle");
             int index = Array.IndexOf(args, "--showcase-output");
             if (index >= 0 && index + 1 < args.Length) output = args[index + 1];
             Directory.CreateDirectory(output);
-            MainThreadDispatcher.Instance.StartCoroutine(Run(UnityEngine.Object.FindFirstObjectByType<FrameworkShowcase>(), (success, report) =>
+            MainThreadDispatcher.Instance.StartCoroutine(Run(demo, (success, report) =>
             {
                 File.WriteAllText(Path.Combine(output, "lifecycle-results.txt"), (success ? "SUCCESS\n" : "FAILURE\n") + report);
                 Application.Quit(success ? 0 : 1);

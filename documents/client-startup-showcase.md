@@ -2,7 +2,7 @@
 
 单独克隆 Demo 即可。Unity 从 GitHub 安装固定版本的 ClientStartup `0.1.0-preview.2` 和可选 GGUser 启动适配包 `0.1.0-preview.1`。[ClientStartup 提交 `7c3f47e`](https://github.com/gonglei007/GGFramework-GGClient/commit/7c3f47e9ca44938930c9030b869ed7c4409cc77c) · [认证适配包提交 `a6ace65`](https://github.com/gonglei007/GGFramework-GGUser/commit/a6ace652db0fbdc1a70ddab696833a858312f079)
 
-使用 Unity **6000.7.0f1** 打开 `unity_project`。先运行 **GGFramework → Demo → Build Sample Bundles**，再运行 **GGFramework → Demo → Play Client Startup**。Unity 也可直接打开 `Assets/FrameworkShowcase/Scenes/ClientStartup.unity`。
+使用 Unity **6000.7.0f1** 打开 `unity_project`。运行 **GGFramework → Demo → Play Showcase**，首次进入时菜单会生成示例 Bundle。直接打开 `Assets/FrameworkShowcase/Scenes/ClientStartup.unity` 前，请先运行 **Build Sample Bundles**。
 
 | 操作 | 预期结果 |
 | --- | --- |
@@ -14,9 +14,9 @@
 | **Hold a callback → Cancel → Retry from start → Deliver the old callback** | 第一次准备好数据后点取消，旧资源立即释放。重试会准备自己的数据，迟到的旧回调显示为已丢弃。点 **Continue the current attempt** 后，大厅只接收重试的数据。 |
 | **Hold an online login response → Cancel → Retry from start → Deliver the old callback** | 每次等待 `Online login response held` 再继续操作。旧会话在取消时释放，收到迟到的成功响应后仍保持退出。继续当前尝试后，大厅只接收重试会话。 |
 
-Windows x64 Player 通过 **Build Windows Showcase** 构建。在 Windows 终端运行 `GGFrameworkDemo.exe --startup` 打开独立启动场景。默认启动入口继续打开原大厅。
+Windows x64 Player 通过 **Build Windows Showcase** 构建。直接运行 `GGFrameworkDemo.exe` 即可打开 ClientStartup，已有的 `--startup` 用法也会进入同一场景。离线和联机成功后都进入同一大厅，交接完成后启动场景卸载。大厅中的 **返回客户端启动** 可重新选择模式。
 
-包运行阶段、管理交接资源并隔离旧尝试。Demo 提供回环服务、热更适配和大厅跳转，每次尝试使用独立的临时版本目录。已发布的 [ClientStartup `v0.1.0-preview.1`](https://github.com/gonglei007/GGFramework-GGClient/releases/tag/v0.1.0-preview.1) 对应上一轮启动体验。
+ClientStartup 运行阶段、管理交接资源并隔离旧尝试。Demo 提供回环服务、热更适配和大厅跳转，每次尝试使用独立的临时版本目录。选择联机时，Demo 才创建包含 GGUser 认证阶段的流程；进入大厅后由交接对象持有该会话。已发布的 [ClientStartup `v0.1.0-preview.1`](https://github.com/gonglei007/GGFramework-GGClient/releases/tag/v0.1.0-preview.1) 对应上一轮启动体验。
 
 ## Demo 如何接线
 
@@ -57,6 +57,6 @@ Windows x64 Player 通过 **Build Windows Showcase** 构建。在 Windows 终端
 
 启动阶段仍由 `StartupFlow` 编排。回退要求先成功安装 v1，因此该示例需要能访问更新服务以取得基线。配置错误会在启动页显示。自定义 Player 构建是否允许明文 HTTP 由 Unity 的 Player Settings 决定，远程服务可使用 HTTPS。
 
-自动验证使用随仓库提供的配置。运行菜单 **Run Startup Smoke Tests**，或执行 `GGFrameworkDemo.exe --showcase-startup --showcase-output <目录>`。Editor 与 Windows Player 均验证实际数据交接、大厅卸载释放、初始化失败清理、热更回退，以及取消后迟到的结果不会影响重试。[本地资源交接验收](showcase-verification.md#clientstartup-资源交接独立克隆验收) · [上一版远端验收](showcase-verification.md#clientstartup-接入的远端-unity-regression)
+自动验证使用随仓库提供的配置。运行菜单 **Run Startup Smoke Tests**，或执行 `GGFrameworkDemo.exe --showcase-startup --showcase-output <目录>`。Editor 与 Windows Player 均验证 ClientStartup 为首场景、选择前大厅尚未创建、离线跳过认证、联机会话交接，以及切换为活动大厅后卸载启动场景。还会检查大厅卸载释放、初始化失败清理、热更回退与迟到结果隔离。[本地资源交接验收](showcase-verification.md#clientstartup-资源交接独立克隆验收) · [上一版远端验收](showcase-verification.md#clientstartup-接入的远端-unity-regression)
 
 Demo 的离线按钮只跳过认证阶段，其他大厅功能仍使用 GGUser。纯单机宿主安装 Core 和 ClientStartup 即可，注册本地读档和初始化等阶段。[可选适配包](https://github.com/gonglei007/GGFramework-GGUser/blob/a6ace652db0fbdc1a70ddab696833a858312f079/Startup/README.md)

@@ -1,5 +1,19 @@
 # 体验大厅验收记录
 
+## ClientStartup 作为 Demo 默认入口
+
+2026-12-13，使用 Unity `6000.7.0f1` 在独立 Demo 克隆中运行 [Unity 回归契约](../ci/unity-regression.json)，**11/11 阶段通过**。
+
+| 检查 | Editor | Windows x64 Mono Player |
+| --- | --- | --- |
+| 默认启动、会话交接与清理 | 25/25 | 25/25 |
+| 独立功能大厅冒烟 | 119/119 | 118/118 |
+| 大厅生命周期 | 三轮各 42/42 | 42/42 |
+
+两端验证 ClientStartup 为首场景，选择模式前没有创建大厅。离线流程跳过认证，联机大厅使用交接会话发起受保护请求。交接成功后大厅成为活动场景，启动场景卸载。热更回退、取消重试和退出清理继续通过。Windows Player 的独立 UGUI 示例 **14/14**，验证返回 ClientStartup 时没有直接创建大厅。另有 Edit Mode **188/188** 和音频 Play Mode **15/15** 通过。
+
+[主入口与独立模块入口](client-startup-showcase.md)
+
 ## 大厅退出与特效释放异常
 
 2026-12-13，Unity `6000.7.0f1` 独立克隆本地回归 **11/11 阶段通过**。Demo 的 manifest 和 UPM 锁文件固定到 [GGRendering `1d0365a`](https://github.com/gonglei007/GGFramework-GGRendering/commit/1d0365a98800b71782f2237b720e64a0d61dd93b)，包缓存中的播放器和测试源码已与该提交核对。

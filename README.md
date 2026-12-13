@@ -14,7 +14,7 @@ GGFramework 的 Unity 集成演示与开发者体验大厅，覆盖 Core 基础�
 
 **Demo 体验** · [架构文档](https://github.com/gonglei007/GGFramework-Docs) · [Core](https://github.com/gonglei007/GGFramework-Core) · [GGResource](https://github.com/gonglei007/GGFramework-GGResource) · [GGNetwork](https://github.com/gonglei007/GGFramework-GGNetwork) · [GGUI](https://github.com/gonglei007/GGFramework-GGUI) · [GGUser](https://github.com/gonglei007/GGFramework-GGUser)
 
-> **体验入口**：使用 Unity 菜单 **GGFramework → Demo → Play Showcase** 打开功能大厅。[功能截图](#功能截图) · [操作指南](https://github.com/gonglei007/GGFramework-Demo/blob/main/documents/showcase-guide.md) · [验收记录](documents/showcase-verification.md)。
+> **体验入口**：使用 Unity 菜单 **GGFramework → Demo → Play Showcase**，在 ClientStartup 选择离线或联机，再进入功能大厅。[功能截图](#功能截图) · [操作指南](https://github.com/gonglei007/GGFramework-Demo/blob/main/documents/showcase-guide.md) · [验收记录](documents/showcase-verification.md)。
 
 ## 模块关系
 
@@ -44,15 +44,15 @@ WebSocket 长连接通过 UPM 使用 GGNetwork WebSocket `0.1.0-preview.1`。Dem
 
 1. 安装 Git 并单独克隆本仓库：`git clone https://github.com/gonglei007/GGFramework-Demo.git`。
 2. 用 **Unity 6000.7.0f1** 打开 `unity_project`，等待导入完成。
-3. 选择菜单 **GGFramework → Demo → Play Showcase**，或打开 `Assets/FrameworkShowcase/Scenes/FrameworkShowcase.unity` 后播放。
+3. 选择菜单 **GGFramework → Demo → Play Showcase**。菜单首次进入时会生成示例 Bundle。也可先执行 **Build Sample Bundles**，再打开 `Assets/FrameworkShowcase/Scenes/ClientStartup.unity` 后播放。选择离线或联机进入同一大厅。
 4. 从侧栏选择功能页，按右侧操作指引运行示例，在「操作记录」中查看实际回调。
 5. 资源页的真实 AssetBundle 示例先执行 **Build Sample Bundles**。之后可用 **Run Smoke Tests** 验证主要流程。
 6. 打开 **资源预算 / 队列**，体验 Core 预览版的 LRU / 范围保护、请求去重 / FIFO / 取消回调隔离；[逐步操作指南](documents/resource-budget-guide.md)列出预期计数和释放结果。
 7. 在资源页点击 **验证热更切换与回退**。Demo 通过回环 HTTP 下载真实 Bundle，激活 v1 和 v2，拒绝校验失败的 v3，再模拟 v2 文件缺失并从 v1 重新读取 Bundle。
 
-默认构建入口已设为体验大厅。无需旧业务服务器、热更包或渠道账号；本机 HTTP 服务随播放启停。模拟支付仅产生本地事件。
+通过 **Build Windows Showcase** 构建后，直接运行 `GGFrameworkDemo.exe` 可打开同一启动场景。体验使用本机 HTTP 服务和模拟支付。
 
-体验独立启动流程时，先执行 **Build Sample Bundles**，再选 **Play Client Startup**。Windows Player 用 `GGFrameworkDemo.exe --startup` 进入该场景。[启动体验与实拍](documents/client-startup-showcase.md)
+单独调试时可从 **GGFramework → Demo → Modules** 打开 **Play Feature Lobby** 或 **Play UGUI Sample**。Windows Player 分别支持 `--showcase-lobby` 和 `--ugui`。[启动体验与实拍](documents/client-startup-showcase.md)
 
 热更示例通过 UPM 使用 **GGResource Bundle Version Store 0.1.0-preview.1**。文件下载通过 GGNetwork Transport 的 `FileDownloadClient` 直接落盘，热更示例独立管理自己的下载任务。示例构建会生成完整清单及发布端 SHA-256。Editor 和 Windows Player 的冒烟回归使用独立临时版本库，验证 v1 安装、v2 激活、v3 校验失败和 v2 缺失后的 v1 回退。 [版本库说明](https://github.com/gonglei007/GGFramework-GGResource/tree/versioning-v0.1.0-preview.1/GGResource/Packages/com.gonglei.ggframework.ggresource.versioning) · [下载 API](https://github.com/gonglei007/GGFramework-GGNetwork/blob/transport-v0.1.0-preview.5/Transport/README.md#streaming-file-downloads)
 

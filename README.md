@@ -4,6 +4,8 @@
 
 启动资源交接示例使用 GitHub 上的 ClientStartup `0.1.0-preview.2` 开发提交。Unity 会按 manifest 和锁文件自动安装，不需要同级 GGClient 仓库。[启动资源交接](documents/client-startup-showcase.md)
 
+联机和离线从同一个启动场景选择。Demo 的联机适配包固定到 GitHub 提交，单独克隆 Demo 即可体验。[联机与离线启动](documents/client-startup-showcase.md)
+
 GGFramework 的 Unity 集成演示与开发者体验大厅，覆盖 Core 基础能力、资源与热更、HTTP／WebSocket／HttpDNS、UI 导航、渠道 SDK 与游戏服认证、Lua、音频和存档。
 
 [![Unity 6000.7.0f1](https://img.shields.io/badge/Unity-6000.7.0f1-222222?logo=unity)](https://github.com/gonglei007/GGFramework-Demo/blob/main/unity_project/ProjectSettings/ProjectVersion.txt) [![Core dependency v0.4.0-preview.3](https://img.shields.io/badge/Core_dependency-v0.4.0--preview.3-2563eb)](https://github.com/gonglei007/GGFramework-Core/tree/v0.4.0-preview.3) [![Branch main](https://img.shields.io/badge/Branch-main-64748b)](https://github.com/gonglei007/GGFramework-Demo/tree/main)

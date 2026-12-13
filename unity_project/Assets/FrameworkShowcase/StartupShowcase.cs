@@ -5,6 +5,8 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using GGFramework.GGClient.Startup;
+using GGFramework.GGUser.Auth;
+using GGFramework.GGUser.Startup;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -15,7 +17,7 @@ namespace GGFramework.Demo
         public const string ScenePath = "Assets/FrameworkShowcase/Scenes/ClientStartup.unity";
         public const string LobbyPath = "Assets/FrameworkShowcase/Scenes/FrameworkShowcase.unity";
 
-        private enum Mode { Normal, Fallback, FailInitialization, Held }
+        private enum Mode { Normal, Fallback, FailInitialization, Held, Online, RejectAuthentication, OnlineFailInitialization, OnlineHeld }
 
         internal sealed class LobbyData : IDisposable
         {
@@ -44,17 +46,26 @@ namespace GGFramework.Demo
             public Request(Mode mode)
             {
                 Mode = mode;
-                if (mode == Mode.Held) Gate = new TaskCompletionSource<bool>();
+                if (mode == Mode.Held || mode == Mode.OnlineHeld) Gate = new TaskCompletionSource<bool>();
+                if (mode == Mode.OnlineHeld) ReplyHeld = new TaskCompletionSource<bool>();
             }
 
             public Mode Mode { get; }
+            public bool IsOnline => Mode == Mode.Online || Mode == Mode.RejectAuthentication ||
+                Mode == Mode.OnlineFailInitialization || Mode == Mode.OnlineHeld;
             public TaskCompletionSource<bool> Gate { get; }
+            public TaskCompletionSource<bool> ReplyHeld { get; }
             public bool Discarded { get; set; }
             public LobbyData Prepared { get; set; }
             public LobbyData Published { get; set; }
+            public ShowcaseServer AuthServer { get; set; }
+            public GameServerSession CreatedSession { get; set; }
+            public GameServerSession AuthenticatedSession { get; set; }
         }
 
         private StartupFlow flow;
+        private StartupFlow offlineFlow;
+        private StartupFlow onlineFlow;
         private StartupShowcaseSettings settings;
         private Request current;
         private Request stale;
@@ -74,12 +85,60 @@ namespace GGFramework.Demo
                 status = "Startup configuration: " + error.Message;
                 return;
             }
-            flow = new StartupFlow(new[]
+            var stages = new List<StartupStage>
             {
                 new StartupStage("Check local fixtures", CheckFixtures),
-                new StartupStage("Check update and load data", context => PrepareAsync(current, context)),
-                new StartupStage("Initialize lobby data", InitializeLobby)
-            });
+                new StartupStage("Check update and load data", context => PrepareAsync(current, context))
+            };
+            var initialize = new StartupStage("Initialize lobby data", InitializeLobby);
+            offlineFlow = new StartupFlow(new[] { stages[0], stages[1], initialize });
+            stages.Add(GameServerStartup.CreateStage(_ =>
+            {
+                var ticket = FrameworkShowcase.ShowcaseGameServerTicket();
+                if (current.Mode == Mode.RejectAuthentication) ticket.channelToken = "rejected-fixture-ticket";
+                return Task.FromResult(ticket);
+            }, context => CreateStartupSession(current, context), session => current.AuthenticatedSession = session));
+            stages.Add(initialize);
+            flow = offlineFlow;
+            onlineFlow = new StartupFlow(stages);
+        }
+
+        private static GameServerSession CreateStartupSession(Request request, StartupContext context)
+        {
+            var server = new ShowcaseServer(BundleDirectory);
+            context.TryOwn(server, transferOnSuccess: true);
+            var transport = new GGNetworkGameServerTransport();
+            context.TryOwn(transport, transferOnSuccess: true);
+            request.AuthServer = server;
+            IGameServerTransport requests = request.Mode == Mode.OnlineHeld
+                ? new HeldLoginTransport(transport, request, context) : transport;
+            return request.CreatedSession = new GameServerSession(new Uri(server.Address), requests);
+        }
+
+        private sealed class HeldLoginTransport : IGameServerTransport
+        {
+            private readonly IGameServerTransport inner;
+            private readonly Request request;
+            private readonly StartupContext context;
+
+            public HeldLoginTransport(IGameServerTransport inner, Request request, StartupContext context)
+            {
+                this.inner = inner;
+                this.request = request;
+                this.context = context;
+            }
+
+            public async Task<GameServerHttpResponse> PostAsync(Uri uri, string json, string bearerToken, CancellationToken token)
+            {
+                var response = await inner.PostAsync(uri, json, bearerToken, token);
+                if (uri.AbsolutePath == ShowcaseAuthFixture.Login && !request.ReplyHeld.Task.IsCompleted)
+                {
+                    request.ReplyHeld.SetResult(response.IsSuccess);
+                    await request.Gate.Task;
+                    request.Discarded = !context.IsCurrent;
+                }
+                return response;
+            }
         }
 
         private static string BundleDirectory => Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles");
@@ -96,7 +155,7 @@ namespace GGFramework.Demo
         {
             if (current.Published == null || current.Published.IsDisposed)
                 throw new InvalidOperationException("Startup has no verified data version.");
-            if (current.Mode == Mode.FailInitialization)
+            if (current.Mode == Mode.FailInitialization || current.Mode == Mode.OnlineFailInitialization)
                 throw new InvalidOperationException("Simulated lobby initialization failure.");
             return Task.CompletedTask;
         }
@@ -107,7 +166,7 @@ namespace GGFramework.Demo
             var data = new LobbyData(version, text);
             if (!context.TryOwn(data, transferOnSuccess: true)) return;
             request.Prepared = data;
-            if (request.Gate != null)
+            if (request.Mode == Mode.Held)
             {
                 // Simulate a provider that completes even after its caller cancelled.
                 await request.Gate.Task;
@@ -188,6 +247,7 @@ namespace GGFramework.Demo
         {
             CancelCurrent();
             current = request;
+            flow = request.IsOnline ? onlineFlow : offlineFlow;
             return flow.RunAsync();
         }
 
@@ -248,14 +308,21 @@ namespace GGFramework.Demo
             var step = flow.Current;
             GUILayout.Label($"{step.State}  ·  {step.CompletedStages}/{step.TotalStages}  {step.Stage}");
             if (stale?.Discarded == true) GUILayout.Label("Late result discarded.");
+            if (current?.ReplyHeld?.Task.IsCompletedSuccessfully == true && !current.Gate.Task.IsCompleted)
+                GUILayout.Label(current.CreatedSession.State == GameServerSessionState.SignedOut && step.State == StartupState.Cancelled
+                    ? "Online session released." : "Online login response held.");
             if (current?.Prepared != null)
                 GUILayout.Label(current.Prepared.IsDisposed ? "Prepared data released." : "Prepared data ready.");
             GUI.enabled = !entering;
-            if (GUILayout.Button("Start normally · activate v2")) Present(Mode.Normal);
+            if (GUILayout.Button("Start offline · activate v2")) Present(Mode.Normal);
+            if (GUILayout.Button("Start online · sign in")) Present(Mode.Online);
             string fallbackLabel = settings.AllowFallback ? "Reject corrupt update · use v1" : "Reject corrupt update · stop";
             if (GUILayout.Button(fallbackLabel)) Present(Mode.Fallback);
             if (GUILayout.Button("Fail lobby initialization")) Present(Mode.FailInitialization);
             if (GUILayout.Button("Hold a callback")) Present(Mode.Held);
+            if (GUILayout.Button("Reject online authentication")) Present(Mode.RejectAuthentication);
+            if (GUILayout.Button("Fail initialization after sign-in")) Present(Mode.OnlineFailInitialization);
+            if (GUILayout.Button("Hold an online login response")) Present(Mode.OnlineHeld);
             if (GUILayout.Button("Cancel")) { CancelCurrent(); status = "Cancelled"; }
             if (GUILayout.Button("Retry from start")) Present(current?.Mode ?? Mode.Normal);
             if (GUILayout.Button("Deliver the old callback")) stale?.Gate?.TrySetResult(true);
@@ -266,7 +333,8 @@ namespace GGFramework.Demo
 
         private void OnDestroy()
         {
-            flow?.Dispose();
+            onlineFlow?.Dispose();
+            offlineFlow?.Dispose();
             current?.Gate?.TrySetResult(true);
             stale?.Gate?.TrySetResult(true);
         }
@@ -281,6 +349,8 @@ namespace GGFramework.Demo
                 "Startup activates and reads v2", rows);
             var (scene, lobby) = await LoadLobbyAsync(normal, normalResult);
             Require(true, "Normal startup enters the lobby", rows);
+            Require(normal.CreatedSession == null && lobby.StartupSession == null && lobby.AuthProfileReads == 0,
+                "Offline startup skips game-server authentication", rows);
             Require(ReferenceEquals(lobby.StartupData, normal.Published) && !lobby.StartupData.IsDisposed &&
                 lobby.StartupData.Text == "GGFramework hot update payload v2",
                 "Lobby receives live startup data exactly once", rows);
@@ -326,7 +396,66 @@ namespace GGFramework.Demo
                 !ReferenceEquals(lobby.StartupData, old.Prepared) && !flow.TryTakeHandoff(retried, out _),
                 "Only the successful retry hands its data to the lobby", rows);
             await SceneManager.UnloadSceneAsync(scene);
+            await VerifyOnlineAsync(rows);
             return "SUCCESS\n" + string.Join("\n", rows) + "\n";
+        }
+
+        private async Task VerifyOnlineAsync(List<string> rows)
+        {
+            var online = new Request(Mode.Online);
+            var onlineResult = await Begin(online);
+            var (scene, lobby) = await LoadLobbyAsync(online, onlineResult);
+            Require(ReferenceEquals(lobby.StartupSession, online.CreatedSession) && lobby.AuthSignedIn &&
+                lobby.AuthProfileReads == 1 && lobby.StartupSession.UserId == ShowcaseAuthFixture.ChannelUid,
+                "Online lobby reads a protected profile with the handed-off session", rows);
+            await SceneManager.UnloadSceneAsync(scene);
+            Require(online.CreatedSession.State == GameServerSessionState.SignedOut && online.CreatedSession.UserId == null,
+                "Leaving the online lobby releases the handed-off session", rows);
+
+            await VerifyOnlineFailureAsync(Mode.RejectAuthentication, "Authenticate game server",
+                "Rejected authentication releases the attempt session", rows);
+            await VerifyOnlineFailureAsync(Mode.OnlineFailInitialization, "Initialize lobby data",
+                "Initialization failure after login releases the attempt session", rows);
+
+            var old = new Request(Mode.OnlineHeld);
+            var pending = Begin(old);
+            await WaitForLoginReplyAsync(old, pending);
+            CancelCurrent();
+            Require(old.CreatedSession.State == GameServerSessionState.SignedOut && old.CreatedSession.UserId == null &&
+                !pending.IsCompleted, "Cancel releases the online session before the login response arrives", rows);
+
+            var replacement = new Request(Mode.OnlineHeld);
+            var retry = Begin(replacement);
+            await WaitForLoginReplyAsync(replacement, retry);
+            old.Gate.SetResult(true);
+            var cancelled = await pending;
+            Require(cancelled.State == StartupState.Cancelled && old.Discarded && old.AuthenticatedSession == null &&
+                old.CreatedSession.State == GameServerSessionState.SignedOut && old.CreatedSession.UserId == null &&
+                replacement.AuthenticatedSession == null && flow.Current.State == StartupState.Running &&
+                !flow.TryTakeHandoff(cancelled, out _), "Late online login cannot restore the old session or alter the retry", rows);
+
+            replacement.Gate.SetResult(true);
+            (scene, lobby) = await LoadLobbyAsync(replacement, await retry);
+            Require(ReferenceEquals(lobby.StartupSession, replacement.CreatedSession) &&
+                !ReferenceEquals(lobby.StartupSession, old.CreatedSession) && lobby.AuthProfileReads == 1,
+                "Retry hands off only the new online session", rows);
+            await SceneManager.UnloadSceneAsync(scene);
+        }
+
+        private async Task VerifyOnlineFailureAsync(Mode mode, string stage, string message, List<string> rows)
+        {
+            var request = new Request(mode);
+            var result = await Begin(request);
+            Require(result.State == StartupState.Failed && result.Stage == stage &&
+                request.CreatedSession?.State == GameServerSessionState.SignedOut && request.CreatedSession.UserId == null &&
+                request.Prepared?.IsDisposed == true && !flow.TryTakeHandoff(result, out _) &&
+                !SceneManager.GetSceneByPath(settings.LobbyScene).isLoaded, message, rows);
+        }
+
+        private static async Task WaitForLoginReplyAsync(Request request, Task<StartupStatus> running)
+        {
+            if (await Task.WhenAny(request.ReplyHeld.Task, running) != request.ReplyHeld.Task || !await request.ReplyHeld.Task)
+                throw new InvalidOperationException("The fixture did not produce a successful held login response.");
         }
 
         private static async Task WaitForPreparationAsync(Request request, Task<StartupStatus> attempt)
@@ -348,8 +477,9 @@ namespace GGFramework.Demo
                 if (!this || current != request || !root)
                     throw new InvalidOperationException("Cannot find the real showcase lobby.");
                 var lobby = root.GetComponent<FrameworkShowcase>();
-                lobby.AcceptStartupHandoff(handoff, request.Published);
+                lobby.AcceptStartupHandoff(handoff, request.Published, request.AuthenticatedSession, request.AuthServer);
                 handoff = null;
+                await lobby.ReadStartupProfileAsync();
                 return (scene, lobby);
             }
             finally

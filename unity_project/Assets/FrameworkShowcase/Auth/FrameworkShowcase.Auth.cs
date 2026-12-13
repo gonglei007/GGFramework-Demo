@@ -11,16 +11,19 @@ namespace GGFramework.Demo
     {
         private GameServerSession authSession;
         private GGNetworkGameServerTransport authTransport;
+        private ShowcaseServer startupAuthServer;
+        private ShowcaseServer AuthServer => startupAuthServer ?? server;
+        internal GameServerSession StartupSession => startupAuthServer == null ? null : authSession;
 
         public bool AuthBusy { get; private set; }
         public bool AuthSignedIn => authSession?.State == GameServerSessionState.SignedIn;
         public bool AuthNeedsLogin => authSession?.State == GameServerSessionState.ReauthenticationRequired;
-        public bool AuthServerSessionActive => server?.Auth.HasSession == true;
+        public bool AuthServerSessionActive => AuthServer?.Auth.HasSession == true;
         public int AuthGeneration { get; private set; }
         public int AuthProfileReads { get; private set; }
-        public int AuthRefreshSuccesses => server?.Auth.AcceptedRefreshes ?? 0;
-        public int AuthRefreshFailures => server?.Auth.RejectedRefreshes ?? 0;
-        public int AuthUnauthorizedResponses => server?.Auth.UnauthorizedProfiles ?? 0;
+        public int AuthRefreshSuccesses => AuthServer?.Auth.AcceptedRefreshes ?? 0;
+        public int AuthRefreshFailures => AuthServer?.Auth.RejectedRefreshes ?? 0;
+        public int AuthUnauthorizedResponses => AuthServer?.Auth.UnauthorizedProfiles ?? 0;
         public bool AuthLogoutConfirmed { get; private set; }
         public string AuthStatus { get; private set; } = "未登录游戏服";
 
@@ -44,7 +47,7 @@ namespace GGFramework.Demo
 
         public void ExpireShowcaseGameToken(bool rejectRefresh)
         {
-            if (AuthBusy || !AuthSignedIn || server?.Auth.ExpireAccess(rejectRefresh) != true) return;
+            if (AuthBusy || !AuthSignedIn || AuthServer?.Auth.ExpireAccess(rejectRefresh) != true) return;
             Log(rejectRefresh ? "服务端已使访问 Token 过期并撤销刷新票据。" : "服务端已使访问 Token 过期。");
             ReadShowcaseGameProfile();
         }
@@ -83,15 +86,24 @@ namespace GGFramework.Demo
             SetAuthStatus($"已登录 · 会话 #{generation} · 金币 {Value(profile, "coins")}");
         }
 
-        private async void RunAuth(string pending, Func<GameServerSession, Task> operation)
+        internal Task ReadStartupProfileAsync() => StartupSession == null ? Task.CompletedTask :
+            RunAuthAsync("正在使用启动阶段交接的会话读取游戏资料…", ReadProfile);
+
+        private async void RunAuth(string pending, Func<GameServerSession, Task> operation) =>
+            await RunAuthAsync(pending, operation);
+
+        private async Task RunAuthAsync(string pending, Func<GameServerSession, Task> operation)
         {
-            if (disposed || server == null || AuthBusy) return;
+            if (disposed || AuthServer == null || AuthBusy) return;
             AuthBusy = true;
             AuthStatus = pending;
             try
             {
-                authTransport ??= new GGNetworkGameServerTransport();
-                authSession ??= new GameServerSession(new Uri(server.Address), authTransport);
+                if (authSession == null)
+                {
+                    authTransport ??= new GGNetworkGameServerTransport();
+                    authSession = new GameServerSession(new Uri(AuthServer.Address), authTransport);
+                }
                 await operation(authSession);
             }
             catch (Exception)
@@ -108,7 +120,7 @@ namespace GGFramework.Demo
         private static string Value(JObject data, string key) =>
             data.TryGetValue(key, out var value) ? value?.ToString() : null;
 
-        private static LoginResult ShowcaseGameServerTicket() => new LoginResult
+        internal static LoginResult ShowcaseGameServerTicket() => new LoginResult
         {
             success = true,
             channel = ShowcaseAuthFixture.Channel,
@@ -124,7 +136,7 @@ namespace GGFramework.Demo
 
         private void DisposeAuthExperience()
         {
-            authSession?.Dispose();
+            if (startupAuthServer == null) authSession?.Dispose();
             authSession = null;
             authTransport?.Dispose();
             authTransport = null;
@@ -136,7 +148,7 @@ namespace GGFramework.Demo
             GUILayout.Label(AuthStatus, textStyle);
             GUILayout.Label($"资料请求成功 {AuthProfileReads} 次    刷新成功 {AuthRefreshSuccesses} 次    刷新失败 {AuthRefreshFailures} 次", smallStyle);
             GUILayout.BeginHorizontal();
-            Button(AuthNeedsLogin ? "重新登录游戏服" : "登录游戏服", LoginToShowcaseGameServer, !AuthBusy && !AuthSignedIn && server != null);
+            Button(AuthNeedsLogin ? "重新登录游戏服" : "登录游戏服", LoginToShowcaseGameServer, !AuthBusy && !AuthSignedIn && AuthServer != null);
             Button("读取游戏资料", ReadShowcaseGameProfile, !AuthBusy && AuthSignedIn);
             Button("登出游戏服", LogoutFromShowcaseGameServer, !AuthBusy && AuthSignedIn);
             GUILayout.EndHorizontal();

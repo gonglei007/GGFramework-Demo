@@ -134,6 +134,16 @@
       },
       "hash": "f30d0c8ce2b3c7e17995469e65a0a0c2ee6957b7"
     },
+    "com.gonglei.ggframework.gguser.startup": {
+      "version": "https://github.com/gonglei007/GGFramework-GGUser.git?path=/Startup#a6ace652db0fbdc1a70ddab696833a858312f079",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.gonglei.ggframework.ggclient.startup": "0.1.0-preview.2",
+        "com.gonglei.ggframework.gguser.auth": "0.1.0-preview.1"
+      },
+      "hash": "a6ace652db0fbdc1a70ddab696833a858312f079"
+    },
     "com.unity.2d.sprite": {
       "version": "1.0.0",
       "depth": 0,

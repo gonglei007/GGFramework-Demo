@@ -243,7 +243,7 @@
       "reports": [
         {
           "source": "Logs/startup-results.txt",
-          "minimum": 12,
+          "minimum": 20,
           "required": [
             "Startup activates and reads v2",
             "Normal startup enters the lobby",
@@ -256,7 +256,15 @@
             "Cancel releases prepared data before the old callback arrives",
             "Late result cannot publish or advance the retry",
             "Retry completes with its own data",
-            "Only the successful retry hands its data to the lobby"
+            "Only the successful retry hands its data to the lobby",
+            "Offline startup skips game-server authentication",
+            "Online lobby reads a protected profile with the handed-off session",
+            "Leaving the online lobby releases the handed-off session",
+            "Rejected authentication releases the attempt session",
+            "Initialization failure after login releases the attempt session",
+            "Cancel releases the online session before the login response arrives",
+            "Late online login cannot restore the old session or alter the retry",
+            "Retry hands off only the new online session"
           ],
           "successHeader": true
         }
@@ -447,7 +455,7 @@
       "reports": [
         {
           "source": "startup-results.txt",
-          "minimum": 12,
+          "minimum": 20,
           "required": [
             "Startup activates and reads v2",
             "Normal startup enters the lobby",
@@ -460,7 +468,15 @@
             "Cancel releases prepared data before the old callback arrives",
             "Late result cannot publish or advance the retry",
             "Retry completes with its own data",
-            "Only the successful retry hands its data to the lobby"
+            "Only the successful retry hands its data to the lobby",
+            "Offline startup skips game-server authentication",
+            "Online lobby reads a protected profile with the handed-off session",
+            "Leaving the online lobby releases the handed-off session",
+            "Rejected authentication releases the attempt session",
+            "Initialization failure after login releases the attempt session",
+            "Cancel releases the online session before the login response arrives",
+            "Late online login cannot restore the old session or alter the retry",
+            "Retry hands off only the new online session"
           ],
           "successHeader": true
         }

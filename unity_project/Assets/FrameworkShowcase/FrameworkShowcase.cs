@@ -48,10 +48,16 @@ namespace GGFramework.Demo
         private StartupHandoff startupHandoff;
         internal StartupShowcase.LobbyData StartupData { get; private set; }
 
-        internal void AcceptStartupHandoff(StartupHandoff handoff, StartupShowcase.LobbyData data)
+        internal void AcceptStartupHandoff(StartupHandoff handoff, StartupShowcase.LobbyData data,
+            GGFramework.GGUser.Auth.GameServerSession session, ShowcaseServer authServer)
         {
             if (startupHandoff != null || data.IsDisposed) throw new InvalidOperationException("Invalid lobby handoff.");
             Log($"ClientStartup 交接 {data.Version}：{data.Text}");
+            if (session != null)
+            {
+                startupAuthServer = authServer;
+                authSession = session;
+            }
             StartupData = data;
             startupHandoff = handoff;
         }

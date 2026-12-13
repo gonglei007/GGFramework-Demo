@@ -1,5 +1,15 @@
 # 体验大厅验收记录
 
+## GGUser 可选启动适配验收
+
+2026-12-13，独立单机 Unity `6000.7.0f1` 宿主仅安装 Core 和 ClientStartup，在 Editor 和 Windows Player 中运行模拟本地读档与进入游戏的最小启动流程。两个环境均通过，包锁文件和运行时程序集检查均确认没有安装或加载 GGUser。
+
+相邻的独立 GGUser 与 Demo 克隆通过了 **11 个本地回归阶段**。Edit Mode **186/186**，其中可选适配包 **5/5**。Editor 和 Windows x64 Mono Player 的启动断言均为 **20/20**。离线路径跳过认证，联机大厅用交接的会话发起实际回环 HTTP 受保护请求。退出大厅、认证失败、登录后初始化失败及取消均清理会话。服务端的迟到成功响应无法恢复旧会话或推进重试。
+
+切换为 GitHub 固定依赖后，已在独立 Demo 克隆中确认 Unity 将适配包解析到 Git 包缓存，并逐文件核对运行时和适配包测试源码与验收时一致。[适配包固定提交 `a6ace65`](https://github.com/gonglei007/GGFramework-GGUser/commit/a6ace652db0fbdc1a70ddab696833a858312f079)
+
+[离线与联机启动体验](client-startup-showcase.md) · [回归契约](../ci/unity-regression.json)
+
 ## ClientStartup 资源交接独立克隆验收
 
 2026-12-13，使用 Unity `6000.7.0f1` 在相邻的独立 GGClient 与 Demo 克隆中验证 ClientStartup `0.1.0-preview.2` 开发版本。完整本地回归 **11 个阶段全部通过**，Edit Mode **181/181**，其中新增交接测试 **7/7**。Editor 和 Windows x64 Mono Player 的启动断言均为 **12/12**。

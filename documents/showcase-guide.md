@@ -15,7 +15,7 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 Core 由 Unity Package Manager 自动从公开 GitHub 仓库获取，固定依赖为
 `https://github.com/gonglei007/GGFramework-Core.git#v0.4.0-preview.3`。
 Audio 和 Persistence 可选包固定到 Core 提交 `10dcb4e`。[可选包体验指南](optional-core-showcase.md)
-UPM 也会从 GitHub 安装 manifest 中固定的 ClientStartup 和其他独立包。旧场景的兼容组件随 Demo 一起提供。[客户端启动体验](client-startup-showcase.md)
+UPM 从 GitHub 安装 manifest 中固定的 ClientStartup、GGUser 启动适配包和其他独立包。旧场景的兼容组件随 Demo 一起提供。[客户端启动体验](client-startup-showcase.md)
 
 用 Unity 6000.7.0f1 打开 `unity_project`。选择 **GGFramework → Demo → Play Showcase**。
 也可直接打开 `Assets/FrameworkShowcase/Scenes/FrameworkShowcase.unity` 后播放。

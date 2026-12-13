@@ -6,7 +6,8 @@
     "com.gonglei.ggframework.core.audio",
     "com.gonglei.ggframework.core.persistence",
     "com.gonglei.ggframework.ggresource.versioning",
-    "com.gonglei.ggframework.gguser.channels"
+    "com.gonglei.ggframework.gguser.channels",
+    "com.gonglei.ggframework.gguser.startup"
   ],
   "dependencies": {
     "com.gonglei.ggframework.ggclient.startup": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientStartup#7c3f47e9ca44938930c9030b869ed7c4409cc77c",
@@ -24,6 +25,7 @@
     "com.gonglei.ggframework.gguser.auth": "https://github.com/gonglei007/GGFramework-GGUser.git?path=/GGUser/Packages/com.gonglei.ggframework.gguser.auth#26f93c5918e0f31f1af9fa39984c61cb039e7f1f",
     "com.gonglei.ggframework.gguser.auth.ggnetwork": "https://github.com/gonglei007/GGFramework-GGUser.git?path=/GGUser/Packages/com.gonglei.ggframework.gguser.auth.ggnetwork#26f93c5918e0f31f1af9fa39984c61cb039e7f1f",
     "com.gonglei.ggframework.gguser.channels": "https://github.com/gonglei007/GGFramework-GGUser.git?path=/GGUser/Packages/com.gonglei.ggframework.gguser.channels#f30d0c8ce2b3c7e17995469e65a0a0c2ee6957b7",
+    "com.gonglei.ggframework.gguser.startup": "https://github.com/gonglei007/GGFramework-GGUser.git?path=/Startup#a6ace652db0fbdc1a70ddab696833a858312f079",
     "com.unity.2d.sprite": "1.0.0",
     "com.unity.2d.tilemap": "1.0.0",
     "com.unity.ads": "4.16.4",

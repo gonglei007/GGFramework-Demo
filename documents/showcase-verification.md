@@ -8,6 +8,12 @@
 
 切换为 GitHub 固定依赖后，已在独立 Demo 克隆中确认 Unity 将适配包解析到 Git 包缓存，并逐文件核对运行时和适配包测试源码与验收时一致。[适配包固定提交 `a6ace65`](https://github.com/gonglei007/GGFramework-GGUser/commit/a6ace652db0fbdc1a70ddab696833a858312f079)
 
+### 远端 Unity Regression
+
+2026-12-13，Demo `main` 的适配提交 `22abec2` 在一次性 Windows runner 上使用 Unity `6000.7.0f1` 完成回归，**11 个阶段全部通过**。Editor 与 Windows x64 Mono Player 的启动断言各 **20/20**，Edit Mode **186/186**，其中可选适配包测试 **5/5**。[GitHub Actions 运行与报告](https://github.com/gonglei007/GGFramework-Demo/actions/runs/49063576707) · [实际 Unity 作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/49063576707/job/150921960950)
+
+两端确认离线启动跳过游戏服认证，联机大厅使用交接的会话成功读取受保护资料。认证失败、登录后初始化失败和取消都释放本次会话。迟到的登录响应无法恢复旧会话或推进重试。此前本地 Editor 在资源刷新后、打开启动场景前超时，远端干净检出顺利打开场景并完成验证。
+
 [离线与联机启动体验](client-startup-showcase.md) · [回归契约](../ci/unity-regression.json)
 
 ## ClientStartup 资源交接独立克隆验收

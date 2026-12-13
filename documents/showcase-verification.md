@@ -14,6 +14,14 @@
 
 [主入口与独立模块入口](client-startup-showcase.md)
 
+### 远端 Unity Regression
+
+2026-12-13，Demo `main` 提交 `3bd235c` 在一次性 Windows runner 上使用 Unity `6000.7.0f1` 完成实际回归，**11/11 阶段通过**。Editor 与 Windows x64 Mono Player 的启动断言各 **25/25**。[GitHub Actions 运行与报告](https://github.com/gonglei007/GGFramework-Demo/actions/runs/49128583320) · [实际 Unity 作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/49128583320/job/151126150589)
+
+- **默认入口与离线启动**。两端均先打开 ClientStartup，选择模式前未创建大厅。离线流程跳过游戏服认证，大厅接收启动数据。
+- **联机会话交接**。两端的大厅均使用交接的 GGUser 会话读取受保护资料。大厅成为活动场景后卸载启动场景，退出大厅时释放会话。取消后迟到的登录结果无法恢复旧会话或推进重试。
+- **独立模块入口**。独立功能大厅冒烟在 Editor **119/119**、Windows Player **118/118**。Windows Player 独立 UGUI 示例 **14/14**，验证包运行时绑定，以及返回 ClientStartup 时不会直接创建大厅。
+
 ## 大厅退出与特效释放异常
 
 2026-12-13，Unity `6000.7.0f1` 独立克隆本地回归 **11/11 阶段通过**。Demo 的 manifest 和 UPM 锁文件固定到 [GGRendering `1d0365a`](https://github.com/gonglei007/GGFramework-GGRendering/commit/1d0365a98800b71782f2237b720e64a0d61dd93b)，包缓存中的播放器和测试源码已与该提交核对。

@@ -4,7 +4,7 @@
 
 启动资源交接示例使用 GitHub 上的 ClientStartup `0.1.0-preview.2` 开发提交。Unity 会按 manifest 和锁文件自动安装，不需要同级 GGClient 仓库。[启动资源交接](documents/client-startup-showcase.md)
 
-**运行期体验** 在大厅选择 **开始体验 → GGClient · 运行、切场与恢复**。使用 [GGClient `38de9aa`](https://github.com/gonglei007/GGFramework-GGClient/commit/38de9aae6c758f72dc243c2dc6d501c01f3a95d4) 的 ClientRuntime、ClientFlow 和 ClientRecovery，体验模块挂起、切场失败回退、503 恢复、切换账号和重启隔离。[操作与预期](documents/client-startup-showcase.md#运行切场与恢复)
+**运行期体验** 在大厅选择 **开始体验 → GGClient · 运行、切场与恢复**。ClientRuntime、ClientFlow 和 ClientRecovery 分别固定到各自的 [`0.1.0-preview.1` 发布标签](documents/client-startup-showcase.md#运行期包版本)。可体验模块挂起、切场失败回退、503 恢复、切换账号和重启隔离。[操作与预期](documents/client-startup-showcase.md#运行切场与恢复)
 
 联机和离线从同一个启动场景选择。Demo 的联机适配包固定到 GitHub 提交，单独克隆 Demo 即可体验。[联机与离线启动](documents/client-startup-showcase.md)
 

@@ -1,5 +1,22 @@
 # 体验大厅验收记录
 
+## GGClient 运行期标签切换验收
+
+2026-12-14，使用 Unity `6000.7.0f1` 独立克隆 Demo [`7012940`](https://github.com/gonglei007/GGFramework-Demo/commit/70129401183b77763ca95d87c97970f0cf294e4e)，仅替换[三个运行期包的 Git 引用](client-startup-showcase.md#运行期包版本)。Unity 生成的[锁文件](../unity_project/Packages/packages-lock.json)中，三项均解析到 [`655730c`](https://github.com/gonglei007/GGFramework-GGClient/commit/655730ce3577d6776933671047d7cf565349e41f)，其他依赖保持不变。本地运行[完整回归](../ci/unity-regression.json)，**11/11 阶段通过**。
+
+| 检查 | Editor | Windows x64 Mono Player |
+| --- | ---: | ---: |
+| 默认启动、离线与联机交接、运行期 | 33/33 | 33/33 |
+| 独立功能大厅 | 119/119 | 118/118 |
+| 生命周期 | 三轮各 42/42 | 42/42 |
+| 独立 UGUI | — | 14/14 |
+
+Edit Mode **215/215**，其中 Runtime 9、Flow 7、Recovery 9、Startup 12 项。新标签带入 11 项边界测试，覆盖清理异常、父作用域失效时拒绝旧结果和重试预算重置。音频 Play Mode **15/15**。
+
+两端均验证初始化失败回滚、重启隔离旧回调、重复停止、挂起恢复、切场失败保留旧场景、切场成功卸载旧场景、交接会话遇到 503 后重试成功，以及换账号时释放会话和场景并保留全局服务。
+
+首次解析时 Unity 注册表连接重置，UPM 随后完成解析。Editor 日志仍记录搜索索引初始化的 `UnityEditor.Search.SearchDatabase` 越界异常，Player 日志中未出现该异常。
+
 ## GGClient 运行期远端 Unity Regression
 
 2026-12-14，Demo `main` 提交 [`797f11c`](https://github.com/gonglei007/GGFramework-Demo/commit/797f11c991f63fe143a973470298fa2375922ba7) 在一次性 Windows runner 上使用 Unity `6000.7.0f1` 完成回归，**11/11 阶段通过**。[GitHub Actions 运行记录](https://github.com/gonglei007/GGFramework-Demo/actions/runs/49197932375) · [实际 Unity 作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/49197932375/job/151349859489)

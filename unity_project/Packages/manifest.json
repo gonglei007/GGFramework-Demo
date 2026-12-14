@@ -13,9 +13,9 @@
     "com.gonglei.ggframework.gguser.startup"
   ],
   "dependencies": {
-    "com.gonglei.ggframework.ggclient.runtime": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientRuntime#38de9aae6c758f72dc243c2dc6d501c01f3a95d4",
-    "com.gonglei.ggframework.ggclient.flow": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientFlow#38de9aae6c758f72dc243c2dc6d501c01f3a95d4",
-    "com.gonglei.ggframework.ggclient.recovery": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientRecovery#38de9aae6c758f72dc243c2dc6d501c01f3a95d4",
+    "com.gonglei.ggframework.ggclient.runtime": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientRuntime#runtime-v0.1.0-preview.1",
+    "com.gonglei.ggframework.ggclient.flow": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientFlow#flow-v0.1.0-preview.1",
+    "com.gonglei.ggframework.ggclient.recovery": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientRecovery#recovery-v0.1.0-preview.1",
     "com.gonglei.ggframework.ggclient.startup": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientStartup#7c3f47e9ca44938930c9030b869ed7c4409cc77c",
     "com.gonglei.ggframework.ggrendering.effects": "https://github.com/gonglei007/GGFramework-GGRendering.git?path=/Effects#1d0365a98800b71782f2237b720e64a0d61dd93b",
     "com.gonglei.ggframework.core": "https://github.com/gonglei007/GGFramework-Core.git#v0.4.0-preview.3",

@@ -20,7 +20,7 @@ ClientStartup 运行阶段、管理交接资源并隔离旧尝试。Demo 提供�
 
 ## 运行、切场与恢复
 
-在大厅的 **开始体验 → GGClient · 运行、切场与恢复** 打开运行面板。三个新包使用 [GGClient `38de9aa`](https://github.com/gonglei007/GGFramework-GGClient/commit/38de9aae6c758f72dc243c2dc6d501c01f3a95d4) 的 `0.1.0-preview.1`，均固定到提交。保留 ClientStartup 的原始固定提交及 GGUser 可选启动适配。
+在大厅的 **开始体验 → GGClient · 运行、切场与恢复** 打开运行面板。建议先离线体验切场和回退，再联机体验资料请求重试和切换账号。
 
 | 操作 | 预期结果 |
 | --- | --- |
@@ -34,7 +34,17 @@ ClientStartup 运行阶段、管理交接资源并隔离旧尝试。Demo 提供�
 
 大厅按 Resources、Lobby、Network 的顺序注册模块，退出时逆序释放。启动数据和游戏服会话由同一个 `StartupHandoff` 持有，通过 `runtime.Session.Own(handoff)` 交给当前会话。ClientFlow 的每个练习场景使用独立作用域。ClientRecovery 只对当前会话的资料读取协调重试，独立 WebSocket 示例使用同一重试策略。
 
-[大厅模块注册](../unity_project/Assets/FrameworkShowcase/FrameworkShowcase.cs) · [运行面板与回归](../unity_project/Assets/FrameworkShowcase/FrameworkShowcase.ClientRuntime.cs) · [包安装指南](https://github.com/gonglei007/GGFramework-GGClient/blob/38de9aae6c758f72dc243c2dc6d501c01f3a95d4/ClientRuntime/README.md)
+### 运行期包版本
+
+| 包 | Git 标签 | 在大厅中的职责 |
+| --- | --- | --- |
+| ClientRuntime | [`runtime-v0.1.0-preview.1`](https://github.com/gonglei007/GGFramework-GGClient/releases/tag/runtime-v0.1.0-preview.1) | 管理大厅模块和会话，换账号时释放旧会话资源 |
+| ClientFlow | [`flow-v0.1.0-preview.1`](https://github.com/gonglei007/GGFramework-GGClient/releases/tag/flow-v0.1.0-preview.1) | 准备练习场景，失败或取消时保留原场景 |
+| ClientRecovery | [`recovery-v0.1.0-preview.1`](https://github.com/gonglei007/GGFramework-GGClient/releases/tag/recovery-v0.1.0-preview.1) | 合并恢复请求，对临时故障有限重试 |
+
+[manifest.json](../unity_project/Packages/manifest.json) 分别声明三个标签，[packages-lock.json](../unity_project/Packages/packages-lock.json) 中三项的 `hash` 均为 [`655730c`](https://github.com/gonglei007/GGFramework-GGClient/commit/655730ce3577d6776933671047d7cf565349e41f)。从旧版更新时请同时更新这两个文件。旧提交 `38de9aa` 的包版本号相同，可通过 Git 标签和锁定提交区分。新版会拒绝父作用域清理期间同步返回的旧切场与恢复结果。ClientStartup 仍固定到 `7c3f47e`，GGUser 启动适配仍固定到 `a6ace65`。
+
+[大厅模块注册](../unity_project/Assets/FrameworkShowcase/FrameworkShowcase.cs) · [运行面板与回归](../unity_project/Assets/FrameworkShowcase/FrameworkShowcase.ClientRuntime.cs) · [包安装指南](https://github.com/gonglei007/GGFramework-GGClient/blob/runtime-v0.1.0-preview.1/Validation/README.md)
 
 ## Demo 如何接线
 

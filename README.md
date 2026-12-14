@@ -38,7 +38,7 @@ WebSocket 长连接通过 UPM 使用 GGNetwork WebSocket `0.1.0-preview.1`。Dem
 
 [HttpDNS 回环体验](documents/showcase-guide.md#httpdns-回环体验)使用 GGNetwork HttpDNS `0.1.0-preview.2`。通过本地服务观察首查、缓存命中、TTL 到期刷新和解析失败后的原域名回退。
 
-完整依赖图、工程锁定版本和源码副本边界由[架构文档中心](https://github.com/gonglei007/GGFramework-Docs#模块关系)统一维护。
+完整依赖图、工程锁定版本和源码副本边界由[架构文档中心](https://github.com/gonglei007/GGFramework-Docs#模块关系)统一维护。 [框架迭代计划与当前任务](https://github.com/gonglei007/GGFramework-Docs/blob/main/roadmap/project-milestone-backlog.md)
 
 ## 快速开始
 

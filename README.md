@@ -1,5 +1,7 @@
 # GGFramework-Demo
 
+[![GGFramework · Unity 模块化游戏框架](documents/images/ggframework-cover.webp)](#快速开始)
+
 [客户端启动体验](documents/client-startup-showcase.md) 展示 GGClient 如何编排启动、热更回退和旧回调隔离，并说明如何配置更新服务、重试策略和目标大厅。
 
 启动资源交接示例使用 GitHub 上的 ClientStartup `0.1.0-preview.2` 开发提交。Unity 会按 manifest 和锁文件自动安装，不需要同级 GGClient 仓库。[启动资源交接](documents/client-startup-showcase.md)

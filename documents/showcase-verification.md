@@ -1,5 +1,13 @@
 # 体验大厅验收记录
 
+## GGClient 运行期标签切换远端 Unity Regression
+
+2026-12-14，Demo `main` 提交 [`b3b91c9`](https://github.com/gonglei007/GGFramework-Demo/commit/b3b91c9ea3863b1fd7286ac7bb6f7012560945e4) 在一次性 Windows runner 上使用 Unity `6000.7.0f1` 完成回归，**11/11 阶段通过**。[GitHub Actions 运行记录](https://github.com/gonglei007/GGFramework-Demo/actions/runs/49210889709) · [实际 Unity 作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/49210889709/job/151409379436)
+
+[该提交的锁文件](https://github.com/gonglei007/GGFramework-Demo/blob/b3b91c9ea3863b1fd7286ac7bb6f7012560945e4/unity_project/Packages/packages-lock.json) 显示，ClientRuntime、ClientFlow 和 ClientRecovery 分别通过各自的 `0.1.0-preview.1` 标签解析到 [`655730c`](https://github.com/gonglei007/GGFramework-GGClient/commit/655730ce3577d6776933671047d7cf565349e41f)。Edit Mode **215/215**，包含三个运行期包的 25 项测试，其中 11 项为新增边界测试。音频 Play Mode **15/15**。
+
+启动与运行期断言在 Editor（`editor-startup`）通过 **33/33**，在 Windows x64 Mono Player（`player-startup`）通过 **33/33**。两端报告均与[该提交的回归清单](https://github.com/gonglei007/GGFramework-Demo/blob/b3b91c9ea3863b1fd7286ac7bb6f7012560945e4/ci/unity-regression.json)逐项一致，覆盖离线启动、联机会话交接、旧回调隔离、初始化失败回滚、切场失败保留原场景、503 重试和切换账号清理。
+
 ## GGClient 运行期标签切换验收
 
 2026-12-14，使用 Unity `6000.7.0f1` 独立克隆 Demo [`7012940`](https://github.com/gonglei007/GGFramework-Demo/commit/70129401183b77763ca95d87c97970f0cf294e4e)，仅替换[三个运行期包的 Git 引用](client-startup-showcase.md#运行期包版本)。Unity 生成的[锁文件](../unity_project/Packages/packages-lock.json)中，三项均解析到 [`655730c`](https://github.com/gonglei007/GGFramework-GGClient/commit/655730ce3577d6776933671047d7cf565349e41f)，其他依赖保持不变。本地运行[完整回归](../ci/unity-regression.json)，**11/11 阶段通过**。

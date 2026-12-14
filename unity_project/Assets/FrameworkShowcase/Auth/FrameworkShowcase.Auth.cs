@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using GGFramework.GGClient.Recovery;
 using GGFramework.GGUser;
 using GGFramework.GGUser.Auth;
 using Newtonsoft.Json.Linq;
@@ -67,14 +68,22 @@ namespace GGFramework.Demo
 
         private async Task ReadProfile(GameServerSession session)
         {
-            var response = await session.PostAuthorizedAsync(ShowcaseAuthFixture.Profile, "{}");
-            if (disposed) return;
-            if (AuthNeedsLogin)
+            // Only this idempotent profile read may be retried. GGUser owns credential refresh.
+            GameServerHttpResponse response = default;
+            var result = await recovery.RecoverAsync(async cancellation =>
+            {
+                response = await session.PostAuthorizedAsync(ShowcaseAuthFixture.Profile, "{}", cancellation);
+                if (AuthNeedsLogin) return RecoveryResult.LoginRequired;
+                if (response.StatusCode == 503) return RecoveryResult.Retry;
+                return response.IsSuccess ? RecoveryResult.Restored : RecoveryResult.Exhausted;
+            });
+            if (disposed || session != authSession) return;
+            if (result == RecoveryResult.LoginRequired)
             {
                 SetAuthStatus("会话失效，请重新登录。");
                 return;
             }
-            if (!response.IsSuccess || !(ShowcaseServer.ReadJsonObject(response.Body) is JObject profile) ||
+            if (result != RecoveryResult.Restored || !response.IsSuccess || !(ShowcaseServer.ReadJsonObject(response.Body) is JObject profile) ||
                 Value(profile, "platformUid") != session.UserId ||
                 !int.TryParse(Value(profile, "sessionGeneration"), out var generation))
             {
@@ -94,7 +103,7 @@ namespace GGFramework.Demo
 
         private async Task RunAuthAsync(string pending, Func<GameServerSession, Task> operation)
         {
-            if (disposed || AuthServer == null || AuthBusy) return;
+            if (disposed || changingAccount || AuthServer == null || AuthBusy) return;
             AuthBusy = true;
             AuthStatus = pending;
             try

@@ -15,10 +15,12 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 Core 由 Unity Package Manager 自动从公开 GitHub 仓库获取，固定依赖为
 `https://github.com/gonglei007/GGFramework-Core.git#v0.4.0-preview.3`。
 Audio 和 Persistence 可选包固定到 Core 提交 `10dcb4e`。[可选包体验指南](optional-core-showcase.md)
-UPM 从 GitHub 安装 manifest 中固定的 ClientStartup、GGUser 启动适配包和其他独立包。旧场景的兼容组件随 Demo 一起提供。[客户端启动体验](client-startup-showcase.md)
+UPM 从 GitHub 安装 manifest 中固定的 ClientStartup、ClientRuntime、ClientFlow、ClientRecovery、GGUser 启动适配包和其他独立包。旧场景的兼容组件随 Demo 一起提供。[客户端启动体验](client-startup-showcase.md)
 
 用 Unity 6000.7.0f1 打开 `unity_project`。选择 **GGFramework → Demo → Play Showcase**，在启动场景选择离线或联机后进入大厅。只调试功能模块时，选择 **GGFramework → Demo → Modules → Play Feature Lobby**，或直接播放 `Assets/FrameworkShowcase/Scenes/FrameworkShowcase.unity`。
 场景已加入 Build Settings 并作为默认构建入口，旧 Launcher / Demo 场景仍保留。
+
+大厅首页的 **GGClient · 运行、切场与恢复** 提供挂起恢复、场景回退、重启和账号切换。选择联机启动还可在这里体验一次真实回环 HTTP 503 后恢复读取资料。[运行期体验步骤](client-startup-showcase.md#运行切场与恢复)
 
 大厅独立于旧 `GameSystem`、Lua 业务入口和线上热更检查。资源页的热更演示由按钮触发，并使用本机回环服务。
 默认支持 Windows Editor / Windows 桌面 Player。其他桌面平台需匹配的 ToLua 原生插件；

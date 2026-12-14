@@ -18,6 +18,24 @@ Windows x64 Player 通过 **Build Windows Showcase** 构建。直接运行 `GGFr
 
 ClientStartup 运行阶段、管理交接资源并隔离旧尝试。Demo 提供回环服务、热更适配和大厅跳转，每次尝试使用独立的临时版本目录。选择联机时，Demo 才创建包含 GGUser 认证阶段的流程；进入大厅后由交接对象持有该会话。已发布的 [ClientStartup `v0.1.0-preview.1`](https://github.com/gonglei007/GGFramework-GGClient/releases/tag/v0.1.0-preview.1) 对应上一轮启动体验。
 
+## 运行、切场与恢复
+
+在大厅的 **开始体验 → GGClient · 运行、切场与恢复** 打开运行面板。三个新包使用 [GGClient `38de9aa`](https://github.com/gonglei007/GGFramework-GGClient/commit/38de9aae6c758f72dc243c2dc6d501c01f3a95d4) 的 `0.1.0-preview.1`，均固定到提交。保留 ClientStartup 的原始固定提交及 GGUser 可选启动适配。
+
+| 操作 | 预期结果 |
+| --- | --- |
+| 挂起，再恢复 | 状态在 Running 与 Suspended 间切换。挂起期间暂停大厅状态机与 WebSocket 轮询，底层网络 I/O 仍可完成。 |
+| 进入训练场，模拟切场失败 | 创建附加 Unity 场景，准备失败后卸载候选场景，训练场仍保留。 |
+| 进入补给站，在准备时取消，再重新进入 | 取消后仍处于训练场。补给站准备完成后才卸载训练场。进度表示准备步骤，场景内用根对象标记流程名。 |
+| 联机进入后让下一次资料请求返回 503 | 回环服务先返回一次 503，ClientRecovery 按配置重试，只读资料请求在第二次恢复。支付和登录不自动重放。 |
+| 模拟过期并刷新，再模拟刷新被拒 | GGUser 负责刷新。需要重新登录时停止恢复，使用“重新登录游戏服”继续。 |
+| 切换账号并返回启动 | 尝试登出游戏服，结束当前会话、连接与练习场景，然后回到启动页。可重新选择离线或联机。回环示例使用单个模拟账号。 |
+| 演练初始化失败、退出重开与旧回调隔离 | 独立运行时注入初始化异常，再启动、重启并交付旧回调。下方逐项报告结果，当前大厅不受影响。 |
+
+大厅按 Resources、Lobby、Network 的顺序注册模块，退出时逆序释放。启动数据和游戏服会话由同一个 `StartupHandoff` 持有，通过 `runtime.Session.Own(handoff)` 交给当前会话。ClientFlow 的每个练习场景使用独立作用域。ClientRecovery 只对当前会话的资料读取协调重试，独立 WebSocket 示例使用同一重试策略。
+
+[大厅模块注册](../unity_project/Assets/FrameworkShowcase/FrameworkShowcase.cs) · [运行面板与回归](../unity_project/Assets/FrameworkShowcase/FrameworkShowcase.ClientRuntime.cs) · [包安装指南](https://github.com/gonglei007/GGFramework-GGClient/blob/38de9aae6c758f72dc243c2dc6d501c01f3a95d4/ClientRuntime/README.md)
+
 ## Demo 如何接线
 
 | 阶段 | Demo 中的实现 |
@@ -39,7 +57,7 @@ ClientStartup 运行阶段、管理交接资源并隔离旧尝试。Demo 提供�
 
 ## 大厅退出时的异常处理
 
-大厅退出时先使页面令牌失效、停止协程，再逐项释放启动交接资源、认证与网络连接、资源组、缓存、特效、事件订阅和对象池。联机会话归启动交接对象所有，大厅不会重复释放。某项释放失败时，`Shutdown()` 会继续处理其余资源，最后抛出带步骤名称的 `AggregateException`。`OnDestroy` 将异常写入 Unity 日志。重复退出不会再次执行清理。
+大厅退出时先使运行期作用域令牌失效，再释放会话的启动交接和场景，随后依次清理网络、界面与资源模块。联机会话归启动交接对象所有，大厅不会重复释放。某项释放失败时，`Shutdown()` 会继续处理其余资源，最后抛出带步骤名称的 `AggregateException`。`OnDestroy` 将异常写入 Unity 日志。重复退出不会再次执行清理。
 
 启动冒烟测试还会在联机大厅注入一个释放时抛错的资源。测试先播放命中特效、创建预算纹理并借出池对象，再调用两次退出逻辑。检查交接数据和会话均已释放、错误只报告一次、订阅已移除，并等到预览场景卸载后核对租约和实例。最后卸载大厅并再次联机启动。
 
@@ -53,6 +71,9 @@ ClientStartup 运行阶段、管理交接资源并隔离旧尝试。Demo 提供�
 | `lobbyScene` | 启动成功后加载的场景。填写构建场景列表中的完整 Unity 资产路径，场景根节点须有接收交接的 `FrameworkShowcase`。 |
 | `updateTimeoutSeconds` | 安装基线、下载更新和读取资源共用的超时预算，范围 1–300 秒。 |
 | `maxDownloadRetries` | 每个文件首次下载后允许的重试次数，范围 0–5，受整体超时预算限制。 |
+| `pauseOnBackground` | 默认开启。Unity 发送暂停与恢复通知时挂起、恢复运行中的大厅，保留手动挂起状态。 |
+| `maxRecoveryRetries` | 资料请求临时失败和 WebSocket 断线后的最大重试次数，范围 0–5，默认 3。 |
+| `recoveryDelayMs` | 恢复等待时间，范围 0–10000 毫秒，默认 650。 |
 | `allowFallback` | 更新下载或完整性校验失败时，允许读取本次启动已安装的 v1。设为 `false` 后，损坏更新示例会停在启动页并显示失败。 |
 
 启动阶段仍由 `StartupFlow` 编排。回退要求先成功安装 v1，因此该示例需要能访问更新服务以取得基线。配置错误会在启动页显示。自定义 Player 构建是否允许明文 HTTP 由 Unity 的 Player Settings 决定，远程服务可使用 HTTPS。

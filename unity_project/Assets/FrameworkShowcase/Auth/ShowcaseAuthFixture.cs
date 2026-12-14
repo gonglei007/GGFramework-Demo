@@ -21,6 +21,8 @@ namespace GGFramework.Demo
         private DateTime expires;
         private bool refreshRevoked;
         private int generation;
+        private bool failNextProfile;
+        internal void FailNextProfile() { lock (gate) failNextProfile = true; }
         private int unauthorizedProfiles;
         private int acceptedRefreshes;
         private int rejectedRefreshes;
@@ -56,6 +58,11 @@ namespace GGFramework.Demo
                         {
                             unauthorizedProfiles++;
                             return Rejected("access token expired or invalid");
+                        }
+                        if (failNextProfile)
+                        {
+                            failNextProfile = false;
+                            return ("503 Service Unavailable", new JObject { ["error"] = "temporary" });
                         }
                         return ("200 OK", new JObject { ["platformUid"] = ChannelUid, ["coins"] = 128, ["sessionGeneration"] = generation });
                     case Refresh:

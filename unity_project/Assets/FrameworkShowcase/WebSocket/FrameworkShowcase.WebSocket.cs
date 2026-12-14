@@ -8,8 +8,7 @@ namespace GGFramework.Demo
 {
     public partial class FrameworkShowcase
     {
-        private const float SocketRetryDelay = .65f;
-        private const int SocketRetryLimit = 3;
+        private float SocketRetryDelay => retryPolicy.DelayMilliseconds / 1000f;
         private readonly ConcurrentQueue<(int generation, Action update)> socketUpdates =
             new ConcurrentQueue<(int generation, Action update)>();
         private ShowcaseWebSocketServer socketServer;
@@ -146,7 +145,7 @@ namespace GGFramework.Demo
             if (!socketWanted || socketRetryAt >= 0f) return;
             if (SocketConnected) SocketDisconnects++;
             InvalidateSocketAttempt();
-            if (socketRetries >= SocketRetryLimit)
+            if (!retryPolicy.CanRetry(socketRetries))
             {
                 CloseShowcaseSocket();
                 SocketStatus = "达到重连上限，请重新连接。";

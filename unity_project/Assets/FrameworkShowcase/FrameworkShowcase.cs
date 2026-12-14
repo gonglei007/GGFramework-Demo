@@ -2,6 +2,8 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Tasks;
+using GGFramework.GGClient.Runtime;
 using GGFramework.Core;
 using GGFramework.GGClient.Startup;
 using GGFramework.GGTask;
@@ -45,13 +47,14 @@ namespace GGFramework.Demo
         private bool coroutineBusy;
         private bool ready;
         private bool disposed;
-        private StartupHandoff startupHandoff;
+        private readonly GameClient runtime = new();
         internal StartupShowcase.LobbyData StartupData { get; private set; }
 
         internal void AcceptStartupHandoff(StartupHandoff handoff, StartupShowcase.LobbyData data,
             GGFramework.GGUser.Auth.GameServerSession session, ShowcaseServer authServer)
         {
-            if (startupHandoff != null || data.IsDisposed) throw new InvalidOperationException("Invalid lobby handoff.");
+            if (StartupData != null || data.IsDisposed || !ready) throw new InvalidOperationException("Invalid lobby handoff.");
+            runtime.Session.Own(handoff);
             Log($"ClientStartup 交接 {data.Version}：{data.Text}");
             if (session != null)
             {
@@ -59,7 +62,6 @@ namespace GGFramework.Demo
                 authSession = session;
             }
             StartupData = data;
-            startupHandoff = handoff;
         }
 
         private void Awake()
@@ -68,7 +70,38 @@ namespace GGFramework.Demo
             SingletonLifetime.IsQuitting = false;
             MainThreadDispatcher.Initialize();
             var dispatcher = MainThreadDispatcher.Instance;
-            InitializeLocalResources();
+            runtime.Use("Resources", scope =>
+            {
+                InitializeLocalResources();
+                scope.Defer("Local groups", () => localResourceGroups?.Dispose());
+                scope.Defer("Group experience", () => ReleaseAll(DisposeGroupExperience));
+                scope.Defer("Hot update", DisposeHotUpdate);
+                scope.Defer("Budget", () => DisposeBudgetExperience());
+                ResetBudgetExperience();
+                return Task.CompletedTask;
+            }).Use("Lobby", InitializeLobby, () => Log("客户端挂起"), () => Log("客户端恢复"))
+              .Use("Network", InitializeNetwork);
+            // All showcase modules complete synchronously so independent scene entry is ready in Awake.
+            var start = runtime.StartAsync();
+            if (!start.IsCompleted)
+            {
+                runtime.Stop();
+                throw new InvalidOperationException("Lobby modules must initialize synchronously in Awake.");
+            }
+            start.GetAwaiter().GetResult();
+            BindSession();
+            ready = true;
+            Log("体验大厅已就绪。所有示例只使用本机数据与回环 HTTP。");
+        }
+
+        private Task InitializeLobby(ClientScope scope)
+        {
+            scope.Defer("Tokens", ReleaseTokens);
+            scope.Defer("Events", Events.Clear);
+            scope.Defer("Channel", () => channelSession?.Dispose());
+            scope.Defer("Optional Core", () => ReleaseAll(DisposeOptionalCore));
+            scope.Defer("Effects", () => CloseHitScene());
+            scope.Defer("Page generation", pageGeneration.Dispose);
             Ui = ShowcaseUi.Create(transform, "Showcase UI Root");
             var viewTemplates = new GameObject("Showcase UI templates");
             viewTemplates.SetActive(false);
@@ -91,16 +124,25 @@ namespace GGFramework.Demo
             channelSession = new ChannelSdkSession(SimulatedSDK);
             channelSession.Changed += OnChannelEvent;
             channelSession.Initialize();
+            return Task.CompletedTask;
+        }
+
+        private Task InitializeNetwork(ClientScope scope)
+        {
+            scope.Defer("Server", () => server?.Dispose());
+            scope.Defer("HTTP", () => ReleaseAll(DisposeLoopbackHttp));
+            scope.Defer("HttpDNS", () => ReleaseAll(DisposeHttpDns));
+            scope.Defer("Socket", CloseShowcaseSocket);
+            scope.Defer("Auth", () => ReleaseAll(DisposeAuthExperience));
+            scope.Defer("Coroutines", StopAllCoroutines);
             try { server = new ShowcaseServer(System.IO.Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles")); }
             catch (Exception e) { Log("无法启动回环服务: " + e.Message); }
-            ResetBudgetExperience();
-            ready = true;
-            Log("体验大厅已就绪。所有示例只使用本机数据与回环 HTTP。");
+            return Task.CompletedTask;
         }
 
         private void Update()
         {
-            if (disposed) return;
+            if (disposed || runtime.State != ClientState.Running) return;
             Machine.Update(Time.deltaTime);
             UpdateShowcaseSocket();
         }
@@ -238,27 +280,25 @@ namespace GGFramework.Demo
             if (disposed) return;
             disposed = true;
             ready = false;
+            try { runtime.Dispose(); }
+            finally
+            {
+                server = null;
+                localResourceGroups = null;
+                channelSession = null;
+            }
+        }
+
+        private static void ReleaseAll(Action<ShowcaseCleanup> release)
+        {
             var cleanup = new ShowcaseCleanup();
-            cleanup.Run("Page generation", pageGeneration.Dispose);
-            cleanup.Run("Coroutines", StopAllCoroutines);
-            cleanup.Run("Startup handoff", () => startupHandoff?.Dispose());
-            startupHandoff = null;
-            DisposeAuthExperience(cleanup);
-            CloseSocket(cleanup);
-            DisposeGroupExperience(cleanup);
-            cleanup.Run("Hot update", DisposeHotUpdate);
-            DisposeBudgetExperience(cleanup);
-            DisposeOptionalCore(cleanup);
-            cleanup.Run("Effects", () => CloseHitScene());
-            DisposeHttpDns(cleanup);
-            DisposeLoopbackHttp(cleanup);
-            cleanup.Run("Loopback server", () => server?.Dispose());
-            server = null;
-            cleanup.Run("Local groups", () => localResourceGroups?.Dispose());
-            localResourceGroups = null;
-            cleanup.Run("Channel session", () => channelSession?.Dispose());
-            channelSession = null;
-            cleanup.Run("Event bus", Events.Clear);
+            release(cleanup);
+            cleanup.ThrowIfFailed();
+        }
+
+        private void ReleaseTokens()
+        {
+            var cleanup = new ShowcaseCleanup();
             if (pool != null)
             {
                 foreach (var token in active)

@@ -420,6 +420,10 @@ namespace GGFramework.Demo
             await SceneManager.UnloadSceneAsync(scene);
             await VerifyCleanupAsync(rows);
             await VerifyOnlineAsync(rows);
+            var runtimeRequest = new Request(Mode.Online);
+            (scene, lobby) = await LoadLobbyAsync(runtimeRequest, await Begin(runtimeRequest));
+            try { await lobby.VerifyRuntimeAsync(message => rows.Add("PASS: " + message)); }
+            finally { await SceneManager.UnloadSceneAsync(scene); }
             var final = new Request(Mode.Online);
             var startup = gameObject.scene;
             var entered = await EnterLobbyAsync(final, await Begin(final));
@@ -550,6 +554,7 @@ namespace GGFramework.Demo
             if (current != request || !flow.TryTakeHandoff(result, out var handoff))
                 throw new InvalidOperationException("Startup handoff is unavailable.");
             Scene scene = default;
+            bool committed = false;
             try
             {
                 await SceneManager.LoadSceneAsync(settings.LobbyScene, LoadSceneMode.Additive);
@@ -561,13 +566,15 @@ namespace GGFramework.Demo
                 lobby.AcceptStartupHandoff(handoff, request.Published, request.AuthenticatedSession, request.AuthServer);
                 handoff = null;
                 await lobby.ReadStartupProfileAsync();
+                if (!this || current != request || !lobby) throw new OperationCanceledException();
+                committed = true;
                 return (scene, lobby);
             }
             finally
             {
-                if (handoff != null)
+                if (!committed)
                 {
-                    try { handoff.Dispose(); }
+                    try { handoff?.Dispose(); }
                     finally { if (scene.isLoaded) await SceneManager.UnloadSceneAsync(scene); }
                 }
             }

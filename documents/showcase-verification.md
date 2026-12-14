@@ -1,5 +1,22 @@
 # 体验大厅验收记录
 
+## GGClient 运行期独立克隆验收
+
+2026-12-14，Unity `6000.7.0f1` 在独立 Demo 克隆上执行 [Unity 回归契约](../ci/unity-regression.json)，**11/11 阶段通过**。克隆以 `ca56111` 为基线，叠加本次待提交代码与配置。由 UPM 从 GitHub 解析 [GGClient `38de9aa`](https://github.com/gonglei007/GGFramework-GGClient/commit/38de9aae6c758f72dc243c2dc6d501c01f3a95d4) 的 Runtime、Flow、Recovery 三个包，逐项核对锁文件和宿主代码。
+
+| 检查 | Editor | Windows x64 Mono Player |
+| --- | --- | --- |
+| 默认启动、交接和运行期 | 33/33 | 33/33 |
+| 独立功能大厅 | 119/119 | 118/118 |
+| 生命周期 | 三轮各 42/42 | 42/42 |
+| 独立 UGUI | — | 14/14 |
+
+Edit Mode **204/204** 通过，包含 Runtime 7、Flow 3、Recovery 4、Startup 12 项测试。音频 Play Mode **15/15**。另一个空宿主从公开 Git 只安装 Core 和 ClientRuntime 两个框架包，Runtime **7/7** 通过。
+
+两端保留原来的 25 项启动断言，新增 8 项。独立实例验证初始化失败回滚、退出重开后旧回调失效、重复停止只释放一次。真实大厅验证模块挂起与恢复、准备失败保留原场景、切场成功卸载旧场景、交接会话遇到一次 503 后恢复读取资料、结束账号会话时保留客户端服务并释放旧场景。原有交接清理异常测试仍验证其余资源都能释放。[运行期体验](client-startup-showcase.md#运行切场与恢复)
+
+Editor 搜索索引初始化仍记录 `UnityEditor.Search.SearchDatabase` 的 `ArgumentOutOfRangeException`，与上次独立回归相同。Windows Player 日志未出现该异常。前后台通过调用运行期挂起、恢复接口验证，未覆盖移动设备系统切后台。
+
 ## ClientStartup 作为 Demo 默认入口
 
 2026-12-13，使用 Unity `6000.7.0f1` 在独立 Demo 克隆中运行 [Unity 回归契约](../ci/unity-regression.json)，**11/11 阶段通过**。

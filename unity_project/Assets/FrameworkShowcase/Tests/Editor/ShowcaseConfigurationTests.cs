@@ -26,6 +26,8 @@ namespace GGFramework.Demo.Tests
             Assert.That(Get(settings, "AllowFallback"), Is.False);
         }
 
+        [TestCase("\"allowFallback\":false", "\"allowFallback\":false,\"maxRecoveryRetries\":-1")]
+        [TestCase("\"allowFallback\":false", "\"allowFallback\":false,\"recoveryDelayMs\":10001")]
         [TestCase("\"loopback\"", "\"http\"")]
         [TestCase("\"loopback\"", "\"http\",\"updateBaseUrl\":\"file:///updates\"")]
         [TestCase("\"updateTimeoutSeconds\":12", "\"updateTimeoutSeconds\":0")]

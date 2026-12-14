@@ -243,7 +243,7 @@
       "reports": [
         {
           "source": "Logs/startup-results.txt",
-          "minimum": 25,
+          "minimum": 33,
           "required": [
             "Default entry opens ClientStartup alone before choosing a mode",
             "Startup activates and reads v2",
@@ -269,6 +269,14 @@
             "Lobby owns live resources before a simulated release failure",
             "A failed handoff release is reported once and other startup resources are released",
             "Lobby still clears effects, cache, event listeners and pooled objects after a release failure",
+            "Runtime initialization failure rolls back the partial module",
+            "Runtime restart ignores the previous session callback",
+            "Repeated runtime shutdown releases each lease once",
+            "Runtime modules suspend and resume in the live lobby",
+            "Failed scene preparation retains the live room",
+            "Scene switch commits the new room and unloads the previous one",
+            "ClientRecovery retries a transient 503 using the handed-off session",
+            "Account switch releases the session and room while retaining client services",
             "Main entry activates the lobby and unloads startup after handoff"
           ],
           "successHeader": true
@@ -460,7 +468,7 @@
       "reports": [
         {
           "source": "startup-results.txt",
-          "minimum": 25,
+          "minimum": 33,
           "required": [
             "Default entry opens ClientStartup alone before choosing a mode",
             "Startup activates and reads v2",
@@ -486,6 +494,14 @@
             "Lobby owns live resources before a simulated release failure",
             "A failed handoff release is reported once and other startup resources are released",
             "Lobby still clears effects, cache, event listeners and pooled objects after a release failure",
+            "Runtime initialization failure rolls back the partial module",
+            "Runtime restart ignores the previous session callback",
+            "Repeated runtime shutdown releases each lease once",
+            "Runtime modules suspend and resume in the live lobby",
+            "Failed scene preparation retains the live room",
+            "Scene switch commits the new room and unloads the previous one",
+            "ClientRecovery retries a transient 503 using the handed-off session",
+            "Account switch releases the session and room while retaining client services",
             "Main entry activates the lobby and unloads startup after handoff"
           ],
           "successHeader": true

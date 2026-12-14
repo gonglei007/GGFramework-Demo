@@ -51,7 +51,7 @@ namespace GGFramework.Demo
             }
             GUI.backgroundColor = Color.white;
             GUILayout.FlexibleSpace();
-            GUILayout.Label("Core 0.4.0-preview.2\nUnity 6000.3.13f1\nSDK：离线模拟", smallStyle);
+            GUILayout.Label($"Core 0.4.0-preview.3\nUnity {Application.unityVersion}\n客户端：{runtime.State}", smallStyle);
             GUILayout.EndArea();
 
             float logHeight = Mathf.Clamp(height * 0.25f, 125, 210);
@@ -71,6 +71,7 @@ namespace GGFramework.Demo
                     case 7: DrawBudgetExperience(); break;
                     case 8: DrawOptionalCore(); break;
                     case 9: DrawHitEffects(); break;
+                    case 10: DrawClientRuntime(); break;
                 }
             }
             finally { GUILayout.EndScrollView(); GUILayout.EndArea(); }
@@ -116,6 +117,7 @@ namespace GGFramework.Demo
         }
         private void DrawWelcome()
         {
+            Button("GGClient · 运行、切场与恢复", () => { selected = 10; contentScroll = Vector2.zero; });
             Button("返回客户端启动", ShowcaseUguiNavigation.ReturnToStartup);
             Button("新版 GGUI · UGUI 体验", ShowcaseUguiNavigation.Open);
             Heading("从一个操作开始，观察框架怎样响应", "建议依次体验：Core → 资源 → HTTP → UI → 用户。每页给出操作顺序与预期结果，下方记录实际回调。");

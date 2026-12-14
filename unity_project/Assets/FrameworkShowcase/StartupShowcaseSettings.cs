@@ -15,6 +15,10 @@ namespace GGFramework.Demo
         [JsonProperty("maxDownloadRetries", Required = Required.Always)] public int MaxDownloadRetries { get; private set; }
         [JsonProperty("allowFallback", Required = Required.Always)] public bool AllowFallback { get; private set; }
 
+        [JsonProperty("pauseOnBackground")] public bool PauseOnBackground { get; private set; } = true;
+        [JsonProperty("maxRecoveryRetries")] public int MaxRecoveryRetries { get; private set; } = 3;
+        [JsonProperty("recoveryDelayMs")] public int RecoveryDelayMs { get; private set; } = 650;
+
         public Uri UpdateEndpoint { get; private set; }
 
         public static StartupShowcaseSettings Load()
@@ -34,6 +38,10 @@ namespace GGFramework.Demo
             if (settings.UpdateTimeoutSeconds < 1 || settings.UpdateTimeoutSeconds > 300 ||
                 settings.MaxDownloadRetries < 0 || settings.MaxDownloadRetries > 5)
                 throw new InvalidDataException("Use an update timeout of 1–300 seconds and 0–5 download retries.");
+
+            if (settings.MaxRecoveryRetries < 0 || settings.MaxRecoveryRetries > 5 ||
+                settings.RecoveryDelayMs < 0 || settings.RecoveryDelayMs > 10000)
+                throw new InvalidDataException("Use 0–5 recovery retries and a delay of 0–10000 ms.");
 
             switch (settings.Environment)
             {

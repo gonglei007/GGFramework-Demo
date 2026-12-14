@@ -1,5 +1,18 @@
 # 体验大厅验收记录
 
+## GGClient 运行期远端 Unity Regression
+
+2026-12-14，Demo `main` 提交 [`797f11c`](https://github.com/gonglei007/GGFramework-Demo/commit/797f11c991f63fe143a973470298fa2375922ba7) 在一次性 Windows runner 上使用 Unity `6000.7.0f1` 完成回归，**11/11 阶段通过**。[GitHub Actions 运行记录](https://github.com/gonglei007/GGFramework-Demo/actions/runs/49197932375) · [实际 Unity 作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/49197932375/job/151349859489)
+
+启动与运行期断言在 Editor（`editor-startup`）通过 **33/33**，在 Windows x64 Mono Player（`player-startup`）通过 **33/33**。两端报告均与[该提交的回归清单](https://github.com/gonglei007/GGFramework-Demo/blob/797f11c991f63fe143a973470298fa2375922ba7/ci/unity-regression.json)逐项一致，覆盖原有 25 项启动检查和新增 8 项运行期检查。
+
+| 验证场景 | 两端实测结果 |
+| --- | --- |
+| 运行期回滚与重启 | 模块初始化中途抛错后，客户端进入 `Failed`，已取得的资源全部释放。重新启动后，旧会话的迟到回调无法写入新会话。连续停止两次，每份资源只释放一次。大厅模块可挂起并恢复运行。 |
+| 切场失败与恢复 | 目标场景准备失败后，训练场未被卸载，仍是当前场景。随后成功进入补给站，训练场才卸载。 |
+| HTTP 503 重试 | 回环服务让受保护的资料请求首次返回 503。`ClientRecovery` 复用启动时交接的会话，重试一次即成功读取资料，共发起两次尝试。 |
+| 切换账号清理 | 旧会话的代次令牌失效，登录状态、用户 ID 和启动数据清空，补给站卸载。客户端全局服务保留，新会话的代次令牌有效。 |
+
 ## GGClient 运行期独立克隆验收
 
 2026-12-14，Unity `6000.7.0f1` 在独立 Demo 克隆上执行 [Unity 回归契约](../ci/unity-regression.json)，**11/11 阶段通过**。克隆以 `ca56111` 为基线，叠加本次待提交代码与配置。由 UPM 从 GitHub 解析 [GGClient `38de9aa`](https://github.com/gonglei007/GGFramework-GGClient/commit/38de9aae6c758f72dc243c2dc6d501c01f3a95d4) 的 Runtime、Flow、Recovery 三个包，逐项核对锁文件和宿主代码。

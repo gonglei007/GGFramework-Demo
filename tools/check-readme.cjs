@@ -9,7 +9,7 @@ const repo = 'https://github.com/' + (process.env.GITHUB_REPOSITORY || 'gonglei0
 const version = fs.readFileSync('unity_project/ProjectSettings/ProjectVersion.txt', 'utf8')
   .match(/^m_EditorVersion: (\S+)/m)[1];
 const core = require('../unity_project/Packages/manifest.json').dependencies['com.gonglei.ggframework.core'].split('#')[1];
-const nav = [['快速运行', '快速开始'], ['选模块', '体验模块'], ['实拍', '功能截图'], ['验收', '验证记录'], ['源码', '项目导航']];
+const nav = [['运行', '快速开始'], ['模块', '体验模块'], ['实拍', '功能截图'], ['验收', '验证记录'], ['源码', '项目导航']];
 const shots = ['lobby', 'released', 'rollback', 'reconnect', 'effect'];
 
 async function audit(page, url) {
@@ -56,6 +56,10 @@ async function audit(page, url) {
       return r.width > 0 && r.left >= 0 && r.right <= innerWidth;
     })));
     for (const [name, section] of nav) {
+      assert.ok(await link(name).evaluate(a => {
+        const rects = a.getClientRects();
+        return rects.length === 1 && rects[0].left >= 0 && rects[0].right <= innerWidth;
+      }), name + ' split or clipped at ' + width + 'px');
       await link(name).click();
       await page.waitForFunction(el => {
         const r = el.getBoundingClientRect();

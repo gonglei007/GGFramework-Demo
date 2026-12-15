@@ -1,0 +1,93 @@
+// Run with Playwright and Chromium after pushing the commit to GitHub.
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
+const fs = require('node:fs');
+
+const ref = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+const repo = 'https://github.com/' + (process.env.GITHUB_REPOSITORY || 'gonglei007/GGFramework-Demo');
+const version = fs.readFileSync('unity_project/ProjectSettings/ProjectVersion.txt', 'utf8')
+  .match(/^m_EditorVersion: (\S+)/m)[1];
+const core = require('../unity_project/Packages/manifest.json').dependencies['com.gonglei.ggframework.core'].split('#')[1];
+const nav = [['运行', '快速开始'], ['模块', '体验模块'], ['实拍', '功能截图'], ['验收', '验证记录'], ['源码', '项目导航']];
+const shots = ['lobby', 'released', 'rollback', 'reconnect', 'effect'];
+
+async function audit(page, url) {
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  const article = page.getByRole('article');
+  const heading = name => article.getByRole('heading', { name, exact: true });
+  const link = name => article.getByRole('link', { name, exact: true });
+  await heading('GGFramework-Demo').waitFor({ timeout: 45000 });
+  const body = await article.innerText();
+  let offset = 0;
+  for (const text of ['Unity ' + version, 'Core ' + core, 'git clone https://github.com/gonglei007/GGFramework-Demo.git',
+    'GGFramework-Demo/unity_project', 'Play Showcase', 'Start offline · activate v2',
+    '加载 / 获取引用', '释放一个引用', '1 → 2 → 1 → 0']) {
+    const index = body.indexOf(text, offset);
+    assert.ok(index >= 0, 'Missing or out of order: ' + text);
+    offset = index + text.length;
+  }
+  for (const text of ['资源预算 / 队列', 'GGClient · 运行、切场与恢复', '渲染 / 特效', 'e2a7586', '6000.3.13f1']) {
+    assert.ok(body.includes(text), 'Missing ' + text);
+  }
+  const gallery = article.locator('img[src*="/demo-6000.7/"]');
+  assert.equal(await gallery.count(), shots.length);
+  for (const file of shots) {
+    const img = gallery.and(article.locator('img[src*="/' + file + '.png"]'));
+    await img.scrollIntoViewIfNeeded();
+    await page.waitForFunction(el => el.complete && el.naturalWidth > 0, await img.elementHandle());
+    assert.ok(await img.evaluate(el => el.alt && el.naturalWidth >= 1200 && el.naturalHeight >= 720), file);
+  }
+  for (const name of ['Core', 'GGResource', 'GGNetwork', 'GGUI', 'GGUser', 'GGRendering', 'GGClient']) {
+    const dest = new URL(await link(name).getAttribute('href'), repo);
+    assert.equal(dest.origin + dest.pathname, 'https://github.com/gonglei007/GGFramework-' + name);
+    assert.ok(dest.hash);
+  }
+  for (const [name, path] of [['GGFramework-Docs', 'GGFramework-Docs#readme'], ['GameDevMind', 'GameDevMind#readme'],
+    ['六篇实践导读', 'GameDevMind/blob/main/docs/工程实践/GGFramework.md']]) {
+    assert.equal(decodeURIComponent(await link(name).getAttribute('href')), 'https://github.com/gonglei007/' + path);
+  }
+  const history = article.locator('details').filter({ hasText: '历史验证与旧版截图' });
+  for (const [width, height] of [[1440, 900], [390, 844], [320, 740]]) {
+    await page.setViewportSize({ width, height });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    assert.ok(await gallery.evaluateAll(images => images.every(img => {
+      const r = img.getBoundingClientRect();
+      return r.width > 0 && r.left >= 0 && r.right <= innerWidth;
+    })));
+    for (const [name, section] of nav) {
+      assert.ok(await link(name).evaluate(a => {
+        const rects = a.getClientRects();
+        return rects.length === 1 && rects[0].left >= 0 && rects[0].right <= innerWidth;
+      }), name + ' split or clipped at ' + width + 'px');
+      await link(name).click();
+      await page.waitForFunction(el => {
+        const r = el.getBoundingClientRect();
+        return r.top >= 0 && r.bottom <= innerHeight;
+      }, await heading(section).elementHandle());
+      assert.equal(decodeURIComponent(new URL(page.url()).hash), '#' + section);
+    }
+    for (const open of [true, false]) {
+      await history.locator('summary').click();
+      assert.equal(await history.evaluate(el => el.open), open);
+      assert.equal(await link('运行证据').isVisible(), open);
+    }
+    console.log(url, width, 'OK');
+  }
+  await link('GGFramework-Docs').click();
+  await heading('GGFramework').waitFor();
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await link('六篇实践导读').click();
+  await heading('从知识点到 Unity 工程：GGFramework 实践导读').waitFor();
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await audit(page, repo + '/blob/' + ref + '/README.md');
+    if (process.env.GITHUB_EVENT_NAME === 'push') await audit(page, repo + '#readme');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });

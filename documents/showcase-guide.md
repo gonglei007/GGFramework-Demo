@@ -1,8 +1,20 @@
 # 开发者体验指南
 
-![Windows Player 开发者体验大厅，显示功能侧栏、操作区与操作记录](images/showcase-current.jpg)
+![Windows Player 开发者体验大厅，显示功能侧栏、操作区与操作记录](images/demo-6000.7/lobby.png)
 
-上图为 Windows Player 的「开始体验」页，侧栏包含「资源预算 / 队列」和「音频 / 存档」入口。[2026-11-19 初版截图](images/showcase.png)及[2026-11-22 回归记录](verification-2026-11-22/README.md)保留了此前的界面与验证结果。
+## 首页实拍
+
+2026-12-15 在 [Demo `e53f402`](https://github.com/gonglei007/GGFramework-Demo/commit/e53f4025b80feb1f0e5e9d97bbd3d65e923aa74d) 的独立副本中，用 Unity 6000.7.0f1 构建 Windows x64 Mono Player。临时脚本在 Player 内调用与按钮相同的处理方法，用 `ScreenCapture.CaptureScreenshot` 保存 1280×1000 原始帧。它只用于采集，未加入正式工程。以下步骤可手动复现。
+
+1. 在[客户端启动页](images/demo-6000.7/start.png)选择 **Start offline · activate v2**，等待进入大厅。
+2. 进入「资源管理」，[两次获取同一资源](images/demo-6000.7/double.png)，再逐次释放至零。
+3. 回到「开始体验」，打开 GGClient，进入训练场后模拟切场失败。核对当前场景仍为训练场。
+4. 在「HTTP 网络」连接本地 WebSocket，模拟服务端断线，在新会话中发送回显消息。
+5. 在「渲染 / 特效」播放 2D 冲击波，再[播放命中火花](images/demo-6000.7/both.png)，点击「卸载特效场景」，核对[资源租约归零](images/demo-6000.7/cleanup.png)。
+
+[查看各步实拍](../README.md#功能截图) · [旧版大厅](images/showcase-current.jpg) · [2026-11-19 初版截图](images/showcase.png)
+
+截图展示本机回环服务和示例资源的结果。鼠标命中、真机与生产服务需另行验证。退出和重复播放请查阅[生命周期回归](#生命周期与重复播放回归)。
 
 ## 启动
 

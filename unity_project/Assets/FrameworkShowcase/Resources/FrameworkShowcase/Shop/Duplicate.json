@@ -1,0 +1,18 @@
+{
+  "version": "Duplicate",
+  "items": [
+    {
+      "id": "kit",
+      "name": "星露药剂",
+      "price": 20,
+      "icon": "Tonic",
+      "related": "gem"
+    },
+    {
+      "id": "kit",
+      "name": "潮汐水晶",
+      "price": 90,
+      "icon": "Crystal"
+    }
+  ]
+}

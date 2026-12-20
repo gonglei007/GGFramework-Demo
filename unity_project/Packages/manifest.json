@@ -1,5 +1,6 @@
 {
   "testables": [
+    "com.gonglei.ggframework.ggdata.config",
     "com.gonglei.ggframework.ggclient.runtime",
     "com.gonglei.ggframework.ggclient.flow",
     "com.gonglei.ggframework.ggclient.recovery",
@@ -13,6 +14,7 @@
     "com.gonglei.ggframework.gguser.startup"
   ],
   "dependencies": {
+    "com.gonglei.ggframework.ggdata.config": "https://github.com/gonglei007/GGFramework-GGData.git?path=/Config#config-v0.1.0-preview.1",
     "com.gonglei.ggframework.ggclient.runtime": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientRuntime#runtime-v0.1.0-preview.1",
     "com.gonglei.ggframework.ggclient.flow": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientFlow#flow-v0.1.0-preview.1",
     "com.gonglei.ggframework.ggclient.recovery": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientRecovery#recovery-v0.1.0-preview.1",

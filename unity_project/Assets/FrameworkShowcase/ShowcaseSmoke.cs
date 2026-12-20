@@ -77,6 +77,7 @@ namespace GGFramework.Demo
             Check(GGFramework.Core.MainThreadDispatcher.IsMainThread, "Async completion observed on main thread", passed);
 
             yield return ExerciseOptionalCore(demo, passed);
+            yield return ExerciseShop(demo, passed);
             yield return ExerciseHitEffects(demo, passed);
             yield return ExerciseVisualEffects(demo, passed);
 

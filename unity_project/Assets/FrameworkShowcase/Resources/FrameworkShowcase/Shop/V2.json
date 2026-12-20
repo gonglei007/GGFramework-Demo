@@ -1,0 +1,18 @@
+{
+  "version": "V2",
+  "items": [
+    {
+      "id": "kit",
+      "name": "远航护盾",
+      "price": 65,
+      "icon": "Shield",
+      "related": "star"
+    },
+    {
+      "id": "star",
+      "name": "晨星徽记",
+      "price": 120,
+      "icon": "Star"
+    }
+  ]
+}

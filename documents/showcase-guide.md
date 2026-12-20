@@ -48,6 +48,7 @@ UPM 从 GitHub 安装 manifest 中固定的 ClientStartup、ClientRuntime、Clie
 | Core | 取消订阅 → 发布 → 恢复订阅 → 发布 | 取消后金币不变，恢复后增加一次 | `EventBus.Subscribe/Unsubscribe/Publish` |
 | Core | 取出 → 归还 → 再取出 | 日志中的 instanceID 相同 | `GameObjectPool.Get/Release` |
 | Core | 后台计算、协程延迟 | 界面继续响应；显示工作线程与主线程编号及完成数 | `TaskSystem.QueueJob`、`MainThreadDispatcher.Post`、`CoroutineUtil` |
+| [配置 / 商店](config-shop.md) | 载入 V1 → 更新 V2 → 错误表 → 快速换表 | 商品整体切换，失败保留 V2，旧图标不覆盖新商品 | `ConfigTable.TryReplace`、`ConfigSnapshot.Get`、`ResourceGroups.Listen` |
 | 资源 | 加载两次 → 释放两次 | 引用 1 → 2 → 1 → 0，最后移除缓存 | `Resources.LoadAsync`、`ResourceGroups.Find/Retain/Release` |
 | 资源 | 加载缺失资源 → 加载正常资源 | 失败状态可恢复，不阻塞后续加载 | 同上 |
 | 资源 | Simulation 模拟加载 | 不打包即可读取工程内配置 | `SimulationResources`、`SimplePathInfoParser` |

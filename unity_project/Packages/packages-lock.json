@@ -59,6 +59,15 @@
       },
       "hash": "7c3f47e9ca44938930c9030b869ed7c4409cc77c"
     },
+    "com.gonglei.ggframework.ggdata.config": {
+      "version": "https://github.com/gonglei007/GGFramework-GGData.git?path=/Config#config-v0.1.0-preview.1",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.unity.nuget.newtonsoft-json": "3.2.2"
+      },
+      "hash": "594e914e028749bb8a80cf11234a88ebeee1644b"
+    },
     "com.gonglei.ggframework.ggnetwork.httpdns": {
       "version": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/HttpDNS#35d90b2221ff6f0fc2bf077672cc417347040cf1",
       "depth": 0,

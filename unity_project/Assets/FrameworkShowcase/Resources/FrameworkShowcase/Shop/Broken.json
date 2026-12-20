@@ -1,0 +1,12 @@
+{
+  "version": "Broken",
+  "items": [
+    {
+      "id": "kit",
+      "name": "星露药剂",
+      "price": 20,
+      "icon": "Tonic",
+      "related": "unknown"
+    }
+  ]
+}

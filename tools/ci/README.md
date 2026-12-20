@@ -6,14 +6,14 @@
 
 | 仓库 | 实际执行 | 当前契约 |
 |---|---|---|
-| Demo | 固定版本包和 Demo 的 Edit Mode、Audio Play Mode、示例 Bundle、Editor 冒烟与关闭 Domain Reload 的双轮生命周期、Prefab 导入、Windows x64 Mono Player 冒烟和生命周期 | [Demo](../../ci/unity-regression.json) |
+| Demo | 固定版本包和 Demo 的 Edit Mode、Config 商店与图标隔离、Audio Play Mode、示例 Bundle、Editor 冒烟与关闭 Domain Reload 的双轮生命周期、Prefab 导入、Windows x64 Mono Player 冒烟和生命周期 | [Demo](../../ci/unity-regression.json) |
 | Core | 临时 Unity 宿主以绝对 `file:` 路径加载当前检出的包，运行 Edit Mode | [Core](https://github.com/gonglei007/GGFramework-Core/blob/main/ci/unity-regression.json) |
 | GGResource | Edit Mode 和真实资源释放的 Play Mode | [GGResource](https://github.com/gonglei007/GGFramework-GGResource/blob/main/ci/unity-regression.json) |
 | GGNetwork | Edit Mode，含默认后端和可选依赖诊断 | [GGNetwork](https://github.com/gonglei007/GGFramework-GGNetwork/blob/main/ci/unity-regression.json) |
 | GGUI | 模块 Edit Mode | [GGUI](https://github.com/gonglei007/GGFramework-GGUI/blob/main/ci/unity-regression.json) |
 | GGUser | Edit Mode 和 Play Mode，使用本地模拟渠道与网关 | [GGUser](https://github.com/gonglei007/GGFramework-GGUser/blob/main/ci/unity-regression.json) |
 | GGRendering | Effects 包的 Edit Mode 与 Windows D3D11 Player 像素和相机检查 | [GGRendering](https://github.com/gonglei007/GGFramework-GGRendering/blob/main/ci/unity-regression.json) |
-| GGData | Validation 双包宿主运行 22 项 Edit Mode 和 Windows Player 的冲突、备份与中断恢复验证 | [GGData](https://github.com/gonglei007/GGFramework-GGData/blob/main/ci/unity-regression.json) |
+| GGData | Validation 宿主运行 Config、Persistence 与 SecureStorage 共 40 项 Edit Mode，Windows Player 检查配置切换和存档中断恢复等 5 项 | [GGData](https://github.com/gonglei007/GGFramework-GGData/blob/main/ci/unity-regression.json) |
 | GGAudio | 独立宿主的 15 项 Play Mode 测试，覆盖音效复用、音乐暂停续播、临时片段和 WAV | [GGAudio](https://github.com/gonglei007/GGFramework-GGAudio/blob/main/ci/unity-regression.json) |
 
 阈值用于防止空跑和整批用例丢失，新用例可增加数量。报告检查同时核对每个 case 的结果，拒绝任何 Failed / Skipped / Inconclusive。Demo 还必须包含 UI 归属、资源与池销毁、事件退订、迟到结果隔离、监听关闭、重开以及“两次实际退出且设置恢复”的证据，不能只统计 PASS 行。

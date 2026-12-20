@@ -167,6 +167,9 @@ namespace GGFramework.Demo
             demo.PlayDemoEffects();
             var music = demo.DemoMusicSource;
             var musicClip = music.clip;
+            demo.SelectShowcaseTab(FrameworkShowcase.ShopTab);
+            yield return Until(() => demo.IconFor("kit") && demo.IconFor("gem"), "Shop icons before exit");
+            var shopTexture = demo.IconFor("kit");
             demo.RunDemoSaveConflict();
             string saveDirectory = System.IO.Path.GetDirectoryName(demo.DemoSavePath);
             demo.LoadResource();
@@ -187,6 +190,7 @@ namespace GGFramework.Demo
             yield return null;
             yield return null;
             Check(active.All(item => item == null), "Borrowed pool instances are destroyed with their owner", passed);
+            Check(!shopTexture && demo.ShopHolds == 0, "Exit releases shop icon holds", passed);
             Check(music == null && musicClip == null && !System.IO.Directory.Exists(saveDirectory),
                 "Exit releases audio and removes temporary save files", passed);
             Check(oldAsset == null && demo.CachedResource == null,

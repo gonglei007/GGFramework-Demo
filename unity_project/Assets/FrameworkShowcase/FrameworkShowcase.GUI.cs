@@ -7,7 +7,7 @@ namespace GGFramework.Demo
 {
     public partial class FrameworkShowcase
     {
-        private readonly string[] tabs = { "开始体验", "Core 基础", "资源管理", "HTTP 网络", "UI 导航", "用户 / SDK", "Lua 脚本", "资源预算 / 队列", "音频 / 存档", "渲染 / 特效" };
+        private readonly string[] tabs = { "开始体验", "Core 基础", "资源管理", "HTTP 网络", "UI 导航", "用户 / SDK", "Lua 脚本", "资源预算 / 队列", "音频 / 存档", "渲染 / 特效", "客户端运行期", "配置 / 商店" };
         private int selected;
         private Vector2 contentScroll;
         private Vector2 logScroll;
@@ -43,13 +43,15 @@ namespace GGFramework.Demo
 
             Fill(new Rect(16, 94, 184, height - 110), new Color(0.09f, 0.12f, 0.18f));
             GUILayout.BeginArea(new Rect(26, 104, 164, height - 130));
+            tabScroll = GUILayout.BeginScrollView(tabScroll);
             for (int i = 0; i < tabs.Length; i++)
             {
                 GUI.backgroundColor = i == selected ? new Color(0.18f, 0.65f, 0.75f) : Color.white;
-                if (GUILayout.Button(tabs[i], buttonStyle)) { selected = i; contentScroll = Vector2.zero; }
+                if (GUILayout.Button(tabs[i], buttonStyle)) SelectShowcaseTab(i);
                 GUILayout.Space(6);
             }
             GUI.backgroundColor = Color.white;
+            GUILayout.EndScrollView();
             GUILayout.FlexibleSpace();
             GUILayout.Label($"Core 0.4.0-preview.3\nUnity {Application.unityVersion}\n客户端：{runtime.State}", smallStyle);
             GUILayout.EndArea();
@@ -72,6 +74,7 @@ namespace GGFramework.Demo
                     case 8: DrawOptionalCore(); break;
                     case 9: DrawHitEffects(); break;
                     case 10: DrawClientRuntime(); break;
+                    case ShopTab: DrawConfigShop(); break;
                 }
             }
             finally { GUILayout.EndScrollView(); GUILayout.EndArea(); }
@@ -117,13 +120,14 @@ namespace GGFramework.Demo
         }
         private void DrawWelcome()
         {
-            Button("GGClient · 运行、切场与恢复", () => { selected = 10; contentScroll = Vector2.zero; });
+            Button("GGClient · 运行、切场与恢复", () => SelectShowcaseTab(10));
+            Button("GGData · 配置商店", () => SelectShowcaseTab(ShopTab));
             Button("返回客户端启动", ShowcaseUguiNavigation.ReturnToStartup);
             Button("新版 GGUI · UGUI 体验", ShowcaseUguiNavigation.Open);
             Heading("从一个操作开始，观察框架怎样响应", "建议依次体验：Core → 资源 → HTTP → UI → 用户。每页给出操作顺序与预期结果，下方记录实际回调。");
             GUILayout.Label("01  Core：发布金币事件，解锁状态转移；取出与归还同一池对象。\n\n02  资源：异步读取本地配置，再次加载命中缓存，释放两个引用。\n\n03  HTTP：成功、业务失败、503、取消与手动重试。\n\n04  UI：主页 → 背包 → 详情窗口 → 返回，观察页面栈与窗口归属。\n\n05  SDK：登录失败后重试、稳定 UID、模拟支付三种结果、登出再登录。\n\n06  Lua：修改计算规则，执行脚本并获取 C# 返回值。", textStyle);
             GUILayout.Space(16);
-            Button("开始：Core 基础", () => selected = 1);
+            Button("开始：Core 基础", () => SelectShowcaseTab(1));
             GUILayout.Label("示例数据与服务仅用于教学。AssetBundle 打包 / 热更新、Pomelo 服务端协议与真实渠道 SDK 的接入边界见仓库体验指南。", smallStyle);
         }
         private void DrawCore()

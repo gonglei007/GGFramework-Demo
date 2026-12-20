@@ -21,7 +21,7 @@
       "name": "core-editmode",
       "kind": "nunit",
       "platform": "EditMode",
-      "minimum": 156,
+      "minimum": 234,
       "graphics": false
     },
     {
@@ -39,7 +39,7 @@
       "reports": [
         {
           "source": "Logs/showcase-smoke-results.txt",
-          "minimum": 104,
+          "minimum": 113,
           "required": [
             "Effects starts an asynchronous GGResource read",
             "Effects plays real hit particles with a resource lease",
@@ -137,7 +137,16 @@
             "Budget LRU touch keeps newest idle A",
             "Budget queue deduplicates and bounds admission",
             "Budget queue rejects cancelled same-key callback",
-            "Budget queue reaches empty terminal state"
+            "Budget queue reaches empty terminal state",
+            "Config reads typed shop rows and forward references",
+            "Config owns loaded shop icons",
+            "Config swaps the entire catalog immediately",
+            "Config preserves V2 and icons on Duplicate",
+            "Config preserves V2 and icons on Missing",
+            "Config preserves V2 and icons on Broken",
+            "Config ignores old icons across rapid swaps",
+            "Config closes pending shop without late writes",
+            "Config releases icons on page exit and reopen"
           ],
           "successHeader": true
         }
@@ -152,7 +161,7 @@
       "reports": [
         {
           "source": "Logs/showcase-lifecycle-cycle-1.txt",
-          "minimum": 42,
+          "minimum": 43,
           "required": [
             "Exit releases audio and removes temporary save files",
             "Channel SDK signs out before the showcase exits",
@@ -170,13 +179,14 @@
             "Second exit destroys the new GGUI instance and its page",
             "Exit clears budget cache and destroys owned textures",
             "Exit invalidates budget request leases",
-            "Reopened budget state starts empty"
+            "Reopened budget state starts empty",
+            "Exit releases shop icon holds"
           ],
           "successHeader": true
         },
         {
           "source": "Logs/showcase-lifecycle-cycle-2.txt",
-          "minimum": 42,
+          "minimum": 43,
           "required": [
             "Exit releases audio and removes temporary save files",
             "Channel SDK signs out before the showcase exits",
@@ -194,13 +204,14 @@
             "Second exit destroys the new GGUI instance and its page",
             "Exit clears budget cache and destroys owned textures",
             "Exit invalidates budget request leases",
-            "Reopened budget state starts empty"
+            "Reopened budget state starts empty",
+            "Exit releases shop icon holds"
           ],
           "successHeader": true
         },
         {
           "source": "Logs/showcase-lifecycle-results.txt",
-          "minimum": 42,
+          "minimum": 43,
           "required": [
             "Exit releases audio and removes temporary save files",
             "Channel SDK signs out before the showcase exits",
@@ -219,7 +230,8 @@
             "Editor settings restored; completed Play Mode exits=2",
             "Exit clears budget cache and destroys owned textures",
             "Exit invalidates budget request leases",
-            "Reopened budget state starts empty"
+            "Reopened budget state starts empty",
+            "Exit releases shop icon holds"
           ],
           "successHeader": true
         },
@@ -302,7 +314,7 @@
       "reports": [
         {
           "source": "player-smoke-results.txt",
-          "minimum": 103,
+          "minimum": 112,
           "required": [
             "Effects starts an asynchronous GGResource read",
             "Effects plays real hit particles with a resource lease",
@@ -400,7 +412,16 @@
             "Budget LRU touch keeps newest idle A",
             "Budget queue deduplicates and bounds admission",
             "Budget queue rejects cancelled same-key callback",
-            "Budget queue reaches empty terminal state"
+            "Budget queue reaches empty terminal state",
+            "Config reads typed shop rows and forward references",
+            "Config owns loaded shop icons",
+            "Config swaps the entire catalog immediately",
+            "Config preserves V2 and icons on Duplicate",
+            "Config preserves V2 and icons on Missing",
+            "Config preserves V2 and icons on Broken",
+            "Config ignores old icons across rapid swaps",
+            "Config closes pending shop without late writes",
+            "Config releases icons on page exit and reopen"
           ],
           "successHeader": true
         }
@@ -436,7 +457,7 @@
       "reports": [
         {
           "source": "lifecycle-results.txt",
-          "minimum": 42,
+          "minimum": 43,
           "required": [
             "Exit releases audio and removes temporary save files",
             "Channel SDK signs out before the showcase exits",
@@ -454,7 +475,8 @@
             "Second exit destroys the new GGUI instance and its page",
             "Exit clears budget cache and destroys owned textures",
             "Exit invalidates budget request leases",
-            "Reopened budget state starts empty"
+            "Reopened budget state starts empty",
+            "Exit releases shop icon holds"
           ],
           "successHeader": true
         }

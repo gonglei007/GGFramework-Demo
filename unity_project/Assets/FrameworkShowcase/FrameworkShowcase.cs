@@ -102,6 +102,7 @@ namespace GGFramework.Demo
             scope.Defer("Optional Core", () => ReleaseAll(DisposeOptionalCore));
             scope.Defer("Effects", () => CloseHitScene());
             scope.Defer("Page generation", pageGeneration.Dispose);
+            scope.Defer("Config shop", DisposeShop);
             Ui = ShowcaseUi.Create(transform, "Showcase UI Root");
             var viewTemplates = new GameObject("Showcase UI templates");
             viewTemplates.SetActive(false);

@@ -36,8 +36,7 @@ namespace GGFramework.Demo
                 while (!UnityEngine.Rendering.SplashScreen.isFinished && Time.realtimeSinceStartup < deadline) yield return null;
                 foreach (int tab in new[] { 0, 1, 2, 4, 5, 7 })
                 {
-                    selected = tab;
-                    contentScroll = Vector2.zero;
+                    SelectShowcaseTab(tab);
                     yield return new WaitForSecondsRealtime(0.2f);
                     yield return new WaitForEndOfFrame();
                     ScreenCapture.CaptureScreenshot(Path.Combine(output, "showcase-" + tab + ".png"));

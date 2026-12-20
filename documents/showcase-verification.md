@@ -1,5 +1,23 @@
 # 体验大厅验收记录
 
+## GGData Config 配置商店
+
+2026-12-20，Windows / Unity 6000.7.0f1。在 [Demo `aaf2e45`](https://github.com/gonglei007/GGFramework-Demo/commit/aaf2e45b09cf3832322e4a8f4f13c50d6a9b0fd3) 的独立克隆接入[商店](config-shop.md)。[Config 预览标签](https://github.com/gonglei007/GGFramework-GGData/releases/tag/config-v0.1.0-preview.1)解析到 [`594e914`](https://github.com/gonglei007/GGFramework-GGData/commit/594e914e028749bb8a80cf11234a88ebeee1644b)，已比对安装内容和原有锁文件。仅新增 Config，沿用项目的 Newtonsoft JSON 3.2.2。
+
+- **独立安装**　空项目单装公开候选 18/18，移除 Config 和 testables 重开后核对锁中已无该包，装回后 18/18。另一干净工程单独安装正式标签 18/18。全程无需 Core、GGResource 或存档包。
+- **包仓回归**　[GGData Unity Regression](https://github.com/gonglei007/GGFramework-GGData/actions/runs/50606229717) 中三个包 Edit Mode 40/40，Windows Player 5/5，含类型化读取、错误价格拒绝和恢复更新。
+- **Demo 本地完整回归**　共 11/11 阶段。示例 Bundle 与 Windows x64 Mono Player 构建通过，Edit Mode 234/234，Audio Play Mode 15/15。启动配置和原特效配方继续走各自的读取路径。
+
+| 场景 | Editor | Windows Player |
+| --- | --- | --- |
+| 综合冒烟 | 128/128 | 127/127 |
+| 其中配置商店 | 9/9 | 9/9 |
+| 大厅退出与重开 | 三轮各 43/43，另有 3 项预制体及设置检查 | 43/43 |
+| 启动与运行期 | 33/33 | 33/33 |
+| 图形 UGUI 专项 | — | 14/14 |
+
+两端均核对同一 ID 从药剂 20 金币切换至护盾 65 金币，错误引用、重复 ID 和缺价格分别被拒绝且 V2 快照与图标不变。快速换表与关页隔离迟到的加载回调，重开与大厅退出释放旧纹理。首次退出检查报告图标不可读。仅对四张示例图标启用 Read/Write，增加读取保护后重新运行全部阶段。本轮未覆盖移动设备和 IL2CPP。
+
 ## GGData Persistence 独立包回归
 
 2026-12-20，Windows / Unity 6000.7.0f1。独立克隆 [Demo `d7df814`](https://github.com/gonglei007/GGFramework-Demo/commit/d7df814badcafa1297f0e7b5679bde265845ff37) 后，将 Persistence 改为 [GGData `persistence-v0.1.0-preview.2`](https://github.com/gonglei007/GGFramework-GGData/releases/tag/persistence-v0.1.0-preview.2)。Unity 解析到 [`612b956`](https://github.com/gonglei007/GGFramework-GGData/commit/612b956ad348851c8afccf3b1899fc3fa4f208ae)。已逐项对比原锁文件，仅该包的 Git 地址与提交改变。安装内容与发布提交一致，未安装 SecureStorage。

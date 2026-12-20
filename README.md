@@ -77,6 +77,10 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 - **开始体验**　点击「新版 GGUI · UGUI 体验」，进入[独立 UGUI 场景](documents/ugui-showcase.md)。
 - **Lua 脚本**　修改金币倍率，执行本地脚本，观察 C# 收到的返回值。[脚本示例](documents/showcase-guide.md#操作与预期结果)
 
+### 配置商店
+
+- **配置 / 商店**　打开「GGData · 配置商店」，从 V1 更新到 V2，再试重复 ID、缺少价格和错误引用。观察商品与图标保持在最后可用版本。[操作与 JSON 示例](documents/config-shop.md)
+
 ### 渲染、音频与存档
 
 - **渲染 / 特效**　播放「命中火花」，提前停止后再次播放，比较实例 ID。卸载特效场景后核对资源租约。[播放与清理](documents/effects-showcase.md)
@@ -103,6 +107,8 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 ![运行中的 2D 冲击波及实例状态](documents/images/demo-6000.7/effect.png)
 
 ## 验证记录
+
+- **2026-12-20 · GGData Config**　[独立克隆通过 11/11 阶段](documents/showcase-verification.md#ggdata-config-配置商店)，Editor 和 Windows Player 的商店断言各 9/9，覆盖有效切换、失败保留和迟到图标隔离。
 
 - **2026-12-15 · 本页实拍**　基于 [`e53f402`](https://github.com/gonglei007/GGFramework-Demo/commit/e53f4025b80feb1f0e5e9d97bbd3d65e923aa74d) 构建 Windows x64 Mono Player。临时采集脚本调用示例操作并截取运行画面，未随工程发布。[采集步骤与边界](documents/showcase-guide.md#首页实拍)
 - **2026-12-14 · 完整回归**　[`b3b91c9` 通过全部 11 个阶段](https://github.com/gonglei007/GGFramework-Demo/actions/runs/49210889709)。Edit Mode 215/215，音频 Play Mode 15/15，Editor 与 Player 启动测试各 33/33。[分项记录](documents/showcase-verification.md) · [后续运行](https://github.com/gonglei007/GGFramework-Demo/actions/workflows/unity-regression.yml)

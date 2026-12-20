@@ -1,15 +1,17 @@
 #Requires -Version 7.2
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName='Run')]
 param(
-    [Parameter(Mandatory)][ValidatePattern('^gonglei007/GGFramework-(Demo|Core|GGResource|GGNetwork|GGUI|GGUser|GGRendering)$')][string]$Repository,
-    [Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{40}$')][string]$Commit,
-    [Parameter(Mandatory)][string]$RunnerRoot,
+    [Parameter(Mandatory,ParameterSetName='Run')][ValidatePattern('^gonglei007/GGFramework-(Demo|Core|GGResource|GGNetwork|GGUI|GGUser|GGRendering)$')][string]$Repository,
+    [Parameter(Mandatory,ParameterSetName='Run')][ValidatePattern('^[0-9a-f]{40}$')][string]$Commit,
+    [ValidatePattern('\S')][string]$RunnerRoot,
     [string]$UnityEditor='C:/Program Files/Unity/Hub/Editor/6000.7.0f1/Editor/Unity.exe',
     [string]$PythonExecutable=$env:GGFRAMEWORK_PYTHON,
     [string]$SeedRepository,
     [long]$RunId=0,
     [ValidateRange(5,120)][int]$JobTimeoutMinutes=75,
-    [ValidateRange(60,900)][int]$QueueTimeoutSeconds=600
+    [ValidateRange(60,900)][int]$QueueTimeoutSeconds=600,
+    [ValidatePattern('\S')][string]$UpmCacheRoot,
+    [Parameter(Mandatory,ParameterSetName='Preview')][switch]$ShowPaths
 )
 $ErrorActionPreference='Stop'
 function Api([string]$Endpoint,[string]$Method='GET') {
@@ -17,6 +19,36 @@ function Api([string]$Endpoint,[string]$Method='GET') {
     if ($LASTEXITCODE -ne 0) {throw "GitHub API failed: $Endpoint"}
     return ($json|ConvertFrom-Json)
 }
+# Stay in user-owned directories. A drive letter alone does not identify an SSD.
+function Get-DefaultRunnerRoot([bool]$CheckDefaultCache) {
+    foreach ($base in @($HOME, $env:LOCALAPPDATA) | Select-Object -Unique) {
+        if (!$base -or $base.StartsWith('\\')) {continue}
+        try {
+            $disks=@(Get-Partition -DriveLetter $base[0] | Get-Disk | Get-PhysicalDisk)
+            if ($disks.Count -ne 1 -or $disks[0].MediaType -ne 'SSD') {continue}
+            $candidate=Join-Path $base '.ggci'
+            # An existing junction (including an old upm-cache) could redirect to HDD.
+            $check=if ($CheckDefaultCache) {Join-Path $candidate 'upm-cache'} else {$candidate}
+            $dir=[IO.DirectoryInfo]::new($check)
+            while ($dir) {
+                if ($dir.Exists -and ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint)) {break}
+                $dir=$dir.Parent
+            }
+            if (!$dir) {return $candidate}
+        } catch {
+            Write-Verbose "Cannot verify SSD for $base. $_"
+        }
+    }
+    throw 'No verified SSD in the user profile or LOCALAPPDATA. Specify -RunnerRoot on a trusted local drive.'
+}
+
+$root=if ($RunnerRoot) {$PSCmdlet.GetUnresolvedProviderPathFromPSPath($RunnerRoot)} else {Get-DefaultRunnerRoot -CheckDefaultCache (!$UpmCacheRoot)}
+$upmCache=if ($UpmCacheRoot) {$PSCmdlet.GetUnresolvedProviderPathFromPSPath($UpmCacheRoot)} else {Join-Path $root 'upm-cache'}
+if ($PSCmdlet.ParameterSetName -eq 'Preview') {
+    [pscustomobject]@{RunnerRoot=$root;UpmCacheRoot=$upmCache}
+    return
+}
+
 if (!(Test-Path -LiteralPath $UnityEditor)) {throw 'Install and activate Unity 6000.7.0f1 for the current Windows user first'}
 if (!$PythonExecutable) {
     $python=Get-Command python -ErrorAction SilentlyContinue
@@ -45,8 +77,8 @@ do {
 if (!$target) {throw 'No queued Unity job for this exact commit; inspect workflow/contract checks first'}
 $label="ggframework-unity-$($target.id)-$($target.run_attempt)"
 if ($label -notin $job.labels) {throw 'Run-specific runner label does not match the workflow'}
-$root=[IO.Path]::GetFullPath($RunnerRoot)
-New-Item -ItemType Directory -Path $root -Force|Out-Null
+[IO.Directory]::CreateDirectory($root) | Out-Null
+[IO.Directory]::CreateDirectory($upmCache) | Out-Null
 $release=Api 'repos/actions/runner/releases/latest'
 $asset=@($release.assets|Where-Object {$_.name -match '^actions-runner-win-x64-[0-9.]+\.zip$'})
 if ($asset.Count -ne 1 -or $asset[0].digest -notmatch '^sha256:([0-9a-f]{64})$') {throw 'Official runner asset SHA-256 unavailable'}
@@ -58,6 +90,11 @@ if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant
 $instance=Join-Path $root ($target.id.ToString()+'-'+$target.run_attempt+'-'+[guid]::NewGuid().ToString('N').Substring(0,12))
 Expand-Archive -LiteralPath $archive -DestinationPath $instance
 $work=Join-Path $instance 'work'
+$hostTemp=Join-Path $instance 'host-temp'
+[IO.Directory]::CreateDirectory($hostTemp) | Out-Null
+Write-Output "Runner work: $work"
+Write-Output "TEMP/TMP: $hostTemp"
+Write-Output "UPM_CACHE_ROOT: $upmCache"
 if ($SeedRepository) {
     $seed=(Resolve-Path -LiteralPath $SeedRepository).Path
     $origin=(& git -C $seed remote get-url origin).Trim().TrimEnd('/')
@@ -89,9 +126,6 @@ try {
     $token=$null
     $env:GGFRAMEWORK_UNITY_EDITOR=$UnityEditor
     $env:GGFRAMEWORK_PYTHON=$PythonExecutable
-    $hostTemp=Join-Path $instance 'host-temp'
-    $upmCache=Join-Path $root 'upm-cache'
-    New-Item -ItemType Directory -Path $hostTemp,$upmCache -Force|Out-Null
     $env:TEMP=$hostTemp
     $env:TMP=$hostTemp
     $env:UPM_CACHE_ROOT=$upmCache

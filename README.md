@@ -185,4 +185,6 @@ Windows 11 / Unity 6000.3.13f1 下，Core 66/66、Editor 冒烟 28/28、Windows 
 
 [一次性 runner 使用说明](tools/ci/README.md) · [Unity 验收清单](ci/unity-regression.json) · [首页浏览器检查](tools/check-readme.cjs)
 
-分支推送触发 Unity 作业，需要已激活的 Windows 工作机。PR 中的契约检查及首页检查独立运行。确认实跑结果请核对同一提交的 **Unity Regression** 作业与报告。
+分支推送触发 Unity 作业，需要已激活的 Windows 工作机。一次性 runner 默认在 SSD 上创建工作目录和共享 UPM 缓存。运行 `./tools/ci/Start-OneShotRunner.ps1 -ShowPaths` 可预览路径，也可用 `-RunnerRoot` 和 `-UpmCacheRoot` 分别指定。
+
+PR 中的契约检查及首页检查独立运行。确认实跑结果请核对同一提交的 **Unity Regression** 作业与报告。

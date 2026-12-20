@@ -34,19 +34,45 @@ Windows、PowerShell 7.2+、Python 3.10+、Git、已为当前用户激活的 Uni
 
 `PR CI Contract` 在 GitHub 托管 Ubuntu runner 上检查契约、证据门禁反向测试和 PowerShell 语法，不执行 Unity。`Unity Regression` 在分支 push 或手动触发时先检查契约，再为**仓库拥有者触发的受信任提交**排队一个实际 Unity job；fork PR 不会直接使用工作站。其他作者提交由拥有者审查后在可信分支推送或手动触发。不要把静态契约通过当成 Unity 已运行。
 
-当前采用一次性 Windows runner：每个 workflow run / attempt 使用独立标签，平时没有常驻 runner。未启动时 job 会保持排队，不能计为通过。在已经审查的本地共享脚本上执行：
+每次运行和重试都有独立的 runner 标签。没有常驻 runner 时，实际 Unity 作业会一直排队。七个仓库都可以从已审查的 Demo 检出目录启动本机 runner。各仓工作流仍按固定提交加载测试脚本。
+
+### 默认使用 SSD
+
+先运行 `./tools/ci/Start-OneShotRunner.ps1 -ShowPaths` 查看本机目录。预览不会创建目录、访问 GitHub 或注册 runner。确认磁盘空间充足后，替换仓库名、提交和 Python 路径执行以下命令。
 
 ```powershell
 ./tools/ci/Start-OneShotRunner.ps1 `
   -Repository gonglei007/GGFramework-Demo `
   -Commit '<本次 push 的完整 40 位 SHA>' `
-  -RunnerRoot 'D:/ggframework-runner' `
   -PythonExecutable 'C:/Python312/python.exe'
 ```
 
+启动器优先选择 `%USERPROFILE%\.ggci`，其次是 `%LOCALAPPDATA%\.ggci`。它通过 Windows 存储命令确认所在物理盘为 SSD，跳过有目录联接或符号链接的默认路径。若两个位置都不符合条件或无法识别介质，启动器会在注册前停止，提示用 `-RunnerRoot` 指定可信的本地目录。
+
+| 用途 | 相对 runner 根目录的位置 | 生命周期 |
+|---|---|---|
+| Actions 检出、Unity 项目和构建 | `<运行号>-<尝试次数>-<随机串>/work` | 每次独立 |
+| 子进程的 `TEMP` 和 `TMP` | 同一实例的 `host-temp` | 每次独立 |
+| Unity 包缓存 `UPM_CACHE_ROOT` | `upm-cache` | 同一根目录下的多次运行复用 |
+
+### 自定义目录
+
+已有的 `-RunnerRoot` 用法继续生效，缓存默认跟随根目录。传入 `-UpmCacheRoot` 可单独指定缓存，两项也可组合。显式路径由操作者选择，不限制磁盘类型。下例可以在启动命令中复用同一组参数。
+
+```powershell
+$paths = @{ RunnerRoot = 'X:/GGCI'; UpmCacheRoot = 'Y:/Unity Cache' }
+./tools/ci/Start-OneShotRunner.ps1 -ShowPaths @paths
+# 替换 X、Y 和提交后执行
+./tools/ci/Start-OneShotRunner.ps1 @paths -Repository gonglei007/GGFramework-Demo -Commit '<完整 SHA>'
+```
+
+选择空间充足的短路径。脚本不会搬迁旧缓存或清除历史工作区，变更根目录后首次运行可能需要重新下载包。启动日志会打印工作目录、临时目录和缓存目录。运行结束时恢复调用进程的环境变量，用户和系统设置保持原样。
+
+### 注册与排查
+
 启动器要求 `gh` 已以仓库拥有者登录，精确核对仓库、SHA、触发者、事件、工作流路径、run attempt 和排队标签。只使用官方下载且 SHA-256 校验通过的 runner；只运行一个 job，不安装 Windows 服务，不复制或上传本机 Unity 许可证。结束后注销 runner，即使失败也执行清理。runner 包、工作目录可保留供排查，不等于服务或注册仍存在。
 
-首次远程 Git 对象传输受限时，可加 `-SeedRepository '<同一仓库的本地检出绝对路径>'`。启动器先核对 origin 与完整 SHA，只复制已提交 Git 对象、不复制工作树或 Library；Actions 仍从规范 GitHub origin 检出该精确提交并清理工作区。启动器把子进程临时目录及 UPM 缓存放在 RunnerRoot 所在卷，结束时恢复调用环境，不修改用户/系统级设置。
+首次远程 Git 对象传输受限时，可加 `-SeedRepository '<同一仓库的本地检出绝对路径>'`。启动器先核对 origin 与完整 SHA，只复制已提交 Git 对象、不复制工作树或 Library；Actions 仍从规范 GitHub origin 检出该精确提交并清理工作区。
 
 首次引入工作流会由分支 push 启动。合并后 main / master 的新 SHA 会启动另一轮，需要再次提供一次性 runner；重跑失败 workflow 也有新的 attempt 标签。`-RunId` 可以明确指定一个已有 run。启动器不会自动合并，合并前仍须核对当前 PR、评论、所有检查和最新头提交。
 

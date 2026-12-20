@@ -1,0 +1,80 @@
+"""Exercise the real launcher in preview mode, including on hosted Ubuntu CI."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+
+LAUNCHER = Path(__file__).with_name('Start-OneShotRunner.ps1').resolve()
+
+
+class RunnerPaths(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.base = Path(temp.name).resolve()
+
+    def preview(self, args='', media='SSD', fail=False):
+        # Storage cmdlets are Windows-only. Use an isolated profile for both platforms.
+        command = r"""
+        $ErrorActionPreference='Stop'
+        function Get-Partition($DriveLetter) { 'partition' }
+        function Get-Disk { process { 'disk' } }
+        function Get-PhysicalDisk { process {
+            if ($env:MEDIA -eq 'unavailable') { throw 'Storage unavailable' }
+            [pscustomobject]@{MediaType=$env:MEDIA}
+        } }
+        function gh { throw 'Preview must not contact GitHub' }
+        & $env:LAUNCHER -ShowPaths """ + args + ' | ConvertTo-Json -Compress'
+        result = subprocess.run(
+            ['pwsh', '-NoProfile', '-NonInteractive', '-Command', command],
+            env={**os.environ, 'LAUNCHER': str(LAUNCHER), 'MEDIA': media,
+                 'HOME': str(self.base), 'USERPROFILE': str(self.base),
+                 'LOCALAPPDATA': str(self.base), 'UPM_CACHE_ROOT': 'stale-cache'},
+            cwd=self.base, capture_output=True, text=True, encoding='utf-8', timeout=30)
+        if fail:
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('-RunnerRoot', result.stderr)
+            return
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads(result.stdout)
+        return Path(data['RunnerRoot']), Path(data['UpmCacheRoot'])
+
+    def test_ssd_defaults_and_preview_does_not_create_directories(self):
+        root = self.base / '.ggci'
+        self.assertEqual(self.preview(), (root, root / 'upm-cache'))
+        self.assertFalse(root.exists())
+
+    def test_custom_root_does_not_require_storage_cmdlets(self):
+        root = self.base / 'work area'
+        self.assertEqual(self.preview("-RunnerRoot './work area'", 'unavailable'),
+                         (root, root / 'upm-cache'))
+
+    def test_cache_override(self):
+        cache = self.base / 'cache dir'
+        self.assertEqual(self.preview("-UpmCacheRoot './cache dir'"),
+                         (self.base / '.ggci', cache))
+        self.assertEqual(self.preview("-RunnerRoot './work' -UpmCacheRoot './cache dir'", 'HDD'),
+                         (self.base / 'work', cache))
+
+    def test_unverified_drives_require_an_explicit_root(self):
+        for media in ('HDD', 'Unspecified', 'unavailable'):
+            with self.subTest(media=media):
+                self.preview(media=media, fail=True)
+
+    def test_redirected_cache_is_not_automatically_selected(self):
+        root = self.base / '.ggci'
+        root.mkdir()
+        target = self.base / 'elsewhere'
+        target.mkdir()
+        link = root / 'upm-cache'
+        if os.name == 'nt':
+            subprocess.run(['pwsh', '-NoProfile', '-Command',
+                            "New-Item -ItemType Junction -Path .ggci/upm-cache -Target (Resolve-Path ./elsewhere).Path"],
+                           cwd=self.base, check=True, capture_output=True)
+        else:
+            link.symlink_to(target, target_is_directory=True)
+        self.preview(fail=True)
+        self.assertEqual(self.preview("-UpmCacheRoot './cache'"), (root, self.base / 'cache'))

@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using GGFramework.GGClient.Flow;
 using GGFramework.GGClient.Recovery;
 using GGFramework.GGClient.Runtime;
+using GGFramework.GGResource.Groups;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -187,9 +188,51 @@ namespace GGFramework.Demo
             passed("Repeated runtime shutdown releases each lease once");
         }
 
+        private sealed class ReleaseProbe : ScriptableObject
+        {
+            public Action Destroyed;
+            private void OnDestroy() => Destroyed?.Invoke();
+        }
+
+        private async Task VerifyRetiredAssetAsync(Action<string> passed)
+        {
+            const string group = "retirement-test", key = "icon";
+            const ResourceTag tag = ResourceTag.Other;
+            using var groups = new ResourceGroups((_, _, _, done) => done(null));
+            using var flow = new ClientFlow<string>(runtime.Session);
+            int destroyed = 0;
+            var probe = ScriptableObject.CreateInstance<ReleaseProbe>();
+            probe.Destroyed = () => destroyed++;
+            var row = groups.Put(group, tag, new GroupResource("test", key, probe));
+            using var first = groups.AcquireAsset(group, tag, key, _ => { });
+            await flow.SwitchAsync("old", stage =>
+            {
+                stage.Scope.Own(groups.AcquireAsset(group, tag, key, _ => { }));
+                return Task.FromResult("old");
+            });
+            first.Dispose();
+            first.Dispose();
+            var next = new TextAsset("next");
+            groups.Put(group, tag, new GroupResource("test", key, next));
+            await Awaitable.NextFrameAsync();
+            bool retained = row.refCount == 1 && probe && destroyed == 0;
+            await flow.SwitchAsync("new", _ => Task.FromResult("new"));
+            await Awaitable.NextFrameAsync();
+            bool retired = destroyed == 1 && !probe && row.refCount == 0 &&
+                groups.FindAsset(group, tag, key) == next;
+            flow.Dispose();
+            groups.Clear(group);
+            groups.Clear(group);
+            await Awaitable.NextFrameAsync();
+            if (!retained || !retired || destroyed != 1 || next)
+                throw new Exception("Unexpected retirement of a scene-owned asset");
+            passed("Scope scene commit destroys a replaced asset exactly once after the last hold");
+        }
+
         internal async Task VerifyRuntimeAsync(Action<string> passed)
         {
             ExerciseRuntime(passed);
+            await VerifyRetiredAssetAsync(passed);
             if (runtime.State != ClientState.Running || runtime.StartedCount != 3) throw new Exception("Missing modules");
             runtime.Suspend();
             if (runtime.State != ClientState.Suspended) throw new Exception("Suspend failed");

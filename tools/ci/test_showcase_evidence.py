@@ -17,4 +17,5 @@ class ShowcaseEvidenceTests(unittest.TestCase):
         self.assertIn('Begin(2, true)', source.read_text(encoding='utf-8'))
         self.assertIn('Logs/showcase-lifecycle-results.txt', [r['source'] for r in stage['reports']])
         history = (ROOT / 'documents/showcase-verification.md').read_text(encoding='utf-8')
+        self.assertNotIn('关闭 Domain Reload 连跑三轮', history)
         self.assertNotRegex(history, re.compile(r'^\|[^|]+\|[^|]*三轮(?:各|均)', re.M))

@@ -110,6 +110,7 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 ## 验证记录
 
+- **2026-12-21 · I1 资源生命周期**　[7 项通过条件与双端回归对照](documents/showcase-verification.md#i1-06-资源生命周期验收)。[f5d3a9b 远端](https://github.com/gonglei007/GGFramework-Demo/actions/runs/50644853583)通过 11/11 阶段。独立克隆补测同名页面重开和场景资源销毁次数后，Editor 与 Windows Player 启动与运行期均为 42/42。
 - **2026-12-20 · 四类资源作用域**　[独立克隆通过 11/11 阶段](documents/showcase-verification.md#i1-05-四类资源作用域)，Editor 与 Windows Player 各通过 41 项启动与运行期断言，覆盖切场回滚、取消重试和换账号清理。
 - **2026-12-20 · GGResource Groups preview.2**　[独立克隆通过 11/11 阶段](documents/showcase-verification.md#i1-04-groups-preview2)，Editor 与 Windows Player 各通过 9 项新增断言，覆盖四处资源迁移及新旧接口混用。
 - **2026-12-20 · GGData Config**　[独立克隆通过 11/11 阶段](documents/showcase-verification.md#ggdata-config-配置商店)，Editor 和 Windows Player 的商店断言各 9/9，覆盖有效切换、失败保留和迟到图标隔离。

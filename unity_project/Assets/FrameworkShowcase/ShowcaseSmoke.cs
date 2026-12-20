@@ -7,6 +7,39 @@ using GGFramework.GGResource.Groups;
 
 namespace GGFramework.Demo
 {
+    public partial class FrameworkShowcase
+    {
+        internal IEnumerator VerifyInventoryReopen(List<string> passed)
+        {
+            var badge = SharedBadge;
+            int holds = badge.refCount, applied = PageResultsApplied, ignored = PageResultsIgnored;
+            OpenInventory();
+            var oldCard = VisiblePageCard;
+            var oldToken = pageGeneration.Capture();
+            var oldLoad = StartPageLoad("Inventory");
+            Back();
+            bool returned = oldCard.refCount == 0 && badge.refCount == holds;
+            OpenInventory();
+            var current = VisiblePageCard;
+            var token = pageGeneration.Capture();
+            var load = StartPageLoad("Inventory");
+            yield return load;
+            ApplyPageLoad("Inventory", token, load.asset as TextAsset);
+            string content = PageLoadedContent;
+            // Both requests have the same path and page name. Only the generation differs.
+            yield return oldLoad;
+            ApplyPageLoad("Inventory", oldToken, oldLoad.asset as TextAsset);
+            yield return null;
+            ShowcaseSmoke.Check(returned && !oldCard.assetObject && current.refCount == 1 &&
+                ReferenceEquals(current, VisiblePageCard) && CurrentPage.Name == "Inventory" &&
+                content.StartsWith("Inventory", StringComparison.Ordinal) && PageLoadedContent == content &&
+                PageResultsApplied == applied + 1 && PageResultsIgnored == ignored + 1 &&
+                ReferenceEquals(badge, SharedBadge) && badge.assetObject && badge.refCount == holds,
+                "Scope reopening Inventory rejects its own stale load and restores holds", passed);
+            Back();
+        }
+    }
+
     /// <summary>Runs against the real scene and APIs in Play Mode, without clicking GUI controls.</summary>
     public static partial class ShowcaseSmoke
     {
@@ -221,6 +254,8 @@ namespace GGFramework.Demo
                     demo.PageResultsApplied == applied && demo.PageResultsIgnored == ignored,
                     "Packaged GGUI ignores the previous page result when opening " + destination, passed);
             }
+
+            yield return demo.VerifyInventoryReopen(passed);
 
             int beforeLogin = demo.UserEventCount;
             demo.Login(true);

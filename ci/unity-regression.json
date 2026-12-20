@@ -157,7 +157,8 @@
             "Groups reopened shop owns only current icons",
             "Groups concurrent effects share one prefab handle",
             "Scope page change retires Home and ignores duplicate Inventory",
-            "Scope back destroys old page cards and preserves the shared badge"
+            "Scope back destroys old page cards and preserves the shared badge",
+            "Scope reopening Inventory rejects its own stale load and restores holds"
           ],
           "successHeader": true
         }
@@ -311,7 +312,8 @@
             "Scope successful retry replaces only the previous scene",
             "Scope account replacement clears old page window room and account",
             "Scope new account reuses the live global badge with fresh private cards",
-            "Scope cleanup survives a throwing handoff and repeated shutdown"
+            "Scope cleanup survives a throwing handoff and repeated shutdown",
+            "Scope scene commit destroys a replaced asset exactly once after the last hold"
           ],
           "successHeader": true
         }
@@ -454,7 +456,8 @@
             "Groups reopened shop owns only current icons",
             "Groups concurrent effects share one prefab handle",
             "Scope page change retires Home and ignores duplicate Inventory",
-            "Scope back destroys old page cards and preserves the shared badge"
+            "Scope back destroys old page cards and preserves the shared badge",
+            "Scope reopening Inventory rejects its own stale load and restores holds"
           ],
           "successHeader": true
         }
@@ -566,7 +569,8 @@
             "Scope successful retry replaces only the previous scene",
             "Scope account replacement clears old page window room and account",
             "Scope new account reuses the live global badge with fresh private cards",
-            "Scope cleanup survives a throwing handoff and repeated shutdown"
+            "Scope cleanup survives a throwing handoff and repeated shutdown",
+            "Scope scene commit destroys a replaced asset exactly once after the last hold"
           ],
           "successHeader": true
         }

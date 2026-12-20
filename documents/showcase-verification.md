@@ -1,5 +1,41 @@
 # 体验大厅验收记录
 
+## I1-06 资源生命周期验收
+
+2026-12-21 · Windows / Unity 6000.7.0f1。**7 项通过条件全部满足**，包括 3 项包级行为和 4 项集成行为。适用范围为 Editor 与 Windows x64 Mono Player。未验证移动设备或 WebGL，本轮不改变包的预览状态。[四类资源操作步骤](client-startup-showcase.md#四类资源作用域) · [四处资源归属与回退](resource-groups-showcase.md#验证与回退)
+
+### 从包到大厅
+
+- **I1-01**　[调用审查](https://github.com/gonglei007/GGFramework-GGResource/blob/0050ea65f884653c3aaff5157ebef7075a422f11/documents/groups-lifetime.md)逐项核对加载者、借用者和持有者。取消订阅只撤销当前等待，宿主仍负责启动读取和处理迟到结果。
+- **I1-02**　[边界测试](https://github.com/gonglei007/GGFramework-GGResource/blob/0050ea65f884653c3aaff5157ebef7075a422f11/GGResource/Packages/com.gonglei.ggframework.ggresource.groups/Tests/Editor) 16/16，全部在 Demo Edit Mode 中复跑。旧 `Listen`、`Retain`、`Release` 与新句柄可混用。完整 GGResource 工程另有 Edit Mode 51/51、Play Mode 3/3。
+- **I1-03**　[公开安装报告与各步锁文件](https://github.com/gonglei007/GGFramework-GGResource/releases/download/groups-v0.1.0-preview.2/groups-validation.json)显示，独立工程从 preview.1（`747d8a0`）升级到公开提交 `0050ea6` 再原地回退，分别为 5/5、17/17、5/5。空工程安装 [groups-v0.1.0-preview.2](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/groups-v0.1.0-preview.2) 为 17/17，含一项旧接口宿主测试。新标签和 [Demo 锁文件](../unity_project/Packages/packages-lock.json)均解析到 `0050ea6`。
+- **I1-04**　[缓存、双组、商店、特效](#i1-04-groups-preview2)迁移后，两个运行环境各通过 9 项 Groups 断言。商店快速换表和关页后图标不串用，并发特效共用一个 Prefab 句柄。
+- **I1-05**　[全局、账号、场景、页面](#i1-05-四类资源作用域)共用一枚徽标，各自持有独立句柄。两个运行环境各通过 11 项作用域断言。
+
+### 七项通过条件
+
+| 检查 | 核对结果 |
+| --- | --- |
+| 未命中、命中与重复借用 | 未命中返回空。连续借用 3 次持有数仍为 0。命中时同步交付，句柄归还后条目移除。 |
+| 双持有与同名替换 | 重复归还第一份句柄不消耗第二份。替换后旧对象仍在，旧场景退出时最后一份归还，旧对象的 `OnDestroy` 仅触发一次，新对象仍可读取。 |
+| 失败、取消与迟到完成 | 空结果或错误后可取消等待并重试。取消一位消费者不影响同键另一位。清组后迟到或重复完成不会覆盖新批次，其他组仍能使用共享对象。 |
+| 快速返回并重开同一页 | 打开背包发起读取，同帧返回并重开。让新页先收结果，再交付旧请求。仅应用 1 次、忽略 1 次，旧卡片销毁，共享徽标仍有 3 份持有。 |
+| 切场失败、取消、成功 | 训练场切换时徽标持有数 4 → 5 → 4。失败、取消只回收候选。重试成功才释放原场景，先核对引用清零，再跨帧核对销毁。 |
+| 共享与账号退出 | 退出大厅组后房间仍可读。替换会话后旧账号、窗口、页面和场景清空，新本地会话与主页继续用原徽标，客户端关闭后持有归零。 |
+| 清理抛错与重复退出 | 注入交接资源释放异常，保留原始异常且只报告一次。缓存、特效、监听、对象池及其余资源仍释放。默认启动、独立大厅和 UGUI 入口通过。 |
+
+### 双端回归对照
+
+每行均通过 11/11 阶段，包括示例 Bundle 构建、Edit Mode 250/250、Audio Play Mode 15/15、Windows 构建与图形 UGUI 14/14。表中数字顺序为 **Editor / Windows Player**。Editor 关闭 Domain Reload 连跑三轮，列出每轮结果，另有 3 项检查通过。
+
+| 代码与环境 | 综合冒烟 | 退出重开 | 启动与运行期 |
+| --- | --- | --- | --- |
+| I1-04 [48d57f3 远端](https://github.com/gonglei007/GGFramework-Demo/actions/runs/50616415738) · [实际 Unity 作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/50616415738/job/156184301566) | 137 / 136 | 43 / 43 | 33 / 33 |
+| I1-05 [f5d3a9b 远端](https://github.com/gonglei007/GGFramework-Demo/actions/runs/50644853583) · [实际 Unity 作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/50644853583/job/156277265093) | 139 / 138 | 44 / 44 | 41 / 41 |
+| I1-06 基于 f5d3a9b 的独立克隆，含本轮补测 | 140 / 139 | 44 / 44 | 42 / 42 |
+
+本轮新增[同名页面重开](../unity_project/Assets/FrameworkShowcase/ShowcaseSmoke.cs)和[场景提交后的销毁计数](../unity_project/Assets/FrameworkShowcase/FrameworkShowcase.ClientRuntime.cs)。两者均列入 [CI 必测项](../ci/unity-regression.json)，不计入前两次远端运行。销毁计数通过独立的 ClientFlow 和运行时对象测量，实际训练场切换另外检查场景卸载、卡片与徽标。
+
 ## I1-05 四类资源作用域
 
 2026-12-20，Windows / Unity 6000.7.0f1。在 [Demo 48d57f3](https://github.com/gonglei007/GGFramework-Demo/tree/48d57f3297e301c47c0d4cf46ea1644a66630cb7) 的独立 GitHub 克隆中验证本轮改动。继续使用 GGClient Runtime 与 Flow、GGUI 和 Groups preview.2 的既有接线，UPM 清单与锁文件未改动。[操作步骤与资源归属](client-startup-showcase.md#四类资源作用域)

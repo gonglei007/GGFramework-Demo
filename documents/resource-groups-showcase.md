@@ -24,6 +24,7 @@
 
 ## 验证与回退
 
+- [I1 验收记录](showcase-verification.md#i1-06-资源生命周期验收)对照包级和集成测试。复测时，同名页面需先交付新请求，再交付旧请求。检查同名资源替换时，保留旧场景的最后一份句柄，切场成功后跨帧检查旧对象只销毁一次且新对象可用。
 - Editor 和 Windows Player 的 [冒烟用例](../unity_project/Assets/FrameworkShowcase/ShowcaseSmoke.cs) 同时验证四个入口，以及 `Listen`、`Retain`、`Release` 与新句柄混用时的引用保护。旧接口仍支持需要条目元数据的使用场景。
 - 构建示例包后，可在 Unity Test Runner 中运行 `GGFramework.Demo.Tests.UguiShowcaseTests.ResourceGroupsLoadInParallelAndKeepSharedAssetUntilLastRelease`，连续验证两轮。包级测试由 manifest 的 `testables` 启用。
 - 回退到 [Demo 1e2bd5d](https://github.com/gonglei007/GGFramework-Demo/tree/1e2bd5db7ec4d8ec441646ac5b40fa1c0960bc1c) 时，成组恢复消费代码、测试、CI 清单、manifest 和锁。旧提交 `747d8a0` 不提供 `FindAsset` 和 `AcquireAsset`。

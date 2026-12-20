@@ -79,7 +79,7 @@ class RunnerPaths(unittest.TestCase):
         self.preview(fail=True)
         self.assertEqual(self.preview("-UpmCacheRoot './cache'"), (root, self.base / 'cache'))
 
-    def test_audio_runner_scope(self):
+    def test_audio_and_data_runner_scope(self):
         # Check the actual parameter constraint without registering a runner.
         command = """
         $ErrorActionPreference='Stop'
@@ -87,6 +87,9 @@ class RunnerPaths(unittest.TestCase):
         $rule=($attributes | Where-Object { $_ -is [System.Management.Automation.ValidatePatternAttribute] }).RegexPattern
         if (!$rule -or 'gonglei007/GGFramework-GGAudio' -notmatch $rule -or
             'other/GGFramework-GGAudio' -match $rule -or
+            'gonglei007/GGFramework-GGData' -notmatch $rule -or
+            'other/GGFramework-GGData' -match $rule -or
+            'gonglei007/GGFramework-GGData-fork' -match $rule -or
             'gonglei007/GGFramework-GGAudio-fork' -match $rule) { throw 'Unexpected runner scope' }
         """
         subprocess.run(['pwsh', '-NoProfile', '-NonInteractive', '-Command', command],

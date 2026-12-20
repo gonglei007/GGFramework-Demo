@@ -1,7 +1,7 @@
 #Requires -Version 7.2
 [CmdletBinding(DefaultParameterSetName='Run')]
 param(
-    [Parameter(Mandatory,ParameterSetName='Run')][ValidatePattern('^gonglei007/GGFramework-(Demo|Core|GGResource|GGNetwork|GGUI|GGUser|GGRendering|GGAudio)$')][string]$Repository,
+    [Parameter(Mandatory,ParameterSetName='Run')][ValidatePattern('^gonglei007/GGFramework-(Demo|Core|GGResource|GGNetwork|GGUI|GGUser|GGRendering|GGAudio|GGData)$')][string]$Repository,
     [Parameter(Mandatory,ParameterSetName='Run')][ValidatePattern('^[0-9a-f]{40}$')][string]$Commit,
     [ValidatePattern('\S')][string]$RunnerRoot,
     [string]$UnityEditor='C:/Program Files/Unity/Hub/Editor/6000.7.0f1/Editor/Unity.exe',

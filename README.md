@@ -80,7 +80,7 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 ### 渲染、音频与存档
 
 - **渲染 / 特效**　播放「命中火花」，提前停止后再次播放，比较实例 ID。卸载特效场景后核对资源租约。[播放与清理](documents/effects-showcase.md)
-- **音频 / 存档**　用 GGAudio 连续播放音效，暂停再续播音乐。写入旧版本存档，观察冲突与备份。[音频](documents/optional-core-showcase.md#audio) · [存档](documents/optional-core-showcase.md#persistence)
+- **音频 / 存档**　用 GGAudio 连续播放音效，暂停再续播音乐。用 GGData Persistence 模拟两次写入，观察旧快照被拒绝以及备份保留。[音频](documents/optional-core-showcase.md#audio) · [存档](documents/optional-core-showcase.md#persistence)
 
 ## 功能截图
 
@@ -150,7 +150,7 @@ Windows 11 / Unity 6000.3.13f1 下，Core 66/66、Editor 冒烟 28/28、Windows 
 
 ### 模块关系
 
-[Core](https://github.com/gonglei007/GGFramework-Core#快速开始) 提供基础能力，[GGClient](https://github.com/gonglei007/GGFramework-GGClient#选择客户端包) 串联启动和恢复。按功能查阅 [GGResource](https://github.com/gonglei007/GGFramework-GGResource#快速开始)、[GGNetwork](https://github.com/gonglei007/GGFramework-GGNetwork#快速开始)、[GGUI](https://github.com/gonglei007/GGFramework-GGUI#快速开始)、[GGUser](https://github.com/gonglei007/GGFramework-GGUser#快速开始)、[GGRendering](https://github.com/gonglei007/GGFramework-GGRendering#readme) 和 [GGAudio](https://github.com/gonglei007/GGFramework-GGAudio#快速开始)。
+[Core](https://github.com/gonglei007/GGFramework-Core#快速开始) 提供基础能力，[GGClient](https://github.com/gonglei007/GGFramework-GGClient#选择客户端包) 串联启动和恢复。按功能查阅 [GGResource](https://github.com/gonglei007/GGFramework-GGResource#快速开始)、[GGNetwork](https://github.com/gonglei007/GGFramework-GGNetwork#快速开始)、[GGUI](https://github.com/gonglei007/GGFramework-GGUI#快速开始)、[GGUser](https://github.com/gonglei007/GGFramework-GGUser#快速开始)、[GGRendering](https://github.com/gonglei007/GGFramework-GGRendering#readme)、[GGData](https://github.com/gonglei007/GGFramework-GGData#快速开始) 和 [GGAudio](https://github.com/gonglei007/GGFramework-GGAudio#快速开始)。
 
 <details>
 <summary>单独调试、构建与包版本</summary>

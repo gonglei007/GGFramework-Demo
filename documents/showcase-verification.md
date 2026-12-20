@@ -1,5 +1,22 @@
 # 体验大厅验收记录
 
+## GGData Persistence 独立包回归
+
+2026-12-20，Windows / Unity 6000.7.0f1。独立克隆 [Demo `d7df814`](https://github.com/gonglei007/GGFramework-Demo/commit/d7df814badcafa1297f0e7b5679bde265845ff37) 后，将 Persistence 改为 [GGData `persistence-v0.1.0-preview.2`](https://github.com/gonglei007/GGFramework-GGData/releases/tag/persistence-v0.1.0-preview.2)。Unity 解析到 [`612b956`](https://github.com/gonglei007/GGFramework-GGData/commit/612b956ad348851c8afccf3b1899fc3fa4f208ae)。已逐项对比原锁文件，仅该包的 Git 地址与提交改变。安装内容与发布提交一致，未安装 SecureStorage。
+
+本地完整回归 **11/11**，Edit Mode **216/216**，Audio Play Mode **15/15**。示例 Bundle、Windows x64 Mono 构建及 UGUI 专项通过。
+
+| 项目 | Editor | Windows Player |
+| --- | --- | --- |
+| 综合冒烟 | 119/119 | 118/118 |
+| 存档冲突与备份 | 2/2 | 2/2 |
+| 退出清理 | 三轮均移除临时存档 | 通过 |
+| 启动与运行期 | 33/33 | 33/33 |
+
+两端均验证 A 从 10 写到 20 后，B 以旧快照写入 99 遭拒绝，当前值保留 20，上一版备份保持 10 且字节未变。复现步骤见[存档体验](optional-core-showcase.md#persistence)。
+
+空工程未安装 Core 主包。按 Core 子路径 `10dcb4e` → GGData 标签 → 旧提交切换，Edit Mode 依次为 16/16、17/17、16/16。另一个干净工程按标签安装通过 17/17。独立双包工程额外安装固定提交的实验性 SecureStorage，Edit Mode 22/22。[GGData 双包远端回归](https://github.com/gonglei007/GGFramework-GGData/actions/runs/50602025785) 另含 Windows Player 中断迁移恢复。未复测移动端。
+
 ## GGAudio 独立包回归
 
 2026-12-20，Windows / Unity 6000.7.0f1。从 GitHub 单独克隆 [Demo `4fcb686`](https://github.com/gonglei007/GGFramework-Demo/commit/4fcb6865db452940849c800cedc7117db48ed819)，仅替换 Audio 依赖，让 Unity 从 [GGAudio `v0.1.0-preview.2`](https://github.com/gonglei007/GGFramework-GGAudio/releases/tag/v0.1.0-preview.2) 解析到 [`b9d35f6`](https://github.com/gonglei007/GGFramework-GGAudio/commit/b9d35f696c182fa3a6f1f41c163b35527d47e766)。核对其他锁定依赖未变，Core 主包保持 `v0.4.0-preview.3`，Persistence 保持 `10dcb4e`。实际安装的运行时、测试、程序集和原有 GUID 与旧包一致。

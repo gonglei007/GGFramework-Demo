@@ -17,11 +17,11 @@
       "hash": "b9d35f696c182fa3a6f1f41c163b35527d47e766"
     },
     "com.gonglei.ggframework.core.persistence": {
-      "version": "https://github.com/gonglei007/GGFramework-Core.git?path=/Optional~/Persistence#10dcb4e05dfaed3fdb683028c5400360c44bd49d",
+      "version": "https://github.com/gonglei007/GGFramework-GGData.git?path=/Persistence#persistence-v0.1.0-preview.2",
       "depth": 0,
       "source": "git",
       "dependencies": {},
-      "hash": "10dcb4e05dfaed3fdb683028c5400360c44bd49d"
+      "hash": "612b956ad348851c8afccf3b1899fc3fa4f208ae"
     },
     "com.gonglei.ggframework.ggclient.flow": {
       "version": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientFlow#flow-v0.1.0-preview.1",

@@ -1,4 +1,4 @@
-# GGAudio 与 Core Persistence 体验
+# GGAudio 与 GGData Persistence 体验
 
 用 Unity 6000.7.0f1 打开 `unity_project`，选择 **GGFramework → Demo → Modules → Play Feature Lobby**，点击左侧 **音频 / 存档**。
 
@@ -28,8 +28,10 @@
 | 包 | 版本 | GitHub 包路径 |
 | --- | --- | --- |
 | GGAudio | [`v0.1.0-preview.2`](https://github.com/gonglei007/GGFramework-GGAudio/releases/tag/v0.1.0-preview.2) | [根目录 UPM 包](https://github.com/gonglei007/GGFramework-GGAudio/blob/b9d35f696c182fa3a6f1f41c163b35527d47e766/package.json) |
-| Persistence | `0.1.0-preview.1` | [Optional~/Persistence](https://github.com/gonglei007/GGFramework-Core/tree/10dcb4e05dfaed3fdb683028c5400360c44bd49d/Optional~/Persistence) |
+| GGData Persistence | [`persistence-v0.1.0-preview.2`](https://github.com/gonglei007/GGFramework-GGData/releases/tag/persistence-v0.1.0-preview.2) | [Persistence 子包](https://github.com/gonglei007/GGFramework-GGData/blob/612b956ad348851c8afccf3b1899fc3fa4f208ae/Persistence/package.json) |
 
-[manifest](../unity_project/Packages/manifest.json) 用公开标签安装 GGAudio。[UPM 锁文件](../unity_project/Packages/packages-lock.json) 将音频包解析到 [`b9d35f6`](https://github.com/gonglei007/GGFramework-GGAudio/commit/b9d35f696c182fa3a6f1f41c163b35527d47e766)，Persistence 仍使用 Core `10dcb4e`，Core 主包仍为 `v0.4.0-preview.3`。音频包 ID `com.gonglei.ggframework.core.audio`、命名空间和程序集保持兼容，不要额外安装旧 Audio 副本。
+[manifest](../unity_project/Packages/manifest.json) 用公开标签安装 GGAudio 和 GGData Persistence。[UPM 锁文件](../unity_project/Packages/packages-lock.json) 将音频包解析到 [`b9d35f6`](https://github.com/gonglei007/GGFramework-GGAudio/commit/b9d35f696c182fa3a6f1f41c163b35527d47e766)，Persistence 从 Core `10dcb4e` 切换到 GGData [`612b956`](https://github.com/gonglei007/GGFramework-GGData/commit/612b956ad348851c8afccf3b1899fc3fa4f208ae)，Core 主包仍为 `v0.4.0-preview.3`。音频包 ID `com.gonglei.ggframework.core.audio`、命名空间和程序集保持兼容，不要额外安装旧 Audio 副本。
+
+存档仍使用 `GGFramework.Core.Persistence.CompareExchangeTextFile`，沿用 `com.gonglei.ggframework.core.persistence` 包 ID。无需安装 Core 旧副本。Demo 只写临时演示数据，不启用实验性的 SecureStorage。要试用双包或从旧工程升级，请参阅 [GGData 迁移指南](https://github.com/gonglei007/GGFramework-GGData#安装与迁移)。
 
 在 Unity Test Runner 中，Audio 的上游测试位于 **Play Mode**，Persistence 的上游测试位于 **Edit Mode**。Demo 的 Editor 与 Windows Player 冒烟均验证声部复用、播放位置暂停与续播、连续两次存档冲突及备份保留。生命周期回归检查退出后清理音源、音乐片段和临时文件。

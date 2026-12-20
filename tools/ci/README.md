@@ -13,6 +13,7 @@
 | GGUI | 模块 Edit Mode | [GGUI](https://github.com/gonglei007/GGFramework-GGUI/blob/main/ci/unity-regression.json) |
 | GGUser | Edit Mode 和 Play Mode，使用本地模拟渠道与网关 | [GGUser](https://github.com/gonglei007/GGFramework-GGUser/blob/main/ci/unity-regression.json) |
 | GGRendering | Effects 包的 Edit Mode 与 Windows D3D11 Player 像素和相机检查 | [GGRendering](https://github.com/gonglei007/GGFramework-GGRendering/blob/main/ci/unity-regression.json) |
+| GGData | Validation 双包宿主运行 22 项 Edit Mode 和 Windows Player 的冲突、备份与中断恢复验证 | [GGData](https://github.com/gonglei007/GGFramework-GGData/blob/main/ci/unity-regression.json) |
 | GGAudio | 独立宿主的 15 项 Play Mode 测试，覆盖音效复用、音乐暂停续播、临时片段和 WAV | [GGAudio](https://github.com/gonglei007/GGFramework-GGAudio/blob/main/ci/unity-regression.json) |
 
 阈值用于防止空跑和整批用例丢失，新用例可增加数量。报告检查同时核对每个 case 的结果，拒绝任何 Failed / Skipped / Inconclusive。Demo 还必须包含 UI 归属、资源与池销毁、事件退订、迟到结果隔离、监听关闭、重开以及“两次实际退出且设置恢复”的证据，不能只统计 PASS 行。

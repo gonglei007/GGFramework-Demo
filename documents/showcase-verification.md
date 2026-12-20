@@ -1,5 +1,22 @@
 # 体验大厅验收记录
 
+## GGAudio 独立包回归
+
+2026-12-20，Windows / Unity 6000.7.0f1。从 GitHub 单独克隆 [Demo `4fcb686`](https://github.com/gonglei007/GGFramework-Demo/commit/4fcb6865db452940849c800cedc7117db48ed819)，仅替换 Audio 依赖，让 Unity 从 [GGAudio `v0.1.0-preview.2`](https://github.com/gonglei007/GGFramework-GGAudio/releases/tag/v0.1.0-preview.2) 解析到 [`b9d35f6`](https://github.com/gonglei007/GGFramework-GGAudio/commit/b9d35f696c182fa3a6f1f41c163b35527d47e766)。核对其他锁定依赖未变，Core 主包保持 `v0.4.0-preview.3`，Persistence 保持 `10dcb4e`。实际安装的运行时、测试、程序集和原有 GUID 与旧包一致。
+
+另在同一个空项目中依次安装 Core 子路径 `10dcb4e`、切换到 GGAudio 标签 `b9d35f6`、再回退到 `10dcb4e`。三次均核对 UPM 锁定提交且 Play Mode 各 **15/15**，未安装 Core 主包。本轮未复测移动设备。
+
+本地完整回归 **11/11** 阶段通过。示例 Bundle 与 Windows x64 Mono Player 构建成功。Edit Mode **215/215**，GGAudio Play Mode **15/15**。
+
+| 项目 | Editor | Windows Player |
+| --- | --- | --- |
+| 综合冒烟 | 119/119 | 118/118 |
+| 退出清理 | 三轮各 42/42，另有 3/3 项设置与重复播放检查 | 42/42 |
+| 启动与运行期 | 33/33 | 33/33 |
+| 图形 UGUI 专项 | — | 14/14 |
+
+两个环境都验证了第三次音效复用两个已有声部之一、音乐暂停后位置保持、恢复后从暂停点继续、退出时释放音频并删除临时存档。[体验步骤](optional-core-showcase.md#audio) · [独立包远端回归 15/15](https://github.com/gonglei007/GGFramework-GGAudio/actions/runs/50596344044)
+
 ## GGClient 运行期标签切换远端 Unity Regression
 
 2026-12-14，Demo `main` 提交 [`b3b91c9`](https://github.com/gonglei007/GGFramework-Demo/commit/b3b91c9ea3863b1fd7286ac7bb6f7012560945e4) 在一次性 Windows runner 上使用 Unity `6000.7.0f1` 完成回归，**11/11 阶段通过**。[GitHub Actions 运行记录](https://github.com/gonglei007/GGFramework-Demo/actions/runs/49210889709) · [实际 Unity 作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/49210889709/job/151409379436)

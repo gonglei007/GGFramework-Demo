@@ -1,4 +1,4 @@
-# Core 可选包体验
+# GGAudio 与 Core Persistence 体验
 
 用 Unity 6000.7.0f1 打开 `unity_project`，选择 **GGFramework → Demo → Modules → Play Feature Lobby**，点击左侧 **音频 / 存档**。
 
@@ -27,9 +27,9 @@
 
 | 包 | 版本 | GitHub 包路径 |
 | --- | --- | --- |
-| Audio | `0.1.0-preview.2` | [Optional~/Audio](https://github.com/gonglei007/GGFramework-Core/tree/10dcb4e05dfaed3fdb683028c5400360c44bd49d/Optional~/Audio) |
+| GGAudio | [`v0.1.0-preview.2`](https://github.com/gonglei007/GGFramework-GGAudio/releases/tag/v0.1.0-preview.2) | [根目录 UPM 包](https://github.com/gonglei007/GGFramework-GGAudio/blob/b9d35f696c182fa3a6f1f41c163b35527d47e766/package.json) |
 | Persistence | `0.1.0-preview.1` | [Optional~/Persistence](https://github.com/gonglei007/GGFramework-Core/tree/10dcb4e05dfaed3fdb683028c5400360c44bd49d/Optional~/Persistence) |
 
-Unity 读取 [manifest](../unity_project/Packages/manifest.json) 中的包路径与完整提交号。两包的 [UPM 锁文件](../unity_project/Packages/packages-lock.json) 都记录了提交 `10dcb4e05dfaed3fdb683028c5400360c44bd49d`。Core 主包仍使用 `v0.4.0-preview.3`。
+[manifest](../unity_project/Packages/manifest.json) 用公开标签安装 GGAudio。[UPM 锁文件](../unity_project/Packages/packages-lock.json) 将音频包解析到 [`b9d35f6`](https://github.com/gonglei007/GGFramework-GGAudio/commit/b9d35f696c182fa3a6f1f41c163b35527d47e766)，Persistence 仍使用 Core `10dcb4e`，Core 主包仍为 `v0.4.0-preview.3`。音频包 ID `com.gonglei.ggframework.core.audio`、命名空间和程序集保持兼容，不要额外安装旧 Audio 副本。
 
 在 Unity Test Runner 中，Audio 的上游测试位于 **Play Mode**，Persistence 的上游测试位于 **Edit Mode**。Demo 的 Editor 与 Windows Player 冒烟均验证声部复用、播放位置暂停与续播、连续两次存档冲突及备份保留。生命周期回归检查退出后清理音源、音乐片段和临时文件。

@@ -38,7 +38,7 @@ async function audit(page, url) {
     await page.waitForFunction(el => el.complete && el.naturalWidth > 0, await img.elementHandle());
     assert.ok(await img.evaluate(el => el.alt && el.naturalWidth >= 1200 && el.naturalHeight >= 720), file);
   }
-  for (const name of ['Core', 'GGResource', 'GGNetwork', 'GGUI', 'GGUser', 'GGRendering', 'GGClient']) {
+  for (const name of ['Core', 'GGResource', 'GGNetwork', 'GGUI', 'GGUser', 'GGRendering', 'GGAudio', 'GGClient']) {
     const dest = new URL(await link(name).getAttribute('href'), repo);
     assert.equal(dest.origin + dest.pathname, 'https://github.com/gonglei007/GGFramework-' + name);
     assert.ok(dest.hash);

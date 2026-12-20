@@ -8,13 +8,13 @@
       "hash": "7bb636fafc54521676da4e7ac08a7d98e4ad9876"
     },
     "com.gonglei.ggframework.core.audio": {
-      "version": "https://github.com/gonglei007/GGFramework-Core.git?path=/Optional~/Audio#10dcb4e05dfaed3fdb683028c5400360c44bd49d",
+      "version": "https://github.com/gonglei007/GGFramework-GGAudio.git#v0.1.0-preview.2",
       "depth": 0,
       "source": "git",
       "dependencies": {
         "com.unity.modules.audio": "1.0.0"
       },
-      "hash": "10dcb4e05dfaed3fdb683028c5400360c44bd49d"
+      "hash": "b9d35f696c182fa3a6f1f41c163b35527d47e766"
     },
     "com.gonglei.ggframework.core.persistence": {
       "version": "https://github.com/gonglei007/GGFramework-Core.git?path=/Optional~/Persistence#10dcb4e05dfaed3fdb683028c5400360c44bd49d",

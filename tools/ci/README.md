@@ -13,6 +13,7 @@
 | GGUI | 模块 Edit Mode | [GGUI](https://github.com/gonglei007/GGFramework-GGUI/blob/main/ci/unity-regression.json) |
 | GGUser | Edit Mode 和 Play Mode，使用本地模拟渠道与网关 | [GGUser](https://github.com/gonglei007/GGFramework-GGUser/blob/main/ci/unity-regression.json) |
 | GGRendering | Effects 包的 Edit Mode 与 Windows D3D11 Player 像素和相机检查 | [GGRendering](https://github.com/gonglei007/GGFramework-GGRendering/blob/main/ci/unity-regression.json) |
+| GGAudio | 独立宿主的 15 项 Play Mode 测试，覆盖音效复用、音乐暂停续播、临时片段和 WAV | [GGAudio](https://github.com/gonglei007/GGFramework-GGAudio/blob/main/ci/unity-regression.json) |
 
 阈值用于防止空跑和整批用例丢失，新用例可增加数量。报告检查同时核对每个 case 的结果，拒绝任何 Failed / Skipped / Inconclusive。Demo 还必须包含 UI 归属、资源与池销毁、事件退订、迟到结果隔离、监听关闭、重开以及“两次实际退出且设置恢复”的证据，不能只统计 PASS 行。
 
@@ -28,13 +29,13 @@ Windows、PowerShell 7.2+、Python 3.10+、Git、已为当前用户激活的 Uni
   -PythonExecutable 'C:/Python312/python.exe'
 ```
 
-其他模块把 `-RepositoryRoot` 改为对应仓库根，使用其工作流固定的共享脚本版本。输出目录必须不存在；旧项目报告和旧构建入口文件会先移动到本轮私有目录，不覆盖历史证据。所有进程有超时，退出码非零、报告未新生成、缺少任一阶段或断言都会失败。Core 临时项目位于输出目录，必须放在 Core 包目录外。
+其他模块把 `-RepositoryRoot` 改为对应仓库根，使用其工作流固定的共享脚本版本。输出目录必须不存在；旧项目报告和旧构建入口文件会先移动到本轮私有目录，不覆盖历史证据。所有进程有超时，退出码非零、报告未新生成、缺少任一阶段或断言都会失败。Core 和 GGAudio 的临时项目位于输出目录，须放在各自包目录外。测试 GGAudio 时请启用音频。
 
 ## CI 触发与 runner 启动
 
 `PR CI Contract` 在 GitHub 托管 Ubuntu runner 上检查契约、证据门禁反向测试和 PowerShell 语法，不执行 Unity。`Unity Regression` 在分支 push 或手动触发时先检查契约，再为**仓库拥有者触发的受信任提交**排队一个实际 Unity job；fork PR 不会直接使用工作站。其他作者提交由拥有者审查后在可信分支推送或手动触发。不要把静态契约通过当成 Unity 已运行。
 
-每次运行和重试都有独立的 runner 标签。没有常驻 runner 时，实际 Unity 作业会一直排队。七个仓库都可以从已审查的 Demo 检出目录启动本机 runner。各仓工作流仍按固定提交加载测试脚本。
+每次运行和重试都有独立的 runner 标签。没有常驻 runner 时，实际 Unity 作业会一直排队。八个仓库都可以从已审查的 Demo 检出目录启动本机 runner。各仓工作流仍按固定提交加载测试脚本。
 
 ### 默认使用 SSD
 

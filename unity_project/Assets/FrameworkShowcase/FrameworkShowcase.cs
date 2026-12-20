@@ -74,6 +74,7 @@ namespace GGFramework.Demo
             {
                 InitializeLocalResources();
                 scope.Defer("Local groups", () => ReleaseAll(DisposeLocalResources));
+                InitializeScopeResources(scope);
                 scope.Defer("Group experience", () => ReleaseAll(DisposeGroupExperience));
                 scope.Defer("Hot update", DisposeHotUpdate);
                 scope.Defer("Budget", () => DisposeBudgetExperience());

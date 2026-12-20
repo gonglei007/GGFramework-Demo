@@ -18,6 +18,10 @@
 
 `AcquireAsset` 只负责订阅与持有。缓存命中可以在函数返回前同步交付，所以 `HoldCached` 只用于已发布的对象，意外未命中时立即撤销等待。异步消费者要在启动读取之前保存好句柄。取消一个句柄不影响其他等待者，也不会停止底层 I/O。组退出后不要再借用旧对象。
 
+## 谁负责归还句柄
+
+在[四类资源作用域](client-startup-showcase.md#四类资源作用域)中，Demo 把每份 Groups 句柄登记到 GGClient 对应的 `ClientScope`。离开 GGUI 页面、取消候选场景或切换账号时，所属作用域归还自己的句柄。其他持有者继续使用同一对象。这里的作用域决定何时释放，双组示例中的分组决定缓存和请求如何隔离。
+
 ## 验证与回退
 
 - Editor 和 Windows Player 的 [冒烟用例](../unity_project/Assets/FrameworkShowcase/ShowcaseSmoke.cs) 同时验证四个入口，以及 `Listen`、`Retain`、`Release` 与新句柄混用时的引用保护。旧接口仍支持需要条目元数据的使用场景。

@@ -30,6 +30,8 @@ namespace GGFramework.Demo
             }
             pauseOnBackground = settings.PauseOnBackground;
             retryPolicy = new RetryPolicy(settings.MaxRecoveryRetries, settings.RecoveryDelayMs);
+            accountCard = OwnCard(runtime.Session, "account", $"会话 {++sessionNumber}");
+            BindVisiblePage();
             rooms = new ClientFlow<Scene>(runtime.Session);
             recovery = new ClientRecovery(runtime.Session, retryPolicy);
         }
@@ -57,6 +59,7 @@ namespace GGFramework.Demo
                 {
                     if (room.isLoaded) SceneManager.UnloadSceneAsync(room);
                 });
+                BindRoom(stage.Scope, room, name);
                 stage.Report(.25f);
                 if (interactive) await Task.Delay(1200, stage.Scope.Cancellation);
                 await Awaitable.NextFrameAsync();
@@ -71,14 +74,16 @@ namespace GGFramework.Demo
 
         private async void ChangeRoom(string name, bool fail = false)
         {
+            var session = runtime.Session.Token;
             try
             {
                 await SwitchRoomAsync(name, fail, interactive: true);
+                if (!session.IsCurrent) return;
                 if (!disposed && rooms.LastExitError != null) Log(rooms.LastExitError.Message);
                 if (!disposed) Log("流程已切换到 " + rooms.CurrentName);
             }
-            catch (OperationCanceledException) { if (!disposed) Log("已取消切换"); }
-            catch (Exception error) { if (!disposed) Log(error.Message); }
+            catch (OperationCanceledException) { if (session.IsCurrent) Log("已取消切换"); }
+            catch (Exception error) { if (session.IsCurrent) Log(error.Message); }
         }
 
         private async Task EndAccountAsync()
@@ -91,6 +96,10 @@ namespace GGFramework.Demo
                 if (disposed) return;
                 // Keep client services while retiring the user, their flow and all account-owned handles.
                 var cleanup = new ShowcaseCleanup();
+                pageGeneration.Advance();
+                PageLoadedContent = "当前页尚未加载资料";
+                Ui.HideAllWindows();
+                if (CurrentPage?.Name == "Inventory") Ui.DismissPage();
                 cleanup.Run("Session", () => runtime.ReplaceSession());
                 DisposeAuthExperience(cleanup);
                 CloseSocket(cleanup);
@@ -103,12 +112,14 @@ namespace GGFramework.Demo
             finally { changingAccount = false; }
         }
 
-        private async void SwitchAccount()
+        private async void SwitchAccount(bool returnToStartup)
         {
             try
             {
                 await EndAccountAsync();
-                if (!disposed) ShowcaseUguiNavigation.ReturnToStartup();
+                if (disposed) return;
+                if (returnToStartup) ShowcaseUguiNavigation.ReturnToStartup();
+                else Log($"旧会话已清理，进入本地会话 {sessionNumber}，共享徽标仍有 {SharedBadge.refCount} 份持有。");
             }
             catch (Exception error) { if (!disposed) Log("切换账号失败：" + error.Message); }
         }
@@ -121,7 +132,13 @@ namespace GGFramework.Demo
             GUILayout.BeginHorizontal();
             Button("挂起", runtime.Suspend, runtime.State == ClientState.Running);
             Button("恢复", runtime.Resume, runtime.State == ClientState.Suspended);
-            Button("切换账号并返回启动", SwitchAccount, !AuthBusy && !changingAccount);
+            Button("切换账号并返回启动", () => SwitchAccount(true), !AuthBusy && !changingAccount);
+            GUILayout.EndHorizontal();
+            DrawResourceScopes();
+            GUILayout.BeginHorizontal();
+            Button("进入背包", OpenInventory, !PageLoadBusy && !changingAccount);
+            Button("返回主页", Back, !PageLoadBusy && !changingAccount);
+            Button("退出账号并留在大厅", () => SwitchAccount(false), !AuthBusy && !changingAccount);
             GUILayout.EndHorizontal();
             bool available = !rooms.IsSwitching && runtime.State == ClientState.Running && !changingAccount;
             GUILayout.BeginHorizontal();
@@ -180,15 +197,58 @@ namespace GGFramework.Demo
             if (runtime.State != ClientState.Running) throw new Exception("Resume failed");
             passed("Runtime modules suspend and resume in the live lobby");
 
+            void Verify(bool condition, string name)
+            {
+                if (!condition) throw new InvalidOperationException(name);
+                passed(name);
+            }
+
+            var badge = SharedBadge;
+            var account = accountCard;
+            Verify(badge.refCount == 3 && badge.assetObject && pageCard.refCount == 1 && account.refCount == 1,
+                "Scope global account and page hold one shared badge each");
             var first = await SwitchRoomAsync("训练场");
-            try { await SwitchRoomAsync("故障场景", true); }
+            var original = ActiveRoomCard;
+            var failure = SwitchRoomAsync("故障场景", true);
+            var rejected = CandidateCard;
+            Verify(rejected != null && rejected.refCount == 1 && original.refCount == 1 &&
+                !ReferenceEquals(rejected, original) && badge.refCount == 5,
+                "Scope candidate and current scene coexist with separate cards");
+            try { await failure; }
             catch (InvalidOperationException error) when (error.Message.StartsWith("模拟加载失败")) { }
             if (!first.isLoaded || rooms.Current != first) throw new Exception("Lost previous scene");
             passed("Failed scene preparation retains the live room");
+            await Awaitable.NextFrameAsync();
+            Verify(CandidateCard == null && rejected.refCount == 0 && !rejected.assetObject &&
+                ReferenceEquals(ActiveRoomCard, original) && original.refCount == 1 &&
+                ((TextAsset)original.assetObject).text == "训练场" && badge.refCount == 4,
+                "Scope failed scene releases only the candidate and keeps the old card readable");
+
+            var pending = SwitchRoomAsync("补给站", interactive: true);
+            var cancelled = CandidateCard;
+            rooms.Cancel();
+            try { await pending; }
+            catch (OperationCanceledException) { }
+            await Awaitable.NextFrameAsync();
+            Verify(pending.IsCanceled && !rooms.IsSwitching && !cancelled.assetObject && cancelled.refCount == 0 &&
+                first.isLoaded && ReferenceEquals(ActiveRoomCard, original) && original.assetObject &&
+                badge.refCount == 4 && roomCards.Count == 1,
+                "Scope cancelled scene releases its card before same-name retry");
+
             var second = await SwitchRoomAsync("补给站");
             await WaitForRoomExit(first);
             if (!second.isLoaded || rooms.Current != second) throw new Exception("Scene not switched");
             passed("Scene switch commits the new room and unloads the previous one");
+
+            var nextCard = ActiveRoomCard;
+            if (original.refCount != 0 || badge.refCount != 4)
+                throw new Exception("Scene handles were not returned on commit");
+            // Unload can mark a Scene unloaded before Unity processes Destroy at frame end.
+            await Awaitable.NextFrameAsync();
+            Verify(original.refCount == 0 && !original.assetObject && nextCard.refCount == 1 &&
+                ((TextAsset)nextCard.assetObject).text == "补给站" && roomCards.Count == 1 &&
+                ReferenceEquals(badge, SharedBadge) && badge.refCount == 4,
+                "Scope successful retry replaces only the previous scene");
 
             AuthServer.Auth.FailNextProfile();
             await ReadStartupProfileAsync();
@@ -197,11 +257,26 @@ namespace GGFramework.Demo
             var old = runtime.Session.Token;
             var root = runtime.Root.Token;
             var previous = StartupSession;
+            OpenInventory();
+            ShowDetails();
+            var previousPage = pageCard;
+            var previousPageToken = pageGeneration.Capture();
             await EndAccountAsync();
+            if (account.refCount != 0 || previousPage.refCount != 0 || nextCard.refCount != 0)
+                throw new Exception("Account handles survived session replacement");
             await WaitForRoomExit(second);
+            await Awaitable.NextFrameAsync();
             if (old.IsCurrent || !root.IsCurrent || !runtime.Session.IsCurrent || previous.UserId != null ||
                 StartupData != null || AuthSignedIn) throw new Exception("Account cleanup failed");
             passed("Account switch releases the session and room while retaining client services");
+            Verify(!previousPageToken.IsCurrent && !WindowShowing && CurrentPage.Name == "Home" &&
+                previousPage.refCount == 0 && !previousPage.assetObject && account.refCount == 0 &&
+                !account.assetObject && nextCard.refCount == 0 && !nextCard.assetObject && roomCards.Count == 0,
+                "Scope account replacement clears old page window room and account");
+            Verify(ReferenceEquals(SharedBadge, badge) && badge.assetObject && badge.refCount == 3 &&
+                accountCard.refCount == 1 && pageCard.refCount == 1 &&
+                !ReferenceEquals(accountCard, account) && !ReferenceEquals(previousPage, pageCard),
+                "Scope new account reuses the live global badge with fresh private cards");
         }
 
         private static async Task WaitForRoomExit(Scene room)

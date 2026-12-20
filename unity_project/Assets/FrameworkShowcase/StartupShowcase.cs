@@ -454,6 +454,8 @@ namespace GGFramework.Demo
             {
                 lobby.PublishCoin();
                 var coins = lobby.Coins;
+                var badge = lobby.SharedBadge;
+                var pageCard = lobby.VisiblePageCard;
                 var token = lobby.SpawnToken();
                 lobby.LoadBudgetAsset("A");
                 var texture = lobby.BudgetTexture("A");
@@ -481,6 +483,8 @@ namespace GGFramework.Demo
                     !texture && lobby.BudgetCache.Count == 0 && lobby.Coins == coins &&
                     !token && lobby.ActiveCount == 0 && lobby.InactiveCount == 0,
                     "Lobby still clears effects, cache, event listeners and pooled objects after a release failure", rows);
+                Require(!badge.assetObject && badge.refCount == 0 && !pageCard.assetObject && pageCard.refCount == 0,
+                    "Scope cleanup survives a throwing handoff and repeated shutdown", rows);
             }
             finally { await SceneManager.UnloadSceneAsync(scene); }
         }

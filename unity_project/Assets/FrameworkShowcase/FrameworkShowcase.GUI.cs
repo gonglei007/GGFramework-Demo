@@ -215,6 +215,7 @@ namespace GGFramework.Demo
             Button("返回主页", Back, !PageLoadBusy);
             GUILayout.EndHorizontal();
             GUILayout.Space(12);
+            DrawResourceScopes();
             GUILayout.Label("当前页：" + CurrentPage.Name + "\n背包在栈中：" + Ui.IsPageInStack("Inventory") + "\n详情窗口：" + (WindowShowing ? "显示" : "隐藏"), textStyle);
             GUILayout.Box(CurrentPage.Name == "Home" ? "主页  /  Home\n欢迎来到开发者体验大厅" : "背包  /  Inventory\n金币 × " + Coins, buttonStyle, GUILayout.MinHeight(90));
             if (WindowShowing) GUILayout.Box("详情窗口  /  Details\n所属页面：" + window.Parent.Name, buttonStyle, GUILayout.MinHeight(70));

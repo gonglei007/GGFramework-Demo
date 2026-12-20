@@ -159,6 +159,8 @@ namespace GGFramework.Demo
             demo.SpawnToken();
             var active = ((List<GameObject>)typeof(FrameworkShowcase).GetField("active", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(demo)).ToArray();
             var oldAsset = demo.CachedResource.assetObject;
+            var badge = demo.SharedBadge;
+            var pageCard = demo.VisiblePageCard;
             demo.LoadBudgetAsset("A");
             var budgetTexture = demo.BudgetTexture("A");
             var budgetCache = demo.BudgetCache;
@@ -190,6 +192,8 @@ namespace GGFramework.Demo
             yield return null;
             yield return null;
             Check(active.All(item => item == null), "Borrowed pool instances are destroyed with their owner", passed);
+            Check(badge.refCount == 0 && !badge.assetObject && pageCard.refCount == 0 && !pageCard.assetObject,
+                "Scope lobby shutdown releases the last badge and page handles", passed);
             Check(!shopTexture && demo.ShopHolds == 0 && demo.ShopPending == 0 && demo.IconHolds("kit") == 0, "Exit releases shop icon holds", passed);
             Check(music == null && musicClip == null && !System.IO.Directory.Exists(saveDirectory),
                 "Exit releases audio and removes temporary save files", passed);

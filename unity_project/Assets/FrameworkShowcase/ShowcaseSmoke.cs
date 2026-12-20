@@ -182,8 +182,14 @@ namespace GGFramework.Demo
 
             yield return ExerciseBudget(demo, passed);
 
+            var homeCard = demo.VisiblePageCard;
+            var badge = demo.SharedBadge;
             demo.OpenInventory();
+            var inventoryCard = demo.VisiblePageCard;
             demo.OpenInventory();
+            Check(homeCard.refCount == 0 && inventoryCard.refCount == 1 &&
+                ReferenceEquals(inventoryCard, demo.VisiblePageCard) && badge.refCount == 3,
+                "Scope page change retires Home and ignores duplicate Inventory", passed);
             demo.ShowDetails();
             Check(demo.CurrentPage.Name == "Inventory" && demo.WindowShowing &&
                 ReferenceEquals(demo.Ui.GetWindow("Details").Parent, demo.CurrentPage),
@@ -194,6 +200,12 @@ namespace GGFramework.Demo
             demo.Back();
             Check(demo.CurrentPage.Name == "Home" && !demo.WindowShowing && !demo.Ui.IsPageInStack("Inventory"),
                 "Back restores page and hides owned window without dialog", passed);
+
+            yield return null;
+            Check(!homeCard.assetObject && !inventoryCard.assetObject && inventoryCard.refCount == 0 &&
+                demo.VisiblePageCard.refCount == 1 && demo.VisiblePageCard.assetObject &&
+                ReferenceEquals(badge, demo.SharedBadge) && badge.assetObject && badge.refCount == 3,
+                "Scope back destroys old page cards and preserves the shared badge", passed);
 
             int applied = demo.PageResultsApplied;
             int ignored = demo.PageResultsIgnored;

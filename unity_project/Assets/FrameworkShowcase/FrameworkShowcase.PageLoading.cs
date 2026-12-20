@@ -23,10 +23,16 @@ namespace GGFramework.Demo
         {
             string previousPage = CurrentPage.Name;
             GenerationToken oldToken = pageGeneration.Capture();
+            var session = runtime.Session.Token;
             var oldLoad = StartPageLoad(previousPage);
             PageLoadedContent = $"正在加载 {previousPage} 的资料…";
             yield return null;
 
+            if (!session.IsCurrent)
+            {
+                PageLoadBusy = false;
+                yield break;
+            }
             if (previousPage == "Home") OpenInventory();
             else Back();
             string nextPage = CurrentPage.Name;
@@ -68,6 +74,7 @@ namespace GGFramework.Demo
         private void HandlePageChanged(GGFramework.GGUI.UIPage previous)
         {
             if (ReferenceEquals(previous, CurrentPage)) return;
+            BindVisiblePage();
             pageGeneration.Advance();
             PageLoadedContent = "当前页尚未加载资料";
         }

@@ -54,6 +54,8 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 在 **开始体验** 页点击 **GGClient · 运行、切场与恢复**。
 
+- **[四类资源作用域](documents/client-startup-showcase.md#四类资源作用域)**　进入背包、返回主页，再进入训练场。模拟切场失败时，共享徽标持有数从 4 增至 5 再回到 4。点「退出账号并留在大厅」，观察新会话继续持有同一枚徽标。
+
 - **离线**　进入训练场，等切换完成后点「模拟切场失败」。核对当前场景仍为训练场。
 - **联机**　点「让下一次资料请求返回 503 并恢复」，观察只读资料请求第二次成功。登录与支付不会自动重放。
 
@@ -108,6 +110,7 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 ## 验证记录
 
+- **2026-12-20 · 四类资源作用域**　[独立克隆通过 11/11 阶段](documents/showcase-verification.md#i1-05-四类资源作用域)，Editor 与 Windows Player 各通过 41 项启动与运行期断言，覆盖切场回滚、取消重试和换账号清理。
 - **2026-12-20 · GGResource Groups preview.2**　[独立克隆通过 11/11 阶段](documents/showcase-verification.md#i1-04-groups-preview2)，Editor 与 Windows Player 各通过 9 项新增断言，覆盖四处资源迁移及新旧接口混用。
 - **2026-12-20 · GGData Config**　[独立克隆通过 11/11 阶段](documents/showcase-verification.md#ggdata-config-配置商店)，Editor 和 Windows Player 的商店断言各 9/9，覆盖有效切换、失败保留和迟到图标隔离。
 

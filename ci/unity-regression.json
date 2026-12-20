@@ -39,7 +39,7 @@
       "reports": [
         {
           "source": "Logs/showcase-smoke-results.txt",
-          "minimum": 122,
+          "minimum": 124,
           "required": [
             "Effects starts an asynchronous GGResource read",
             "Effects plays real hit particles with a resource lease",
@@ -155,7 +155,9 @@
             "Groups shared copy has one handle per group",
             "Groups pending shop subscriptions are not holds",
             "Groups reopened shop owns only current icons",
-            "Groups concurrent effects share one prefab handle"
+            "Groups concurrent effects share one prefab handle",
+            "Scope page change retires Home and ignores duplicate Inventory",
+            "Scope back destroys old page cards and preserves the shared badge"
           ],
           "successHeader": true
         }
@@ -170,7 +172,7 @@
       "reports": [
         {
           "source": "Logs/showcase-lifecycle-cycle-1.txt",
-          "minimum": 43,
+          "minimum": 44,
           "required": [
             "Exit releases audio and removes temporary save files",
             "Channel SDK signs out before the showcase exits",
@@ -189,13 +191,14 @@
             "Exit clears budget cache and destroys owned textures",
             "Exit invalidates budget request leases",
             "Reopened budget state starts empty",
-            "Exit releases shop icon holds"
+            "Exit releases shop icon holds",
+            "Scope lobby shutdown releases the last badge and page handles"
           ],
           "successHeader": true
         },
         {
           "source": "Logs/showcase-lifecycle-cycle-2.txt",
-          "minimum": 43,
+          "minimum": 44,
           "required": [
             "Exit releases audio and removes temporary save files",
             "Channel SDK signs out before the showcase exits",
@@ -214,13 +217,14 @@
             "Exit clears budget cache and destroys owned textures",
             "Exit invalidates budget request leases",
             "Reopened budget state starts empty",
-            "Exit releases shop icon holds"
+            "Exit releases shop icon holds",
+            "Scope lobby shutdown releases the last badge and page handles"
           ],
           "successHeader": true
         },
         {
           "source": "Logs/showcase-lifecycle-results.txt",
-          "minimum": 43,
+          "minimum": 44,
           "required": [
             "Exit releases audio and removes temporary save files",
             "Channel SDK signs out before the showcase exits",
@@ -240,7 +244,8 @@
             "Exit clears budget cache and destroys owned textures",
             "Exit invalidates budget request leases",
             "Reopened budget state starts empty",
-            "Exit releases shop icon holds"
+            "Exit releases shop icon holds",
+            "Scope lobby shutdown releases the last badge and page handles"
           ],
           "successHeader": true
         },
@@ -264,7 +269,7 @@
       "reports": [
         {
           "source": "Logs/startup-results.txt",
-          "minimum": 33,
+          "minimum": 41,
           "required": [
             "Default entry opens ClientStartup alone before choosing a mode",
             "Startup activates and reads v2",
@@ -298,7 +303,15 @@
             "Scene switch commits the new room and unloads the previous one",
             "ClientRecovery retries a transient 503 using the handed-off session",
             "Account switch releases the session and room while retaining client services",
-            "Main entry activates the lobby and unloads startup after handoff"
+            "Main entry activates the lobby and unloads startup after handoff",
+            "Scope global account and page hold one shared badge each",
+            "Scope candidate and current scene coexist with separate cards",
+            "Scope failed scene releases only the candidate and keeps the old card readable",
+            "Scope cancelled scene releases its card before same-name retry",
+            "Scope successful retry replaces only the previous scene",
+            "Scope account replacement clears old page window room and account",
+            "Scope new account reuses the live global badge with fresh private cards",
+            "Scope cleanup survives a throwing handoff and repeated shutdown"
           ],
           "successHeader": true
         }
@@ -323,7 +336,7 @@
       "reports": [
         {
           "source": "player-smoke-results.txt",
-          "minimum": 121,
+          "minimum": 123,
           "required": [
             "Effects starts an asynchronous GGResource read",
             "Effects plays real hit particles with a resource lease",
@@ -439,7 +452,9 @@
             "Groups shared copy has one handle per group",
             "Groups pending shop subscriptions are not holds",
             "Groups reopened shop owns only current icons",
-            "Groups concurrent effects share one prefab handle"
+            "Groups concurrent effects share one prefab handle",
+            "Scope page change retires Home and ignores duplicate Inventory",
+            "Scope back destroys old page cards and preserves the shared badge"
           ],
           "successHeader": true
         }
@@ -475,7 +490,7 @@
       "reports": [
         {
           "source": "lifecycle-results.txt",
-          "minimum": 43,
+          "minimum": 44,
           "required": [
             "Exit releases audio and removes temporary save files",
             "Channel SDK signs out before the showcase exits",
@@ -494,7 +509,8 @@
             "Exit clears budget cache and destroys owned textures",
             "Exit invalidates budget request leases",
             "Reopened budget state starts empty",
-            "Exit releases shop icon holds"
+            "Exit releases shop icon holds",
+            "Scope lobby shutdown releases the last badge and page handles"
           ],
           "successHeader": true
         }
@@ -508,7 +524,7 @@
       "reports": [
         {
           "source": "startup-results.txt",
-          "minimum": 33,
+          "minimum": 41,
           "required": [
             "Default entry opens ClientStartup alone before choosing a mode",
             "Startup activates and reads v2",
@@ -542,7 +558,15 @@
             "Scene switch commits the new room and unloads the previous one",
             "ClientRecovery retries a transient 503 using the handed-off session",
             "Account switch releases the session and room while retaining client services",
-            "Main entry activates the lobby and unloads startup after handoff"
+            "Main entry activates the lobby and unloads startup after handoff",
+            "Scope global account and page hold one shared badge each",
+            "Scope candidate and current scene coexist with separate cards",
+            "Scope failed scene releases only the candidate and keeps the old card readable",
+            "Scope cancelled scene releases its card before same-name retry",
+            "Scope successful retry replaces only the previous scene",
+            "Scope account replacement clears old page window room and account",
+            "Scope new account reuses the live global badge with fresh private cards",
+            "Scope cleanup survives a throwing handoff and repeated shutdown"
           ],
           "successHeader": true
         }

@@ -1,5 +1,27 @@
 # 体验大厅验收记录
 
+## I1-05 四类资源作用域
+
+2026-12-20，Windows / Unity 6000.7.0f1。在 [Demo 48d57f3](https://github.com/gonglei007/GGFramework-Demo/tree/48d57f3297e301c47c0d4cf46ea1644a66630cb7) 的独立 GitHub 克隆中验证本轮改动。继续使用 GGClient Runtime 与 Flow、GGUI 和 Groups preview.2 的既有接线，UPM 清单与锁文件未改动。[操作步骤与资源归属](client-startup-showcase.md#四类资源作用域)
+
+本地完整回归 **11/11 阶段通过**。示例 Bundle 和 Windows x64 Mono Player 构建成功，Edit Mode 250/250，Audio Play Mode 15/15。
+
+| 项目 | Editor | Windows Player |
+| --- | --- | --- |
+| 综合冒烟 | 139/139 | 138/138 |
+| 退出与重开 | 关闭 Domain Reload，三轮各 44/44，另有 3 项检查 | 44/44 |
+| 启动与运行期 | 41/41 | 41/41 |
+| 图形 UGUI 专项 | — | 14/14 |
+
+双端都执行了 11 项新增断言。综合冒烟检查切页和返回，退出测试检查最后一份持有，启动与运行期检查其余 8 项。
+
+- 主页与背包切换、重复进入和返回后，旧专属卡片销毁，当前页仍有一份持有，共享徽标保持 3 份。
+- 训练场切换到候选场景时，共享持有从 4 增至 5。失败和主动取消都只回收候选，原训练场仍可用。同名重试成功后，旧场景卡片归零并销毁，新场景使用同一枚徽标。
+- 联机退出账号后，旧会话、页面、所属窗口与场景释放，新会话使用新卡片，原徽标仍有 3 份持有。交接清理抛错和重复关闭也不会留下徽标或页面卡片。
+- 首轮发现卸场标志可能先于 Unity 原生对象销毁。修正测试后从头复跑，交接完成时检查旧引用已归零，再跨帧确认原生对象销毁。
+
+Editor 启动日志还记录了 Unity Search 建索引时的 `ArgumentOutOfRangeException`（`SearchInit.IndexationOnStartup`）。该异常未阻断上述测试或 Player 构建。
+
 ## I1-04 Groups preview.2
 
 2026-12-20，Windows / Unity 6000.7.0f1。使用 [Demo 1e2bd5d](https://github.com/gonglei007/GGFramework-Demo/tree/1e2bd5db7ec4d8ec441646ac5b40fa1c0960bc1c) 的独立 GitHub 克隆验证本次变更。[Groups 标签](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/groups-v0.1.0-preview.2) 解引用为 [0050ea6](https://github.com/gonglei007/GGFramework-GGResource/commit/0050ea65f884653c3aaff5157ebef7075a422f11)。已核对安装目录和 Unity 生成的锁文件，其余 78 个条目保持不变。回退时按[接入指南](resource-groups-showcase.md#验证与回退)同时恢复源码与依赖。

@@ -1,4 +1,4 @@
-name: Notify Docs of Demo dependency lock updates
+name: Check Docs sync for Demo lock updates
 
 on:
   push:
@@ -44,8 +44,25 @@ jobs:
               echo 'The Demo dependency lock is unchanged.'
             fi
           fi
-      - name: Trigger the Docs sync
+      - name: Check the public Docs pull path and report snapshot lag
         if: steps.lock.outputs.changed == 'true'
+        shell: bash
+        run: |
+          docs=https://raw.githubusercontent.com/gonglei007/GGFramework-Docs/main
+          curl -fsSL --retry 3 "$docs/.github/workflows/sync-demo-dependencies.yml" -o sync.yml
+          grep -Eq '^[[:space:]]*- cron:' sync.yml
+          grep -Fq 'node tools/sync-demo-dependencies.mjs' sync.yml
+          curl -fsSL --retry 3 "$docs/architecture/demo-dependencies.json" -o snapshot.json
+          expected=$(curl -fsSL --retry 3 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/unity_project/Packages/packages-lock.json" | sed 's/\r$//' | sha256sum | cut -d' ' -f1)
+          current=$(jq -er '.lockSha256 | select(test("^[a-f0-9]{64}$"))' snapshot.json)
+          if [[ "$expected" == "$current" ]]; then
+            echo 'Docs already records this lock.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Docs pull pending. Expected $expected, published source $current." >> "$GITHUB_STEP_SUMMARY"
+            echo '[Track or run Docs sync](https://github.com/gonglei007/GGFramework-Docs/actions/workflows/sync-demo-dependencies.yml)' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Trigger immediate sync when explicitly configured
+        if: steps.lock.outputs.changed == 'true' && vars.DOCS_IMMEDIATE_DISPATCH == 'true'
         env:
           GH_TOKEN: ${{ secrets.DOCS_WORKFLOW_DISPATCH_TOKEN }}
         run: |

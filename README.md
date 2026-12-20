@@ -2,13 +2,15 @@
 
 **Unity 游戏客户端开发者体验大厅**
 
+[![Demo 公开体验](https://img.shields.io/badge/Demo-%E5%85%AC%E5%BC%80%E4%BD%93%E9%AA%8C-2563eb)](https://github.com/gonglei007/GGFramework-Docs/blob/main/roadmap/package-status.md) [![Unity 6000.7.0f1](https://img.shields.io/badge/Unity-6000.7.0f1-334155)](unity_project/ProjectSettings/ProjectVersion.txt) [![Core v0.4.0-preview.3](https://img.shields.io/badge/Core-v0.4.0--preview.3-2563eb)](https://github.com/gonglei007/GGFramework-Core/tree/v0.4.0-preview.3)
+
 在 Unity 工程里追踪资源释放、断线重连和切场失败回退。从左侧选择模块，按右侧提示操作，在底部「操作记录」查看实际回调。
 
 **[运行](#快速开始)** · [模块](#体验模块) · [实拍](#功能截图) · [验收](#验证记录) · [源码](#项目导航)
 
 [![Windows Player 开发者体验大厅](documents/images/demo-6000.7/lobby.png)](#快速开始)
 
-[Unity 6000.7.0f1](unity_project/ProjectSettings/ProjectVersion.txt) · [Core v0.4.0-preview.3](unity_project/Packages/manifest.json)
+**[发布状态](https://github.com/gonglei007/GGFramework-Docs/blob/main/roadmap/package-status.md)**　Demo 随 main 更新。[Unity 6000.7.0f1](unity_project/ProjectSettings/ProjectVersion.txt) 工程使用 [Core v0.4.0-preview.3](unity_project/Packages/manifest.json)，复现时以[锁文件](unity_project/Packages/packages-lock.json)为准。
 
 ## 快速开始
 

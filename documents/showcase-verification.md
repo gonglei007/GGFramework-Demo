@@ -1,5 +1,11 @@
 # 体验大厅验收记录
 
+## 如何核对回归
+
+[I1-06 补测源码](https://github.com/gonglei007/GGFramework-Demo/commit/4416f0baf4b4e90646ffb2f69621fdee83a5c409)与[远端作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/50647533782)对应。下表分别列出本地记录和历史远端结果。复现时检出对应宿主提交，核对同一提交下的锁和 `ci/unity-regression.json`。最后一次锁变更与宿主补测分开追踪，见 [Docs 锁快照](https://github.com/gonglei007/GGFramework-Docs/blob/main/architecture/demo-dependencies.json)。
+
+关闭 Domain Reload 后，[Editor 工具](../unity_project/Assets/FrameworkShowcase/Editor/ShowcaseLifecycleTools.cs)连续播放两轮。两份 cycle 报告分别计数，`showcase-lifecycle-results.txt` 复写末轮并附加设置恢复信息。Windows Mono Player 单独运行一轮。三份 Editor 报告不能计为三轮播放。范围仅限所列环境，未覆盖移动真机、IL2CPP 和生产服务。
+
 ## I1-06 资源生命周期验收
 
 2026-12-21 · Windows / Unity 6000.7.0f1。**7 项通过条件全部满足**，包括 3 项包级行为和 4 项集成行为。适用范围为 Editor 与 Windows x64 Mono Player。未验证移动设备或 WebGL，本轮不改变包的预览状态。[四类资源操作步骤](client-startup-showcase.md#四类资源作用域) · [四处资源归属与回退](resource-groups-showcase.md#验证与回退)
@@ -26,7 +32,7 @@
 
 ### 双端回归对照
 
-每行均通过 11/11 阶段，包括示例 Bundle 构建、Edit Mode 250/250、Audio Play Mode 15/15、Windows 构建与图形 UGUI 14/14。表中数字顺序为 **Editor / Windows Player**。Editor 关闭 Domain Reload 连跑三轮，列出每轮结果，另有 3 项检查通过。
+每行均通过 11/11 阶段，包括示例 Bundle 构建、Edit Mode 250/250、Audio Play Mode 15/15、Windows 构建与图形 UGUI 14/14。表中数字顺序为 **Editor / Windows Player**。Editor 关闭 Domain Reload 连跑两轮，列出每轮结果，另有 3 项检查通过。
 
 | 代码与环境 | 综合冒烟 | 退出重开 | 启动与运行期 |
 | --- | --- | --- | --- |
@@ -38,14 +44,14 @@
 
 ## I1-05 四类资源作用域
 
-2026-12-20，Windows / Unity 6000.7.0f1。在 [Demo 48d57f3](https://github.com/gonglei007/GGFramework-Demo/tree/48d57f3297e301c47c0d4cf46ea1644a66630cb7) 的独立 GitHub 克隆中验证本轮改动。继续使用 GGClient Runtime 与 Flow、GGUI 和 Groups preview.2 的既有接线，UPM 清单与锁文件未改动。[操作步骤与资源归属](client-startup-showcase.md#四类资源作用域)
+2026-12-20，Windows / Unity 6000.7.0f1。以 [Demo 48d57f3](https://github.com/gonglei007/GGFramework-Demo/tree/48d57f3297e301c47c0d4cf46ea1644a66630cb7) 为基线，在独立克隆中加入本轮改动后验证（提交 f5d3a9b）。继续使用 GGClient Runtime 与 Flow、GGUI 和 Groups preview.2 的既有接线，UPM 清单与锁文件未改动。[操作步骤与资源归属](client-startup-showcase.md#四类资源作用域)
 
 本地完整回归 **11/11 阶段通过**。示例 Bundle 和 Windows x64 Mono Player 构建成功，Edit Mode 250/250，Audio Play Mode 15/15。
 
 | 项目 | Editor | Windows Player |
 | --- | --- | --- |
 | 综合冒烟 | 139/139 | 138/138 |
-| 退出与重开 | 关闭 Domain Reload，三轮各 44/44，另有 3 项检查 | 44/44 |
+| 退出与重开 | 关闭 Domain Reload，两轮各 44/44，另有 3 项检查 | 44/44 |
 | 启动与运行期 | 41/41 | 41/41 |
 | 图形 UGUI 专项 | — | 14/14 |
 
@@ -60,7 +66,7 @@ Editor 启动日志还记录了 Unity Search 建索引时的 `ArgumentOutOfRange
 
 ## I1-04 Groups preview.2
 
-2026-12-20，Windows / Unity 6000.7.0f1。使用 [Demo 1e2bd5d](https://github.com/gonglei007/GGFramework-Demo/tree/1e2bd5db7ec4d8ec441646ac5b40fa1c0960bc1c) 的独立 GitHub 克隆验证本次变更。[Groups 标签](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/groups-v0.1.0-preview.2) 解引用为 [0050ea6](https://github.com/gonglei007/GGFramework-GGResource/commit/0050ea65f884653c3aaff5157ebef7075a422f11)。已核对安装目录和 Unity 生成的锁文件，其余 78 个条目保持不变。回退时按[接入指南](resource-groups-showcase.md#验证与回退)同时恢复源码与依赖。
+2026-12-20，Windows / Unity 6000.7.0f1。使用 [Demo 1e2bd5d](https://github.com/gonglei007/GGFramework-Demo/tree/1e2bd5db7ec4d8ec441646ac5b40fa1c0960bc1c) 作为起点，在独立克隆中加入本次变更后验证（提交 48d57f3）。[Groups 标签](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/groups-v0.1.0-preview.2) 解引用为 [0050ea6](https://github.com/gonglei007/GGFramework-GGResource/commit/0050ea65f884653c3aaff5157ebef7075a422f11)。已核对安装目录和 Unity 生成的锁文件，其余 78 个条目保持不变。回退时按[接入指南](resource-groups-showcase.md#验证与回退)同时恢复源码与依赖。
 
 本地完整回归 **11/11 阶段通过**。示例 Bundle 与 Windows x64 Mono Player 构建成功。Edit Mode 250/250，含 Groups 包级 16/16 和连续两轮双组加载、独立释放。Audio Play Mode 15/15。
 
@@ -68,7 +74,7 @@ Editor 启动日志还记录了 Unity Search 建索引时的 `ArgumentOutOfRange
 | --- | --- | --- |
 | 综合冒烟 | 137/137 | 136/136 |
 | 其中 I1-04 新增断言 | 9/9 | 9/9 |
-| 大厅退出与重开 | 关闭 Domain Reload，三轮各 43/43，另有 3 项检查 | 43/43 |
+| 大厅退出与重开 | 关闭 Domain Reload，两轮各 43/43，另有 3 项检查 | 43/43 |
 | 启动与运行期 | 33/33 | 33/33 |
 | 图形 UGUI 专项 | — | 14/14 |
 
@@ -88,7 +94,7 @@ Editor 启动日志还记录了 Unity Search 建索引时的 `ArgumentOutOfRange
 | --- | --- | --- |
 | 综合冒烟 | 128/128 | 127/127 |
 | 其中配置商店 | 9/9 | 9/9 |
-| 大厅退出与重开 | 三轮各 43/43，另有 3 项预制体及设置检查 | 43/43 |
+| 大厅退出与重开 | 两轮各 43/43，另有 3 项预制体及设置检查 | 43/43 |
 | 启动与运行期 | 33/33 | 33/33 |
 | 图形 UGUI 专项 | — | 14/14 |
 
@@ -104,7 +110,7 @@ Editor 启动日志还记录了 Unity Search 建索引时的 `ArgumentOutOfRange
 | --- | --- | --- |
 | 综合冒烟 | 119/119 | 118/118 |
 | 存档冲突与备份 | 2/2 | 2/2 |
-| 退出清理 | 三轮均移除临时存档 | 通过 |
+| 退出清理 | 两轮均移除临时存档 | 通过 |
 | 启动与运行期 | 33/33 | 33/33 |
 
 两端均验证 A 从 10 写到 20 后，B 以旧快照写入 99 遭拒绝，当前值保留 20，上一版备份保持 10 且字节未变。复现步骤见[存档体验](optional-core-showcase.md#persistence)。
@@ -122,7 +128,7 @@ Editor 启动日志还记录了 Unity Search 建索引时的 `ArgumentOutOfRange
 | 项目 | Editor | Windows Player |
 | --- | --- | --- |
 | 综合冒烟 | 119/119 | 118/118 |
-| 退出清理 | 三轮各 42/42，另有 3/3 项设置与重复播放检查 | 42/42 |
+| 退出清理 | 两轮各 42/42，另有 3/3 项设置与重复播放检查 | 42/42 |
 | 启动与运行期 | 33/33 | 33/33 |
 | 图形 UGUI 专项 | — | 14/14 |
 
@@ -144,7 +150,7 @@ Editor 启动日志还记录了 Unity Search 建索引时的 `ArgumentOutOfRange
 | --- | ---: | ---: |
 | 默认启动、离线与联机交接、运行期 | 33/33 | 33/33 |
 | 独立功能大厅 | 119/119 | 118/118 |
-| 生命周期 | 三轮各 42/42 | 42/42 |
+| 生命周期 | 两轮各 42/42 | 42/42 |
 | 独立 UGUI | — | 14/14 |
 
 Edit Mode **215/215**，其中 Runtime 9、Flow 7、Recovery 9、Startup 12 项。新标签带入 11 项边界测试，覆盖清理异常、父作用域失效时拒绝旧结果和重试预算重置。音频 Play Mode **15/15**。
@@ -174,7 +180,7 @@ Edit Mode **215/215**，其中 Runtime 9、Flow 7、Recovery 9、Startup 12 项�
 | --- | --- | --- |
 | 默认启动、交接和运行期 | 33/33 | 33/33 |
 | 独立功能大厅 | 119/119 | 118/118 |
-| 生命周期 | 三轮各 42/42 | 42/42 |
+| 生命周期 | 两轮各 42/42 | 42/42 |
 | 独立 UGUI | — | 14/14 |
 
 Edit Mode **204/204** 通过，包含 Runtime 7、Flow 3、Recovery 4、Startup 12 项测试。音频 Play Mode **15/15**。另一个空宿主从公开 Git 只安装 Core 和 ClientRuntime 两个框架包，Runtime **7/7** 通过。
@@ -191,7 +197,7 @@ Editor 搜索索引初始化仍记录 `UnityEditor.Search.SearchDatabase` 的 `A
 | --- | --- | --- |
 | 默认启动、会话交接与清理 | 25/25 | 25/25 |
 | 独立功能大厅冒烟 | 119/119 | 118/118 |
-| 大厅生命周期 | 三轮各 42/42 | 42/42 |
+| 大厅生命周期 | 两轮各 42/42 | 42/42 |
 
 两端验证 ClientStartup 为首场景，选择模式前没有创建大厅。离线流程跳过认证，联机大厅使用交接会话发起受保护请求。交接成功后大厅成为活动场景，启动场景卸载。热更回退、取消重试和退出清理继续通过。Windows Player 的独立 UGUI 示例 **14/14**，验证返回 ClientStartup 时没有直接创建大厅。另有 Edit Mode **188/188** 和音频 Play Mode **15/15** 通过。
 
@@ -212,7 +218,7 @@ Editor 搜索索引初始化仍记录 `UnityEditor.Search.SearchDatabase` 的 `A
 | 检查 | Editor | Windows x64 Mono Player |
 | --- | --- | --- |
 | 启动与故障注入 | 23/23 | 23/23 |
-| 大厅生命周期 | 三轮各 42/42 | 42/42 |
+| 大厅生命周期 | 两轮各 42/42 | 42/42 |
 | 大厅冒烟 | 119/119 | 118/118 |
 
 Edit Mode **188/188**，含 Effects 六个用例。音频 Play Mode **15/15**，Windows Player UGUI **14/14**。

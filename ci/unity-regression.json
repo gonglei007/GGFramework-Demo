@@ -21,7 +21,7 @@
       "name": "core-editmode",
       "kind": "nunit",
       "platform": "EditMode",
-      "minimum": 234,
+      "minimum": 250,
       "graphics": false
     },
     {
@@ -39,7 +39,7 @@
       "reports": [
         {
           "source": "Logs/showcase-smoke-results.txt",
-          "minimum": 113,
+          "minimum": 122,
           "required": [
             "Effects starts an asynchronous GGResource read",
             "Effects plays real hit particles with a resource lease",
@@ -146,7 +146,16 @@
             "Config preserves V2 and icons on Broken",
             "Config ignores old icons across rapid swaps",
             "Config closes pending shop without late writes",
-            "Config releases icons on page exit and reopen"
+            "Config releases icons on page exit and reopen",
+            "Groups cancelling a waiter preserves a legacy listener",
+            "Groups named releases cannot consume a handle",
+            "Groups last handle evicts a mixed legacy entry",
+            "Groups repeated config borrows add no holds",
+            "Groups extra config release is harmless",
+            "Groups shared copy has one handle per group",
+            "Groups pending shop subscriptions are not holds",
+            "Groups reopened shop owns only current icons",
+            "Groups concurrent effects share one prefab handle"
           ],
           "successHeader": true
         }
@@ -314,7 +323,7 @@
       "reports": [
         {
           "source": "player-smoke-results.txt",
-          "minimum": 112,
+          "minimum": 121,
           "required": [
             "Effects starts an asynchronous GGResource read",
             "Effects plays real hit particles with a resource lease",
@@ -421,7 +430,16 @@
             "Config preserves V2 and icons on Broken",
             "Config ignores old icons across rapid swaps",
             "Config closes pending shop without late writes",
-            "Config releases icons on page exit and reopen"
+            "Config releases icons on page exit and reopen",
+            "Groups cancelling a waiter preserves a legacy listener",
+            "Groups named releases cannot consume a handle",
+            "Groups last handle evicts a mixed legacy entry",
+            "Groups repeated config borrows add no holds",
+            "Groups extra config release is harmless",
+            "Groups shared copy has one handle per group",
+            "Groups pending shop subscriptions are not holds",
+            "Groups reopened shop owns only current icons",
+            "Groups concurrent effects share one prefab handle"
           ],
           "successHeader": true
         }

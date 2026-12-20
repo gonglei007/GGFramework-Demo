@@ -44,7 +44,10 @@ namespace GGFramework.Demo
 
         internal ConfigSnapshot<ShopProduct> Catalog => products.Current;
         internal string ShopStatus => shopStatus;
-        internal int ShopHolds => iconLeases.Count;
+        internal int ShopHolds => shopIcons.Count;
+        internal int ShopPending => iconLeases.Count - ShopHolds;
+        internal int IconHolds(string id) =>
+            localResourceGroups?.Find(ShopGroup, ResourceTag.Other, id)?.refCount ?? 0;
         internal int IgnoredShopIcons { get; private set; }
         internal Texture2D IconFor(string id) => shopIcons.TryGetValue(id, out var tex) ? tex : null;
 
@@ -82,15 +85,16 @@ namespace GGFramework.Demo
             foreach (var item in Catalog.Items)
             {
                 string id = item.Id;
-                iconLeases.Add(localResourceGroups.Listen(ShopGroup, ResourceTag.Other, id, entry =>
+                var handle = localResourceGroups.AcquireAsset(ShopGroup, ResourceTag.Other, id, asset =>
                 {
-                    if (generation.IsCurrent) shopIcons[id] = (Texture2D)entry.assetObject;
-                }, retain: true));
-                StartCoroutine(ReadShopIcon(item, generation));
+                    if (generation.IsCurrent) shopIcons[id] = (Texture2D)asset;
+                });
+                iconLeases.Add(handle);
+                StartCoroutine(ReadShopIcon(item, generation, handle));
             }
         }
 
-        private IEnumerator ReadShopIcon(ShopProduct item, GenerationToken generation)
+        private IEnumerator ReadShopIcon(ShopProduct item, GenerationToken generation, IDisposable handle)
         {
             var request = Resources.LoadAsync<Texture2D>(ShopPath + item.Icon);
             yield return request;
@@ -102,6 +106,8 @@ namespace GGFramework.Demo
             }
             if (!(request.asset is Texture2D source) || !source || !source.isReadable)
             {
+                iconLeases.Remove(handle);
+                handle.Dispose();
                 shopStatus = "请检查图标文件及 Read/Write 导入设置 · " + item.Icon;
                 Log(shopStatus);
                 yield break;
@@ -117,9 +123,11 @@ namespace GGFramework.Demo
         {
             shopGeneration.Advance();
             shopIcons.Clear();
-            foreach (var handle in iconLeases) handle.Dispose();
+            var cleanup = new ShowcaseCleanup();
+            foreach (var handle in iconLeases) cleanup.Run("Shop icon", handle.Dispose);
             iconLeases.Clear();
-            localResourceGroups?.Clear(ShopGroup);
+            cleanup.Run("Shop group", () => localResourceGroups?.Clear(ShopGroup));
+            cleanup.ThrowIfFailed();
         }
 
         private void DisposeShop()
@@ -143,7 +151,7 @@ namespace GGFramework.Demo
             GUILayout.EndHorizontal();
             GUILayout.Space(8);
             GUILayout.Label(shopStatus, textStyle);
-            GUILayout.Label($"图标句柄 {ShopHolds}    已忽略旧回调 {IgnoredShopIcons}", smallStyle);
+            GUILayout.Label($"等待图标 {ShopPending}    已持有 {ShopHolds}    已忽略旧回调 {IgnoredShopIcons}", smallStyle);
             var view = Catalog;
             if (view == null) return;
             foreach (var row in view.Items)

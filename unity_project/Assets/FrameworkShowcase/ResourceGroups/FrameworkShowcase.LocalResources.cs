@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using GGFramework.GGResource.Groups;
 using UnityEngine;
@@ -17,6 +18,21 @@ namespace GGFramework.Demo
         private const string ConfigName = "Config";
 
         private LocalGroups localResourceGroups;
+        private readonly Stack<IDisposable> configLeases = new();
+        internal int LocalHolds => configLeases.Count;
+        internal TextAsset BorrowConfig() =>
+            localResourceGroups?.FindAsset(LocalGroup, ResourceTag.Other, ConfigName) as TextAsset;
+
+        // Only for entries already published on this thread. Do not leave a waiter on a miss.
+        private static IDisposable HoldCached(LocalGroups groups, string group, string name)
+        {
+            bool delivered = false;
+            var handle = groups.AcquireAsset(group, ResourceTag.Other, name, asset => delivered = asset != null);
+            if (delivered) return handle;
+            handle.Dispose();
+            return null;
+        }
+
 
         public bool ResourceBusy { get; private set; }
         public string ResourceStatus { get; private set; } = "尚未加载";
@@ -33,9 +49,9 @@ namespace GGFramework.Demo
         public void LoadResource(bool missing = false)
         {
             if (ResourceBusy) return;
-            if (!missing && CachedResource != null)
+            if (!missing && BorrowConfig() && HoldCached(localResourceGroups, LocalGroup, ConfigName) is IDisposable cached)
             {
-                localResourceGroups.Retain(LocalGroup, ResourceTag.Other, ConfigName);
+                configLeases.Push(cached);
                 ResourceStatus = "缓存命中；引用 +1";
                 Log(ResourceStatus);
                 return;
@@ -51,15 +67,16 @@ namespace GGFramework.Demo
             localResourceGroups.Start(LocalGroup, null, error =>
             {
                 ResourceBusy = false;
-                if (error != null)
+                var lease = error == null ? HoldCached(localResourceGroups, LocalGroup, name) : null;
+                if (lease == null)
                 {
-                    ResourceStatus = error is FileNotFoundException
+                    ResourceStatus = error == null || error is FileNotFoundException
                         ? "资源不存在；可继续加载正常资源"
                         : "资源加载失败：" + error.Message;
                 }
                 else
                 {
-                    localResourceGroups.Retain(LocalGroup, ResourceTag.Other, name);
+                    configLeases.Push(lease);
                     ResourceStatus = "Unity Resources → GGResource Groups 缓存成功";
                 }
                 Log(ResourceStatus);
@@ -85,9 +102,17 @@ namespace GGFramework.Demo
 
         public void ReleaseResource()
         {
-            localResourceGroups.Release(LocalGroup, ResourceTag.Other, ConfigName);
+            if (configLeases.Count == 0) return;
+            configLeases.Pop().Dispose();
             ResourceStatus = CachedResource == null ? "引用归零，缓存已释放" : "已释放一个引用，资源仍可使用";
             Log(ResourceStatus);
+        }
+
+        private void DisposeLocalResources(ShowcaseCleanup cleanup)
+        {
+            while (configLeases.Count > 0)
+                cleanup.Run("Config handle", configLeases.Pop().Dispose);
+            cleanup.Run("Local groups", () => localResourceGroups?.Dispose());
         }
     }
 }

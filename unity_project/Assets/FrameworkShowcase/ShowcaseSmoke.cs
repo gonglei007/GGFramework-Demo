@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using GGFramework.GGUser.Channels;
+using GGFramework.GGResource.Groups;
 
 namespace GGFramework.Demo
 {
@@ -14,6 +15,31 @@ namespace GGFramework.Demo
             if (!value) throw new Exception("FAIL: " + name);
             passed.Add("PASS: " + name);
             Debug.Log("[Showcase smoke] PASS: " + name);
+        }
+
+        private static void CheckLegacyGroups(List<string> passed)
+        {
+            const ResourceTag tag = ResourceTag.Other;
+            using var groups = new ResourceGroups((_, _, _, done) => done(null));
+            int cancelled = 0, legacy = 0;
+            var wait = groups.AcquireAsset("old", tag, "icon", _ => cancelled++);
+            using var listener = groups.Listen("old", tag, "icon", _ => legacy++, retain: true);
+            wait.Dispose();
+            wait.Dispose();
+            var entry = groups.Put("old", tag, new GroupResource("ui", "icon", new TextAsset("owned")));
+            Check(cancelled == 0 && legacy == 1 && entry.refCount == 1,
+                "Groups cancelling a waiter preserves a legacy listener", passed);
+            using var handle = groups.AcquireAsset("old", tag, "icon", _ => { });
+            groups.Retain("old", tag, "icon");
+            int total = entry.refCount;
+            groups.Release("old", tag, "icon");
+            groups.Release("old", tag, "icon");
+            listener.Dispose();
+            Check(total == 3 && entry.refCount == 1 && groups.FindAsset("old", tag, "icon") == entry.assetObject,
+                "Groups named releases cannot consume a handle", passed);
+            handle.Dispose();
+            Check(entry.refCount == 0 && groups.Find("old", tag, "icon") == null,
+                "Groups last handle evicts a mixed legacy entry", passed);
         }
 
         public static IEnumerator Run(FrameworkShowcase demo, Action<bool, string> finished)
@@ -77,6 +103,7 @@ namespace GGFramework.Demo
             Check(GGFramework.Core.MainThreadDispatcher.IsMainThread, "Async completion observed on main thread", passed);
 
             yield return ExerciseOptionalCore(demo, passed);
+            CheckLegacyGroups(passed);
             yield return ExerciseShop(demo, passed);
             yield return ExerciseHitEffects(demo, passed);
             yield return ExerciseVisualEffects(demo, passed);
@@ -88,8 +115,11 @@ namespace GGFramework.Demo
             var owned = cached?.assetObject as TextAsset;
             Check(source && owned && source != owned && source.text == owned.text && cached.refCount == 1,
                 "GGResource Groups loads a runtime copy from Unity Resources", passed);
+            Check(demo.BorrowConfig() == owned && demo.BorrowConfig() == owned &&
+                cached.refCount == 1 && demo.LocalHolds == 1,
+                "Groups repeated config borrows add no holds", passed);
             demo.LoadResource();
-            Check(ReferenceEquals(cached, demo.CachedResource) && cached.refCount == 2 &&
+            Check(demo.LocalHolds == 2 && ReferenceEquals(cached, demo.CachedResource) && cached.refCount == 2 &&
                 demo.ResourceStatus.Contains("缓存命中"), "Resource cache preserves identity and retains", passed);
             demo.LoadResource(true);
             yield return Until(() => !demo.ResourceBusy, "Missing Resources read alongside a live entry");
@@ -99,12 +129,15 @@ namespace GGFramework.Demo
             Check(ReferenceEquals(cached, demo.CachedResource) && cached.refCount == 1 && owned,
                 "Shared resource survives first release", passed);
             demo.ReleaseResource();
+            demo.ReleaseResource();
+            Check(demo.LocalHolds == 0 && !demo.BorrowConfig() && cached.refCount == 0,
+                "Groups extra config release is harmless", passed);
             yield return null;
             Check(demo.CachedResource == null && owned == null && source && source.text.Length > 0,
                 "Final Groups release destroys the runtime copy and preserves its source", passed);
             demo.LoadResource(true);
             yield return Until(() => !demo.ResourceBusy, "Missing Resources read with an empty cache");
-            Check(demo.CachedResource == null && demo.ResourceStatus.Contains("不存在"),
+            Check(demo.LocalHolds == 0 && demo.CachedResource == null && demo.ResourceStatus.Contains("不存在"),
                 "Missing Resources read finishes with an empty cache", passed);
             demo.LoadResource();
             yield return Until(() => !demo.ResourceBusy, "Successful Resources read after a miss");
@@ -126,12 +159,14 @@ namespace GGFramework.Demo
             yield return Until(() => !demo.GroupsBusy, "Parallel group loads");
             Check(demo.GroupsLoaded && demo.BothGroupBatchesPending,
                 "Both group batches complete in parallel", passed);
+            Check(demo.LobbyHolds == 1 && demo.RoomHolds == 1,
+                "Groups shared copy has one handle per group", passed);
             demo.ReleaseLobbyGroup();
             yield return Until(() => !demo.GroupsBusy, "First group release");
-            Check(demo.LobbyReleaseVerified, "First group release preserves the shared asset and its bundles", passed);
+            Check(demo.LobbyReleaseVerified && demo.LobbyHolds == 0 && demo.RoomHolds == 1, "First group release preserves the shared asset and its bundles", passed);
             demo.ReleaseRoomGroup();
             yield return Until(() => !demo.GroupsBusy, "Final group release");
-            Check(demo.RoomReleaseVerified, "Final group release destroys the shared asset and unloads both bundles", passed);
+            Check(demo.RoomReleaseVerified && demo.RoomHolds == 0, "Final group release destroys the shared asset and unloads both bundles", passed);
 
             yield return ExerciseFileDownloads(System.IO.Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles"), passed);
 

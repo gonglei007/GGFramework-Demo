@@ -40,6 +40,7 @@ namespace GGFramework.Demo
         public RenderTexture Preview { get; private set; }
         public int Reads { get; private set; }
         public int Leases { get; private set; }
+        internal int PrefabHolds(string key) => groups.Find(key, ResourceTag.VFX, key)?.refCount ?? 0;
 
         public ShowcaseHitScope(ShowcaseEffectCatalog catalog)
         {
@@ -119,8 +120,10 @@ namespace GGFramework.Demo
             var request = new PendingLoad();
             pending.Add(key, request);
             GameObject prefab = null;
-            request.Registration = groups.Listen(key, ResourceTag.VFX, key,
-                entry => prefab = entry.assetObject as GameObject, retain: true);
+            // A retry starts a fresh request list. Reset keeps any already cached prefab.
+            groups.Reset(key);
+            request.Registration = groups.AcquireAsset(key, ResourceTag.VFX, key,
+                asset => prefab = asset as GameObject);
             groups.Add(key, new GroupResourceRequest<ResourceTag>(key, ResourceTag.VFX, recipe.Resource, 0));
             groups.Start(key, null, error =>
             {

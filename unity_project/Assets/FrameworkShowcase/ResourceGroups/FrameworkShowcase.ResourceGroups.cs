@@ -29,7 +29,13 @@ namespace GGFramework.Demo
 
         private GroupManager groupResources;
         private NativeBundleLoader groupBackend;
+        // The loader owns this original until both groups exit. Keep it only as an unload probe.
         private TextAsset borrowedGroupAsset;
+        private IDisposable lobbyShared, lobbyExclusive, roomShared;
+        private int SharedHolds(string group) =>
+            groupResources?.Find(group, ResourceTag.Other, SharedName)?.refCount ?? 0;
+        internal int LobbyHolds => SharedHolds(LobbyGroup);
+        internal int RoomHolds => SharedHolds(RoomGroup);
         private TextAsset sharedGroupAsset;
         private TextAsset lobbyOnlyAsset;
         private bool lobbyReleased, roomReleased;
@@ -101,12 +107,13 @@ namespace GGFramework.Demo
             var room = groupResources.Find(RoomGroup, tag, SharedName);
             ShowcaseSmoke.Check(groupResources.Progress(RoomGroup).Completed == 1 &&
                 groupResources.Progress(RoomGroup).Total == 1 &&
-                groupResources.Find(RoomGroup, tag, ExclusiveName) == null, "Room has its own queue and cache", checks);
+                groupResources.FindAsset(RoomGroup, tag, ExclusiveName) == null, "Room has its own queue and cache", checks);
             var lobby = groupResources.Find(LobbyGroup, tag, SharedName);
-            var sharedPayload = lobby?.assetObject as TextAsset;
-            var exclusivePayload = groupResources.Find(LobbyGroup, tag, ExclusiveName)?.assetObject as TextAsset;
+            var sharedPayload = groupResources.FindAsset(LobbyGroup, tag, SharedName) as TextAsset;
+            var exclusivePayload = groupResources.FindAsset(LobbyGroup, tag, ExclusiveName) as TextAsset;
             ShowcaseSmoke.Check(sharedPayload != null && exclusivePayload != null &&
-                room != null && !ReferenceEquals(room, lobby) && room.assetObject == sharedPayload,
+                room != null && lobby != null && !ReferenceEquals(room, lobby) &&
+                room.refCount == 0 && lobby.refCount == 0 && room.assetObject == sharedPayload,
                 "Groups hold separate entries for the same Unity object", checks);
             ShowcaseSmoke.Check(groupResources.Progress(LobbyGroup).Completed == 2 && groupResources.Progress(LobbyGroup).Total == 2,
                 "Lobby completes both its requests", checks);
@@ -122,6 +129,27 @@ namespace GGFramework.Demo
                 new GroupResource(GroupBundle, SharedName, sharedGroupAsset));
             groupResources.Put(LobbyGroup, tag,
                 new GroupResource(GroupBundle, ExclusiveName, lobbyOnlyAsset));
+            lobbyShared = HoldCached(groupResources, LobbyGroup, SharedName);
+            lobbyExclusive = HoldCached(groupResources, LobbyGroup, ExclusiveName);
+            roomShared = HoldCached(groupResources, RoomGroup, SharedName);
+            if (lobbyShared == null || lobbyExclusive == null || roomShared == null)
+                throw new InvalidOperationException("Missing runtime group copy.");
+        }
+
+        private void ReleaseGroup(string group, ShowcaseCleanup cleanup)
+        {
+            if (group == LobbyGroup)
+            {
+                cleanup.Run("Lobby shared", () => lobbyShared?.Dispose());
+                cleanup.Run("Lobby exclusive", () => lobbyExclusive?.Dispose());
+                lobbyShared = lobbyExclusive = null;
+            }
+            else
+            {
+                cleanup.Run("Room shared", () => roomShared?.Dispose());
+                roomShared = null;
+            }
+            cleanup.Run(group, () => groupResources?.Clear(group));
         }
 
         public void ReleaseLobbyGroup()
@@ -129,7 +157,7 @@ namespace GGFramework.Demo
             if (!GroupsLoaded || GroupsBusy || lobbyReleased) return;
             GroupsBusy = true;
             lobbyReleased = true;
-            groupResources.Clear(LobbyGroup);
+            ReleaseAll(cleanup => ReleaseGroup(LobbyGroup, cleanup));
             StartCoroutine(VerifyGroupRelease(false));
         }
 
@@ -138,7 +166,7 @@ namespace GGFramework.Demo
             if (!LobbyReleaseVerified || GroupsBusy || roomReleased) return;
             GroupsBusy = true;
             roomReleased = true;
-            groupResources.Clear(RoomGroup);
+            ReleaseAll(cleanup => ReleaseGroup(RoomGroup, cleanup));
             StartCoroutine(VerifyGroupRelease(true));
         }
 
@@ -147,11 +175,11 @@ namespace GGFramework.Demo
             yield return null;
             var tag = ResourceTag.Other;
             bool lobbyEmpty = groupResources.FindBundle<TextAsset>(LobbyGroup, tag, GroupBundle) == null;
-            var room = groupResources.Find(RoomGroup, tag, SharedName);
+            var room = groupResources.FindAsset(RoomGroup, tag, SharedName);
             if (!finalOwner)
             {
                 LobbyReleaseVerified = lobbyEmpty && lobbyOnlyAsset == null &&
-                    sharedGroupAsset != null && room?.assetObject == sharedGroupAsset && borrowedGroupAsset != null &&
+                    sharedGroupAsset != null && room == sharedGroupAsset && RoomHolds == 1 && borrowedGroupAsset != null &&
                     groupBackend.GetLoadedBundle(GroupBundle) != null &&
                     groupBackend.GetLoadedBundle(GroupDependency) != null;
                 GroupReport = LobbyReleaseVerified
@@ -178,7 +206,7 @@ namespace GGFramework.Demo
             if (released) return "已释放";
             if (groupResources == null) return "未加载";
             var progress = groupResources.Progress(group);
-            return $"{progress.Completed}/{progress.Total}";
+            return $"{progress.Completed}/{progress.Total} · 共享持有 {SharedHolds(group)}";
         }
 
         private void DrawGroupExperience()
@@ -197,6 +225,8 @@ namespace GGFramework.Demo
         private void DisposeGroupExperience(ShowcaseCleanup shutdown = null)
         {
             var cleanup = shutdown ?? new ShowcaseCleanup();
+            ReleaseGroup(LobbyGroup, cleanup);
+            ReleaseGroup(RoomGroup, cleanup);
             cleanup.Run("Resource groups", () => groupResources?.Dispose());
             groupResources = null;
             cleanup.Run("Group backend", () => groupBackend?.Dispose());

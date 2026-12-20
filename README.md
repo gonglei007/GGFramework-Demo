@@ -33,7 +33,7 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 1. 点「加载 / 获取引用」，等加载完成后再点一次。首次异步读取配置，第二次复用缓存。
 2. 点两次「释放一个引用」。第一次释放后仍能读取配置，第二次移除缓存。
 
-**预期结果**　引用计数依次为 **1 → 2 → 1 → 0**，最终提示「引用归零，缓存已释放」。这里使用 Unity Resources 和 GGResource Groups。「资源预算 / 队列」演示的是另一套缓存策略。
+**预期结果**　引用计数依次为 **1 → 2 → 1 → 0**，最终提示「引用归零，缓存已释放」。这里使用 Unity Resources 和 [GGResource Groups preview.2](documents/resource-groups-showcase.md)。界面通过 `FindAsset` 即时读取，每次主动加载才通过 `AcquireAsset` 增加一份持有。「资源预算 / 队列」演示的是另一套缓存策略。
 
 <details>
 <summary>首次运行遇到问题</summary>
@@ -108,6 +108,7 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 ## 验证记录
 
+- **2026-12-20 · GGResource Groups preview.2**　[独立克隆通过 11/11 阶段](documents/showcase-verification.md#i1-04-groups-preview2)，Editor 与 Windows Player 各通过 9 项新增断言，覆盖四处资源迁移及新旧接口混用。
 - **2026-12-20 · GGData Config**　[独立克隆通过 11/11 阶段](documents/showcase-verification.md#ggdata-config-配置商店)，Editor 和 Windows Player 的商店断言各 9/9，覆盖有效切换、失败保留和迟到图标隔离。
 
 - **2026-12-15 · 本页实拍**　基于 [`e53f402`](https://github.com/gonglei007/GGFramework-Demo/commit/e53f4025b80feb1f0e5e9d97bbd3d65e923aa74d) 构建 Windows x64 Mono Player。临时采集脚本调用示例操作并截取运行画面，未随工程发布。[采集步骤与边界](documents/showcase-guide.md#首页实拍)

@@ -160,12 +160,13 @@ namespace GGFramework.Demo
             GUILayout.Label(ResourceStatus + "\n当前引用：" + (CachedResource == null ? 0 : CachedResource.refCount), textStyle);
             GUILayout.BeginHorizontal();
             Button("加载 / 获取引用", () => LoadResource(), !ResourceBusy);
-            Button("释放一个引用", ReleaseResource, CachedResource != null && !ResourceBusy);
+            Button("释放一个引用", ReleaseResource, LocalHolds > 0 && !ResourceBusy);
             Button("加载缺失资源", () => LoadResource(true), !ResourceBusy);
             GUILayout.EndHorizontal();
-            if (CachedResource != null) GUILayout.Label(((TextAsset)CachedResource.assetObject).text, textStyle);
+            var text = BorrowConfig();
+            if (text) GUILayout.Label(text.text, textStyle);
             GUILayout.Space(14);
-            GUILayout.Label("此例用 Unity Resources 异步读取配置，GGResource Groups 管理缓存和引用。最后一次释放会销毁运行时副本。", smallStyle);
+            GUILayout.Label("界面只借用文本。每次加载持有一个句柄，归还最后一个句柄时销毁运行时副本。", smallStyle);
             GUILayout.Space(12);
             GUILayout.BeginHorizontal();
 #if UNITY_EDITOR

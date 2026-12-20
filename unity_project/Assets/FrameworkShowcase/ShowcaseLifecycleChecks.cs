@@ -190,10 +190,10 @@ namespace GGFramework.Demo
             yield return null;
             yield return null;
             Check(active.All(item => item == null), "Borrowed pool instances are destroyed with their owner", passed);
-            Check(!shopTexture && demo.ShopHolds == 0, "Exit releases shop icon holds", passed);
+            Check(!shopTexture && demo.ShopHolds == 0 && demo.ShopPending == 0 && demo.IconHolds("kit") == 0, "Exit releases shop icon holds", passed);
             Check(music == null && musicClip == null && !System.IO.Directory.Exists(saveDirectory),
                 "Exit releases audio and removes temporary save files", passed);
-            Check(oldAsset == null && demo.CachedResource == null,
+            Check(oldAsset == null && demo.CachedResource == null && demo.LocalHolds == 0,
                 "Exit releases all exclusive showcase cache holds", passed);
             Check(budgetTexture == null && budgetCache.Count == 0 && budgetCache.PinnedBytes == 0,
                 "Exit clears budget cache and destroys owned textures", passed);

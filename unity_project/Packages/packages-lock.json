@@ -106,11 +106,11 @@
       "hash": "1d0365a98800b71782f2237b720e64a0d61dd93b"
     },
     "com.gonglei.ggframework.ggresource.groups": {
-      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/GGResource/Packages/com.gonglei.ggframework.ggresource.groups#747d8a0dc0897d4e116f434cf1a2a0c07aea7995",
+      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/GGResource/Packages/com.gonglei.ggframework.ggresource.groups#groups-v0.1.0-preview.2",
       "depth": 0,
       "source": "git",
       "dependencies": {},
-      "hash": "747d8a0dc0897d4e116f434cf1a2a0c07aea7995"
+      "hash": "0050ea65f884653c3aaff5157ebef7075a422f11"
     },
     "com.gonglei.ggframework.ggresource.nativebundles": {
       "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/GGResource/Packages/com.gonglei.ggframework.ggresource.nativebundles#666856737c5a4653ebd8dcea181aae4edcd69c79",

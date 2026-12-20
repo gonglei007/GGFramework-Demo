@@ -1,5 +1,23 @@
 # 体验大厅验收记录
 
+## I1-04 Groups preview.2
+
+2026-12-20，Windows / Unity 6000.7.0f1。使用 [Demo 1e2bd5d](https://github.com/gonglei007/GGFramework-Demo/tree/1e2bd5db7ec4d8ec441646ac5b40fa1c0960bc1c) 的独立 GitHub 克隆验证本次变更。[Groups 标签](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/groups-v0.1.0-preview.2) 解引用为 [0050ea6](https://github.com/gonglei007/GGFramework-GGResource/commit/0050ea65f884653c3aaff5157ebef7075a422f11)。已核对安装目录和 Unity 生成的锁文件，其余 78 个条目保持不变。回退时按[接入指南](resource-groups-showcase.md#验证与回退)同时恢复源码与依赖。
+
+本地完整回归 **11/11 阶段通过**。示例 Bundle 与 Windows x64 Mono Player 构建成功。Edit Mode 250/250，含 Groups 包级 16/16 和连续两轮双组加载、独立释放。Audio Play Mode 15/15。
+
+| 场景 | Editor | Windows Player |
+| --- | --- | --- |
+| 综合冒烟 | 137/137 | 136/136 |
+| 其中 I1-04 新增断言 | 9/9 | 9/9 |
+| 大厅退出与重开 | 关闭 Domain Reload，三轮各 43/43，另有 3 项检查 | 43/43 |
+| 启动与运行期 | 33/33 | 33/33 |
+| 图形 UGUI 专项 | — | 14/14 |
+
+- 本地缓存反复借用不增加引用，多释放一次无副作用。缺失加载后可恢复。大厅与房间各持有一份共享副本，大厅退出后房间仍可读，最终释放时再卸载 Bundle。Editor 另测 Simulation。
+- 商店等待时不计入持有数，快速换表、关页与重开后只持有当前图标。并发播放同键特效时只持有一份 Prefab，加载期间卸场能取消等待。
+- 旧 `Listen` 与新订阅并存时，取消其一不影响另一份交付。`Retain` 与 `Release` 不会扣除句柄持有。最后一个句柄归还后条目移除。既有热更拒绝损坏的 v3、v2 丢失时回退 v1 均通过。
+
 ## GGData Config 配置商店
 
 2026-12-20，Windows / Unity 6000.7.0f1。在 [Demo `aaf2e45`](https://github.com/gonglei007/GGFramework-Demo/commit/aaf2e45b09cf3832322e4a8f4f13c50d6a9b0fd3) 的独立克隆接入[商店](config-shop.md)。[Config 预览标签](https://github.com/gonglei007/GGFramework-GGData/releases/tag/config-v0.1.0-preview.1)解析到 [`594e914`](https://github.com/gonglei007/GGFramework-GGData/commit/594e914e028749bb8a80cf11234a88ebeee1644b)，已比对安装内容和原有锁文件。仅新增 Config，沿用项目的 Newtonsoft JSON 3.2.2。

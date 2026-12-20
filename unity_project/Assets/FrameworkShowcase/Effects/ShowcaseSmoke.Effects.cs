@@ -31,16 +31,19 @@ namespace GGFramework.Demo
             yield return Until(() => second.IsCompleted, "Concurrent effect playback");
             var idle = second.GetAwaiter().GetResult();
             var idleInstance = idle.Instance;
+            Check(scope.PrefabHolds(ShowcaseHitScope.Hit) == 1 && scope.Reads == 1 && scope.Leases == 1,
+                "Groups concurrent effects share one prefab handle", passed);
             idle.Stop();
             yield return demo.CloseHitScene();
-            Check(!scope.Scene.isLoaded && !instance && !idleInstance && !active.IsPlaying && scope.Leases == 0,
+            Check(!scope.Scene.isLoaded && !instance && !idleInstance && !active.IsPlaying && scope.Leases == 0 &&
+                scope.PrefabHolds(ShowcaseHitScope.Hit) == 0,
                 "Effects scene unload clears active and idle instances and releases the prefab", passed);
 
             var pendingScope = demo.OpenHitScene();
             var pending = pendingScope.PlayAsync();
             yield return demo.CloseHitScene();
             yield return Until(() => pending.IsCompleted, "Effect cancelled on scene unload");
-            Check(pending.IsCanceled && pendingScope.Leases == 0,
+            Check(pending.IsCanceled && pendingScope.Leases == 0 && pendingScope.PrefabHolds(ShowcaseHitScope.Hit) == 0,
                 "Effects cancels a pending load when the owner scene unloads", passed);
 
             var reopened = demo.OpenHitScene();

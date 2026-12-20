@@ -48,8 +48,8 @@ UPM 从 GitHub 安装 manifest 中固定的 ClientStartup、ClientRuntime、Clie
 | Core | 取消订阅 → 发布 → 恢复订阅 → 发布 | 取消后金币不变，恢复后增加一次 | `EventBus.Subscribe/Unsubscribe/Publish` |
 | Core | 取出 → 归还 → 再取出 | 日志中的 instanceID 相同 | `GameObjectPool.Get/Release` |
 | Core | 后台计算、协程延迟 | 界面继续响应；显示工作线程与主线程编号及完成数 | `TaskSystem.QueueJob`、`MainThreadDispatcher.Post`、`CoroutineUtil` |
-| [配置 / 商店](config-shop.md) | 载入 V1 → 更新 V2 → 错误表 → 快速换表 | 商品整体切换，失败保留 V2，旧图标不覆盖新商品 | `ConfigTable.TryReplace`、`ConfigSnapshot.Get`、`ResourceGroups.Listen` |
-| 资源 | 加载两次 → 释放两次 | 引用 1 → 2 → 1 → 0，最后移除缓存 | `Resources.LoadAsync`、`ResourceGroups.Find/Retain/Release` |
+| [配置 / 商店](config-shop.md) | 载入 V1 → 更新 V2 → 错误表 → 快速换表 | 商品整体切换，失败保留 V2，旧图标不覆盖新商品 | `ConfigTable.TryReplace`、`ConfigSnapshot.Get`、`ResourceGroups.AcquireAsset` |
+| 资源 | 加载两次 → 释放两次 | 引用 1 → 2 → 1 → 0，最后移除缓存 | `Resources.LoadAsync`、`FindAsset`、`AcquireAsset`、`Dispose` |
 | 资源 | 加载缺失资源 → 加载正常资源 | 失败状态可恢复，不阻塞后续加载 | 同上 |
 | 资源 | Simulation 模拟加载 | 不打包即可读取工程内配置 | `SimulationResources`、`SimplePathInfoParser` |
 | 资源 | Build Sample Bundles → 加载真实 AssetBundle | 清单与真实 Bundle 读取成功 | `BundleManifestLoader`、`BundleManager`、`FileAsyncBundleLoaderBuilder`、`BundleResources` |
@@ -76,7 +76,7 @@ UPM 从 GitHub 安装 manifest 中固定的 ClientStartup、ClientRuntime、Clie
 Core 0.4 的独立 **资源预算 / 队列** 页使用运行时纹理和受控模拟完成，演示缓存权重与请求租约；与下述 GGResource 引用计数 / AssetBundle 示例分别维护。[逐步体验说明](resource-budget-guide.md)给出每次操作的预期结果、真实 I/O 边界和退出清理顺序。
 
 配置源文件为 `Assets/FrameworkShowcase/Resources/FrameworkShowcase/Config.json`。
-本地后端通过 Unity `Resources.LoadAsync<TextAsset>` 读取配置，将**运行时 TextAsset 副本**交给大厅独立的 GGResource Groups 实例。连续加载和释放可观察引用数从 1 到 2、再到 1 和 0。引用归零销毁副本，导入的源资源仍可读取。缺失请求保留现有缓存，可继续加载正常配置。
+本地后端通过 Unity `Resources.LoadAsync<TextAsset>` 读取配置，将**运行时 TextAsset 副本**交给大厅独立的 GGResource Groups 实例。连续加载和释放可观察引用数从 1 到 2、再到 1 和 0。引用归零销毁副本，导入的源资源仍可读取。缺失请求保留现有缓存，可继续加载正常配置。界面读取文本不会增加持有，`CachedResource` 仅用于读取条目身份和计数。[四处资源的持有与释放](resource-groups-showcase.md#借用与持有)
 
 **Build Sample Bundles** 构建配置、双组资源及其依赖、热更版本，输出至 `Assets/StreamingAssets/ShowcaseBundles/`，
 使用当前 Build Target，同时生成原路径需要的 Loxodon `BundleManifest`。产物已被现有 `.gitignore` 排除，

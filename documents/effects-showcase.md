@@ -9,7 +9,7 @@
 
 [GGRendering Effects 安装与 API](https://github.com/gonglei007/GGFramework-GGRendering/blob/1d0365a98800b71782f2237b720e64a0d61dd93b/Effects/README.md)
 
-Demo 通过 Git 固定到 [Effects 清理修复 `1d0365a`](https://github.com/gonglei007/GGFramework-GGRendering/commit/1d0365a98800b71782f2237b720e64a0d61dd93b)。该提交包含 [Effects v0.1.0-preview.2](https://github.com/gonglei007/GGFramework-GGRendering/releases/tag/v0.1.0-preview.2) 发布后的异常处理更新。Effects 复用 Core 泛型对象池，Demo 使用 GGResource Groups 当前固定版本的 `Listen(..., retain: true)` 提供 Prefab 租约。粒子 Prefab、预览相机和操作记录由 Demo 提供。
+Demo 通过 Git 固定到 [Effects 清理修复 `1d0365a`](https://github.com/gonglei007/GGFramework-GGRendering/commit/1d0365a98800b71782f2237b720e64a0d61dd93b)。该提交包含 [Effects v0.1.0-preview.2](https://github.com/gonglei007/GGFramework-GGRendering/releases/tag/v0.1.0-preview.2) 发布后的异常处理更新。Effects 复用 Core 泛型对象池，Demo 使用 [Groups preview.2](resource-groups-showcase.md) 的 `AcquireAsset` 取得 Prefab 句柄并交给 `EffectPrefabLease`。同一键的并发播放与复用共享一份持有，停止某个实例不会提前释放 Prefab。失败或取消时归还等待句柄，重试会重置该键的请求列表。粒子 Prefab、预览相机和操作记录由 Demo 提供。
 
 预览场景关闭时，未完成的加载会取消，预览材质和纹理各自清理。播放器会尝试释放全部 Prefab 租约，某个释放器抛错也会继续处理其他池。场景卸载完成后，资源组与取消令牌源分别释放。可用[大厅退出故障用例](client-startup-showcase.md#大厅退出时的异常处理)验证启动交接资源抛错后预览场景仍会关闭。
 

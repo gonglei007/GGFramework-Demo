@@ -113,6 +113,7 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 ## 验证记录
 
+- **2026-12-23 · I3-02 远端验收**　[2e358e6 GitHub Actions](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51102824866) 通过 11/11 阶段。Editor 和 Windows Player 启动与运行期各 64/64，其中[新增故障注入各 10/10](documents/showcase-verification.md#i3-02-联机故障注入)。[Android ARM64 IL2CPP 开发版 APK](documents/showcase-verification.md#android-apk-构建检查) 构建与签名检查通过，未运行真机测试。
 - **2026-12-22 · I3-02 联机故障注入**　[独立克隆 11/11 阶段](documents/showcase-verification.md#i3-02-联机故障注入)。Editor 和 Windows Player 启动与运行期各 64/64，含 10 项新增检查，覆盖两次断线、并发刷新、重试上限和登录、模拟支付的单次送达。
 - **2026-12-22 · 联机恢复**　[4729637 远端回归](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51083158782)与独立克隆均通过 11/11 阶段。Editor 与 Windows Player 启动与运行期各 54/54，其中[联机恢复 12/12](documents/showcase-verification.md#i3-01-联机恢复)。
 - **2026-12-21 · I1 资源生命周期**　[7 项通过条件与双端回归对照](documents/showcase-verification.md#i1-06-资源生命周期验收)。[f5d3a9b 远端](https://github.com/gonglei007/GGFramework-Demo/actions/runs/50644853583)通过 11/11 阶段。独立克隆补测同名页面重开和场景资源销毁次数后，Editor 与 Windows Player 启动与运行期均为 42/42。

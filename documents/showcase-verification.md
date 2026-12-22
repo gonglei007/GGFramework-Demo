@@ -6,9 +6,21 @@
 
 [I1-06 补测源码](https://github.com/gonglei007/GGFramework-Demo/commit/4416f0baf4b4e90646ffb2f69621fdee83a5c409)与[远端作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/50647533782)对应。下表分别列出本地记录和历史远端结果。复现时检出对应宿主提交，核对同一提交下的锁和 `ci/unity-regression.json`。最后一次锁变更与宿主补测分开追踪，见 [Docs 锁快照](https://github.com/gonglei007/GGFramework-Docs/blob/main/architecture/demo-dependencies.json)。
 
-关闭 Domain Reload 后，[Editor 工具](../unity_project/Assets/FrameworkShowcase/Editor/ShowcaseLifecycleTools.cs)连续播放两轮。两份 cycle 报告分别计数，`showcase-lifecycle-results.txt` 复写末轮并附加设置恢复信息。Windows Mono Player 单独运行一轮。三份 Editor 报告不能计为三轮播放。范围仅限所列环境，未覆盖移动真机、IL2CPP 和生产服务。
+关闭 Domain Reload 后，[Editor 工具](../unity_project/Assets/FrameworkShowcase/Editor/ShowcaseLifecycleTools.cs)连续播放两轮。两份 cycle 报告分别计数，`showcase-lifecycle-results.txt` 复写末轮并附加设置恢复信息。Windows Mono Player 单独运行一轮。三份 Editor 报告不能计为三轮播放。范围仅限所列环境，未覆盖移动真机、IL2CPP 运行时和生产服务。
 
 ## I3-02 联机故障注入
+
+### 远端 Unity Regression
+
+2026-12-23（北京时间）· [Demo 2e358e6](https://github.com/gonglei007/GGFramework-Demo/commit/2e358e6d9c459e89c8763ac56dadbce2eab36f44) 在 `main` 上的 [GitHub Actions](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51102824866) 首次运行通过。[实际 Unity 作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51102824866/job/157812613142)使用 Windows 和 Unity 6000.7.0f1，桌面回归 **11/11 阶段通过**。Editor 与 Windows x64 Mono Player 启动与运行期各 **64/64**，其中 I3-01 联机恢复各 12/12，I3-02 新增故障注入各 **10/10**。
+
+按该提交的 [CI 必测清单](https://github.com/gonglei007/GGFramework-Demo/blob/2e358e6d9c459e89c8763ac56dadbce2eab36f44/ci/unity-regression.json)和[测试代码](https://github.com/gonglei007/GGFramework-Demo/blob/2e358e6d9c459e89c8763ac56dadbce2eab36f44/unity_project/Assets/FrameworkShowcase/WebSocket/FrameworkShowcase.RecoveryVerification.cs)逐条比对 `results.json` 中的 `editor-startup` 和 `player-startup`。两端的 64 项断言与独立克隆一致，下面列出的 10 项在每端各通过一次，无遗漏、无重复。
+
+### Android APK 构建检查
+
+同一作业在桌面回归后单独构建 Android ARM64（`arm64-v8a`）IL2CPP 开发版 APK。[检查脚本](https://github.com/gonglei007/GGFramework-Demo/blob/2e358e6d9c459e89c8763ac56dadbce2eab36f44/tools/ci/android_regression.py)核对了提交号、包名、启动入口、原生库架构、IL2CPP 元数据和 53 项测试资源，签名验证通过。产物 `android.json` 记录 `deviceRun.result = NotRun`，未在真机安装或运行。这项构建检查单独计数，64/64 仅指 Editor 和 Windows Player。
+
+### 本地独立克隆
 
 2026-12-22 · Windows / Unity 6000.7.0f1。独立 GitHub 克隆以 [Demo 1eca736](https://github.com/gonglei007/GGFramework-Demo/tree/1eca736ca20e755ff4bca524fc6b0f151b74244c) 为基线，应用本轮代码与 [CI 清单](../ci/unity-regression.json)后完成本地回归，**11/11 阶段通过**。沿用该提交的 UPM 清单和锁文件。[操作步骤与重放边界](client-startup-showcase.md#联机故障注入) · [双端断言](../unity_project/Assets/FrameworkShowcase/WebSocket/FrameworkShowcase.RecoveryVerification.cs)
 
@@ -21,7 +33,11 @@
 | 退出重开 | 关闭 Domain Reload 两轮各 44/44，另有 3 项检查 | 44/44 |
 | 图形 UGUI | — | 14/14 |
 
-示例资源包和 Windows Player 均构建成功。Edit Mode 278/278，含 [11 个重放边界用例](../unity_project/Assets/FrameworkShowcase/Tests/Editor/ShowcaseRecoveryPolicyTests.cs)。Audio Play Mode 15/15。两端的启动与运行期报告中，以下每项各有一条 `PASS: Recovery faults` 记录。
+示例资源包和 Windows Player 均构建成功。Edit Mode 278/278，含 [11 个重放边界用例](../unity_project/Assets/FrameworkShowcase/Tests/Editor/ShowcaseRecoveryPolicyTests.cs)。Audio Play Mode 15/15。
+
+### 本地与远端共同通过的 10 项断言
+
+在 Editor 和 Windows Player 启动与运行期报告中，按 `PASS: Recovery faults` 查找下列检查。
 
 | 序号 | 故障与实测结果 |
 | ---: | --- |
@@ -36,7 +52,7 @@
 | 9 | 登录分别收到 401 和 503，每次只送达 1 次，失败后保持未登录。 |
 | 10 | 主动登录后仅有 1 份新订阅，序号和积分从 0 开始，未补发支付。 |
 
-首次导入遇到 GitHub 拉包中断，使用共享 UPM 缓存重试成功。早期基线上的两次回归分别在 Editor 命中粒子检查和 Player 下载重开检查超时，后者日志显示本机连接失败。切到新锁文件后，第一次双端检查全部通过，但未暂存的候选代码触发了运行后的源码差异检查。核对并暂存候选文件后，使用原脚本重新验证。保留原有断言与超时时间，以上只统计最终完整通过的一轮。使用本机 HTTP 与 WebSocket 回环服务，未接入真实支付或生产服务，未验证移动真机切网。
+**本地复跑记录**　首次导入遇到 GitHub 拉包中断，使用共享 UPM 缓存重试成功。早期基线上的两次回归分别在 Editor 命中粒子检查和 Player 下载重开检查超时，后者日志显示本机连接失败。切到新锁文件后，第一次双端检查全部通过，但未暂存的候选代码触发了运行后的源码差异检查。核对并暂存候选文件后，使用原脚本重新验证。保留原有断言与超时时间，以上只统计最终完整通过的一轮。使用本机 HTTP 与 WebSocket 回环服务，未接入真实支付或生产服务，未验证移动真机切网。
 
 ## I3-01 联机恢复
 

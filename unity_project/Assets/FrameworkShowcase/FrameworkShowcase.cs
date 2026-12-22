@@ -137,7 +137,7 @@ namespace GGFramework.Demo
             scope.Defer("Socket", CloseShowcaseSocket);
             scope.Defer("Auth", () => ReleaseAll(DisposeAuthExperience));
             scope.Defer("Coroutines", StopAllCoroutines);
-            try { server = new ShowcaseServer(System.IO.Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles")); }
+            try { server = new ShowcaseServer(System.IO.Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles")); }
             catch (Exception e) { Log("无法启动回环服务: " + e.Message); }
             return Task.CompletedTask;
         }

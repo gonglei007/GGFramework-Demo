@@ -201,12 +201,12 @@ namespace GGFramework.Demo
             yield return Until(() => !demo.GroupsBusy, "Final group release");
             Check(demo.RoomReleaseVerified && demo.RoomHolds == 0, "Final group release destroys the shared asset and unloads both bundles", passed);
 
-            yield return ExerciseFileDownloads(System.IO.Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles"), passed);
+            yield return ExerciseFileDownloads(System.IO.Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles"), passed);
 
-            yield return ExerciseHttpDns(System.IO.Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles"), passed);
-            yield return ExerciseLegacyHttp(System.IO.Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles"), passed);
-            yield return ExerciseLegacyDownloadSystem(System.IO.Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles"), passed);
-            yield return ExerciseLegacyPackageDownloads(System.IO.Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles"), passed);
+            yield return ExerciseHttpDns(System.IO.Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles"), passed);
+            yield return ExerciseLegacyHttp(System.IO.Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles"), passed);
+            yield return ExerciseLegacyDownloadSystem(System.IO.Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles"), passed);
+            yield return ExerciseLegacyPackageDownloads(System.IO.Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles"), passed);
 
             demo.RunHotUpdate();
             yield return Until(() => !demo.HotUpdateBusy, "Hot update end-to-end", 40);

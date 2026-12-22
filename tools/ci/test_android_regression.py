@@ -1,0 +1,111 @@
+"""Offline negative controls. These fixtures never constitute physical device evidence."""
+import io
+import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
+
+import android_regression as android
+
+
+def startup(nonce):
+    rows = ["PASS: " + item for item in android.STARTUP["required"]]
+    return "\n".join([nonce, android.CONTRACT["unityVersion"], "SUCCESS", *rows])
+
+
+class AndroidTests(unittest.TestCase):
+    def test_payload(self):
+        files = ["manifest.json", "ShowcaseBundles", "showcaseconfig", "groups-manifest.json",
+                 "showcasegroups-dependency", "showcasegroups", "showcasehotfix-v1", "showcasehotfix-v2"]
+        files += [f"HotUpdate/v{i}/{name}" for i in (1, 2, 3) for name in ("checksums.json", "manifest.dat")]
+        elf = b"\x7fELF\x02\x01" + bytes(12) + b"\xb7\x00"
+        libs = "lib/arm64-v8a/"
+        entries = {android.BUNDLE + name: b"x" for name in files}
+        entries[android.BUNDLE + "android-index.txt"] = "\n".join(files).encode()
+        entries[libs + "libil2cpp.so"] = entries[libs + "libunity.so"] = elf
+        entries["assets/Metadata/global-metadata.dat"] = b"\xaf\x1b\xb1\xfa"
+
+        def check(extra):
+            stream = io.BytesIO()
+            with ZipFile(stream, "w") as z:
+                for path, data in (entries | extra).items():
+                    z.writestr(path, data)
+            return android.check_payload(stream)
+
+        self.assertEqual(check({})["fixtureCount"], 14)
+        for item in ({"lib/x86/libunity.so": elf}, {libs + "libil2cpp.so": elf[:18]},
+                     {android.BUNDLE + files[-1]: b""}, {"assets/Metadata/global-metadata.dat": b""},
+                     {android.BUNDLE + "android-index.txt": b"manifest.json\n"}):
+            with self.subTest(path=list(item)), self.assertRaises(ValueError):
+                check(item)
+
+    def test_stale_failed_truncated_duplicate_or_substituted(self):
+        fresh = startup("current")
+        rows = android.verify_round(fresh, "current")["assertions"]
+        self.assertGreaterEqual(len(rows), android.STARTUP["minimum"])
+        self.assertEqual(rows, ["PASS: " + item for item in android.STARTUP["required"]])
+        for invalid in (startup("previous"), fresh.replace("SUCCESS", "FAILURE"),
+                        fresh.rsplit("\n", 1)[0], fresh + "\n" + fresh.splitlines()[3],
+                        fresh.rsplit("\n", 1)[0] + "\nPASS: placeholder"):
+            with self.assertRaises(ValueError):
+                android.verify_round(invalid, "current")
+
+    def setUp(self):
+        self.commands = []
+        self.target = {"ro.product.cpu.abilist": android.ABI, "ro.product.model": "phone",
+                       "ro.hardware": "arm", "ro.build.version.sdk": "35"}
+        self.packages = "package:android"
+        self.digest = "expected"
+        self.info = {"launcher": "test.activity", "apkSha256": "expected"}
+
+    def adb(self, command, **kwargs):
+        cmd = " ".join(command)
+        self.commands.append(cmd)
+        if cmd == "adb -d get-serialno":
+            return "test"
+        self.assertTrue(cmd.startswith("adb -s test "))
+        if "getprop" in cmd:
+            return self.target.get(command[-1], "")
+        if "am start" in cmd:
+            self.nonce = command[-1]
+            return "Status: ok"
+        if "run-as" in cmd:
+            self.assertEqual(command[-1], f"files/{self.nonce}.txt")
+            return startup(self.nonce)
+        for key, value in (("get-state", "device"), ("pm list packages", self.packages),
+                           ("pm list users", "UserInfo{0:Owner:13}"), ("get-current-user", "0"),
+                           ("install", "Success"), ("pm path", "package:/data/app/test/base.apk"),
+                           ("sha256sum", self.digest), ("force-stop", ""), ("pidof", "")):
+            if key in cmd:
+                return value
+        self.fail("Unexpected command")
+
+    def usb(self):
+        with patch.object(android, "execute", self.adb):
+            return android.usb_test("adb", "demo.apk", self.info, 2)
+
+    def test_existing_package_and_emulator_rejected_before_install(self):
+        self.packages += "\npackage:" + android.PACKAGE
+        with self.assertRaisesRegex(ValueError, "already present"):
+            self.usb()
+        self.target["ro.boot.qemu"] = "1"
+        with self.assertRaisesRegex(ValueError, "Emulated"):
+            self.usb()
+        self.assertFalse(any("install" in cmd for cmd in self.commands))
+
+    def test_installed_hash_mismatch_still_uninstalls(self):
+        self.digest = "wrong"
+        with self.assertRaisesRegex(ValueError, "differs"):
+            self.usb()
+        self.assertIn("uninstall", self.commands[-1])
+
+    def test_two_independent_launches_and_cleanup(self):
+        first, second = self.usb()["rounds"]
+        self.assertNotEqual(first["nonce"], second["nonce"])
+        self.assertEqual(sum("force-stop" in cmd for cmd in self.commands), 2)
+        self.assertIn("uninstall", self.commands[-1])
+
+    def test_ci_only_collects_build_report(self):
+        workflow = (android.ROOT / ".github/workflows/unity-regression.yml").read_text(encoding="utf-8")
+        self.assertIn("Invoke-AndroidRegression.ps1", workflow)
+        self.assertIn("$reportRoot/public/android.json", workflow)
+        self.assertNotIn("--physical-usb", workflow)

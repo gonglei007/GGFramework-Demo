@@ -1,0 +1,180 @@
+"""Check an Android development APK. USB access requires a separate, explicit command."""
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import time
+import uuid
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[2]
+PACKAGE = "com.gonglei.ggframework.demo.regression"
+ABI = "arm64-v8a"
+BUNDLE = "assets/ShowcaseBundles/"
+CONTRACT = json.loads((ROOT / "ci/unity-regression.json").read_text(encoding="utf-8-sig"))
+STARTUP = next(s for s in CONTRACT["stages"] if s["name"] == "player-startup")["reports"][0]
+
+
+def require(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+
+def sha256(path):
+    with path.open("rb") as f:
+        h = hashlib.sha256()
+        for block in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(block)
+        return h.hexdigest()
+
+
+def check_payload(apk):
+    with zipfile.ZipFile(apk) as z:
+        names = set(z.namelist())
+        require(len(names) == len(z.infolist()) and z.testzip() is None, "Corrupt or duplicate APK entries")
+        libraries = {p.split("/")[1] for p in names if p.startswith("lib/") and p.endswith(".so")}
+        require(libraries == {ABI}, "ARM64-only APK required")
+        for lib in ("libil2cpp.so", "libunity.so"):
+            with z.open(f"lib/{ABI}/{lib}") as f:
+                header = f.read(20)
+                require(header[:6] == b"\x7fELF\x02\x01" and header[18:20] == b"\xb7\x00",
+                        "Expected 64-bit little-endian AArch64 ELF: " + lib)
+        meta, = [p for p in names if p.endswith("/Metadata/global-metadata.dat")]
+        with z.open(meta) as f:
+            require(f.read(4) == b"\xaf\x1b\xb1\xfa", "Bad IL2CPP metadata")
+        entries = z.read(BUNDLE + "android-index.txt").decode("utf-8-sig").splitlines()
+        require(len(entries) == len(set(entries)) and all(
+            e and ".." not in e and not e.startswith("/") and "\\" not in e and ":" not in e
+            and z.getinfo(BUNDLE + e).file_size > 0 for e in entries), "Missing or unsafe fixture")
+        required = {"ShowcaseBundles", "manifest.json", "showcaseconfig", "showcasegroups-dependency", "groups-manifest.json"}
+        required.update(f"HotUpdate/v{i}/{file}" for i in (1, 2, 3) for file in ("checksums.json", "manifest.dat"))
+        required.update(("showcasegroups", "showcasehotfix-v1", "showcasehotfix-v2"))
+        require(required.issubset(entries), "Incomplete fixture index")
+        return {"abi": ABI, "backend": "IL2CPP", "metadata": meta, "fixtureCount": len(entries)}
+
+
+def execute(cmd, timeout=60, check=True, env=None):
+    try:
+        p = subprocess.run([str(v) for v in cmd], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           timeout=timeout, env=env)
+    except subprocess.TimeoutExpired:
+        raise TimeoutError(f"{Path(cmd[0]).name} timed out") from None
+    if check and p.returncode:
+        raise RuntimeError(f"{Path(cmd[0]).name} failed ({p.returncode}). Inspect the local tool output.")
+    return p.stdout.decode("utf-8", "replace").strip()
+
+
+def inspect_apk(apk, android):
+    tools = android / "SDK/build-tools/36.0.0"
+    badging = execute([tools / "aapt.exe", "dump", "badging", apk])
+    require(f"package: name='{PACKAGE}'" in badging and "application-debuggable" in badging,
+            "Wrong package or non-debuggable APK")
+    launcher = re.search(r"launchable-activity: name='([a-zA-Z0-9_.$]+)'", badging)
+    require(launcher, "Missing launcher activity")
+    java = android / "OpenJDK/bin/java.exe"
+    execute([java, "-jar", tools / "lib/apksigner.jar", "verify", apk])
+    return {**check_payload(apk), "package": PACKAGE, "launcher": launcher[1],
+            "apkSha256": sha256(apk), "bytes": apk.stat().st_size, "signatureVerified": True}
+
+
+def verify_round(content, nonce):
+    lines = content.splitlines()
+    require(lines[:3] == [nonce, CONTRACT["unityVersion"], "SUCCESS"], "Stale or failed device report")
+    rows = lines[3:]
+    require(len(set(rows)) == len(rows) and len(rows) == len(STARTUP["required"]) >= STARTUP["minimum"]
+            and all(s.startswith("PASS: ") for s in rows), "Incomplete startup assertions")
+    require(all("PASS: " + item in rows for item in STARTUP["required"]), "Missing startup witness")
+    return {"nonce": nonce, "assertions": rows}
+
+
+def physical_device(prop):
+    abis = prop("ro.product.cpu.abilist").split(",")
+    model = prop("ro.product.model")
+    hardware = prop("ro.hardware")
+    require(model and hardware and ABI in abis, "ARM64 Android hardware required")
+    require("1" not in {prop("ro.kernel.qemu"), prop("ro.boot.qemu")}
+            and not re.search("generic|goldfish|ranchu|emulator|sdk_gphone|vbox|cuttlefish",
+                              f"{model} {hardware} {prop('ro.product.device')}", re.I),
+            "Emulated device cannot be counted as a phone")
+    return {"model": model, "sdk": int(prop("ro.build.version.sdk")), "abi": ABI}
+
+
+def usb_test(adb, apk, info, timeout):
+    # -d selects exactly one USB device or fails. Never log serial numbers.
+    # Pin the same ADB transport throughout, including cleanup after a disconnect.
+    transport = execute([adb, "-d", "get-serialno"])
+    require(transport and transport != "unknown", "Connect one authorized USB phone")
+    device = [adb, "-s", transport]
+
+    def shell(*args, check=True):
+        return execute([*device, "shell", *args], check=check)
+
+    require(execute([*device, "get-state"]) == "device", "Authorize the USB phone")
+    target = physical_device(lambda key: shell("getprop", key))
+    users = re.findall(r"UserInfo\{(\d+):", shell("pm", "list", "users"))
+    require(users == ["0"] and shell("am", "get-current-user") == "0", "Use a single-user test phone")
+    packages = shell("pm", "list", "packages", "-u").splitlines()
+    require(any(p.startswith("package:") for p in packages) and "package:" + PACKAGE not in packages, "Test package already present or unknown")
+    install = execute([*device, "install", "-t", apk], timeout=180)
+    require("Success" in install, "APK install failed")
+    rounds = []
+    try:
+        path = shell("pm", "path", PACKAGE).removeprefix("package:")
+        require(re.fullmatch(r"/data/app/[\w./=+~-]+/base\.apk", path), "Unexpected install path")
+        require(shell("sha256sum", path).split()[0] == info["apkSha256"], "Installed APK differs")
+        for _ in range(2):
+            nonce = uuid.uuid4().hex
+            output = shell("am", "start", "-W", "-n", PACKAGE + "/" + info["launcher"],
+                           "--es", "ggf_run", nonce)
+            require("Status: ok" in output, "Launch did not complete")
+            end = time.monotonic() + timeout
+            while time.monotonic() < end:
+                result = shell("run-as", PACKAGE, "cat", f"files/{nonce}.txt", check=False)
+                if result:
+                    rounds.append(verify_round(result, nonce))
+                    break
+                time.sleep(1)
+            else:
+                raise TimeoutError("No fresh device report")
+            # Android can retain the Activity process. Force a cold process for the next launch.
+            shell("am", "force-stop", PACKAGE)
+            require(not shell("pidof", PACKAGE, check=False), "Test process still running")
+    finally:
+        require("Success" in execute([*device, "uninstall", PACKAGE]), "Remove test package manually")
+    return {"device": target, "rounds": rounds, "result": "Passed"}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--unity", type=Path, required=True)
+    parser.add_argument("--apk", type=Path, required=True)
+    parser.add_argument("--report", type=Path, required=True)
+    parser.add_argument("--physical-usb", action="store_true",
+                        help="Operator confirms one physical USB phone. Install, launch twice, uninstall.")
+    args = parser.parse_args()
+    require(not args.report.exists(), "Choose a new report path")
+    android = args.unity.parent / "Data/PlaybackEngines/AndroidPlayer"
+    commit = execute(["git", "-C", ROOT, "rev-parse", "HEAD"])
+    require(commit == os.environ.get("GITHUB_SHA", commit), "Unexpected checkout")
+    payload = inspect_apk(args.apk, android)
+    with zipfile.ZipFile(args.apk) as z:
+        require(z.read("assets/ggf-revision.txt").decode("ascii").strip() == commit, "Wrong APK revision")
+    result = {"schemaVersion": 1, "repository": CONTRACT["repository"], "commit": commit,
+              "unityVersion": CONTRACT["unityVersion"], "build": payload, "deviceRun": {"result": "NotRun"}}
+    if args.physical_usb:
+        require(not os.environ.get("GITHUB_ACTIONS"), "USB testing is local only")
+        result["deviceRun"] = usb_test(android / "SDK/platform-tools/adb.exe", args.apk, payload, 180)
+    result["finishedUtc"] = datetime.now(timezone.utc).isoformat()
+    args.report.parent.mkdir(parents=True, exist_ok=True)
+    with args.report.open("x", encoding="utf-8", newline="\n") as out:
+        json.dump(result, out, indent=2, ensure_ascii=False)
+        out.write("\n")
+    print(f"Verified {ABI} IL2CPP APK. Device: {result['deviceRun']['result']}")
+
+
+if __name__ == "__main__":
+    main()

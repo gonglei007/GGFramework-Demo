@@ -41,6 +41,7 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 - 找不到 Git 时，先确认终端能运行 `git --version`，再重启 Unity Hub。下载失败时检查 GitHub 和 Unity 包服务。
 - 直接播放 `Assets/FrameworkShowcase/Scenes/ClientStartup.unity`、切换目标平台或修改示例资源后，先执行 **GGFramework → Demo → Build Sample Bundles**。已有清单时 Play Showcase 不会强制重建。
 - 示例优先验证 Windows Editor 与 Windows x64 Mono Player。其他平台需核对 ToLua 原生插件。本机回环服务使用 TCP，不能据此判断 WebGL 可用。
+- [Android ARM64 IL2CPP 构建与真机复现](documents/android-regression.md) 单独检查开发 APK。真机两轮冷启动待验证，CI 不接入手机。
 
 [启动与环境说明](documents/showcase-guide.md#启动) · [启动配置](documents/client-startup-showcase.md#配置启动体验)
 

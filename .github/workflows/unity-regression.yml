@@ -52,10 +52,19 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Import locked Demo dependencies before desktop tests
+        run: |
+          & './tools/ci/Initialize-DemoPackages.ps1' -ProjectPath "$env:GITHUB_WORKSPACE/unity_project" -Target Win64 -LogDirectory "$env:RUNNER_TEMP/import-$env:GITHUB_RUN_ID"
       - name: Execute actual Unity regression
         run: |
           $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"
           & './tools/ci/Invoke-UnityRegression.ps1' -RepositoryRoot $env:GITHUB_WORKSPACE -OutputRoot $reportRoot
+      - name: Build and inspect the Android ARM64 IL2CPP development APK
+        run: |
+          $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"
+          $android=Join-Path $env:RUNNER_TEMP "android-$env:GITHUB_RUN_ID"
+          & './tools/ci/Invoke-AndroidRegression.ps1' -OutputRoot $android
+          Copy-Item -LiteralPath "$android/public/android.json" -Destination "$reportRoot/public/android.json"
       - name: Publish sanitized evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

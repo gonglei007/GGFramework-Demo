@@ -4,6 +4,8 @@
 
 ## 执行范围
 
+Demo 的 Windows 11 个阶段通过后，同一作业还需完成 [Android ARM64 IL2CPP 开发包构建与检查](../../documents/android-regression.md)。工作机须额外安装 Unity Android 模块和 SDK、NDK、OpenJDK。公开产物包含桌面 `results.json` 和构建 `android.json`，不含 APK、设备标识或原始日志。仅本地显式选择 USB 测试才会操作手机。
+
 | 仓库 | 实际执行 | 当前契约 |
 |---|---|---|
 | Demo | 固定版本包和 Demo 的 Edit Mode、Config 商店与图标隔离、Audio Play Mode、示例 Bundle、Editor 冒烟与关闭 Domain Reload 的双轮生命周期、Prefab 导入、Windows x64 Mono Player 冒烟和生命周期 | [Demo](../../ci/unity-regression.json) |

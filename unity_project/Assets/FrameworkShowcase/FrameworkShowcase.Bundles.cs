@@ -25,7 +25,7 @@ namespace GGFramework.Demo
         {
             if (HotUpdateBusy) return;
             HotUpdateSucceeded = false;
-            string checksums = Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles", "HotUpdate",
+            string checksums = Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles", "HotUpdate",
                 "v3", ShowcaseHotUpdateFixture.ChecksumsFile);
             if (server == null || !File.Exists(checksums))
             {
@@ -57,7 +57,7 @@ namespace GGFramework.Demo
         public void LoadSampleBundle()
         {
             if (bundleBusy) return;
-            string directory = Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles");
+            string directory = Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles");
             string manifestFile = Path.Combine(directory, "manifest.json");
             if (!File.Exists(manifestFile)) { BundleResult = "示例 Bundle 尚未构建，请先运行 Build Sample Bundles。"; Log(BundleResult); return; }
             StartCoroutine(LoadBundleConfig(directory, manifestFile));

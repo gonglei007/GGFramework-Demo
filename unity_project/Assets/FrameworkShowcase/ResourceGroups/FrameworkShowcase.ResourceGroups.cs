@@ -53,7 +53,7 @@ namespace GGFramework.Demo
             DisposeGroupExperience();
             GroupsLoaded = BothGroupBatchesPending = LobbyReleaseVerified = RoomReleaseVerified = false;
             lobbyReleased = roomReleased = false;
-            string folder = Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles");
+            string folder = Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles");
             if (!File.Exists(Path.Combine(folder, GroupBundle)) || !File.Exists(Path.Combine(folder, GroupDependency)))
             {
                 GroupReport = "请先运行 GGFramework / Demo / Build Sample Bundles。";

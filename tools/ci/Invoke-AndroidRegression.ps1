@@ -1,0 +1,64 @@
+#Requires -Version 7.2
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$OutputRoot,
+    [string]$UnityEditor=$env:GGFRAMEWORK_UNITY_EDITOR,
+    [string]$PythonExecutable=$env:GGFRAMEWORK_PYTHON
+)
+$ErrorActionPreference='Stop'
+$repo=(Resolve-Path "$PSScriptRoot/../..").Path
+$rev=(& git -C $repo rev-parse HEAD).Trim()
+if ($LASTEXITCODE -ne 0 -or ($env:GITHUB_SHA -and $env:GITHUB_SHA -ne $rev)) {throw 'Unexpected checkout'}
+if (!(Test-Path -LiteralPath $UnityEditor) -or !(Test-Path -LiteralPath $PythonExecutable)) {throw 'Specify Unity and Python'}
+$unity=(Get-Item -LiteralPath $UnityEditor)
+if (!$unity.VersionInfo.ProductVersion.StartsWith('6000.7.0f1')) {throw 'Use Unity 6000.7.0f1'}
+$android=Join-Path $unity.DirectoryName 'Data/PlaybackEngines/AndroidPlayer'
+foreach ($file in 'SDK/build-tools/36.0.0/aapt.exe','NDK/source.properties','OpenJDK/bin/java.exe') {
+    if (!(Test-Path -LiteralPath (Join-Path $android $file))) {throw "Missing Android module: $file"}
+}
+$output=[IO.Path]::GetFullPath($OutputRoot)
+if (Test-Path -LiteralPath $output) {throw 'Choose a fresh Android output directory'}
+New-Item -ItemType Directory -Path "$output/private","$output/public" | Out-Null
+# Isolate platform settings, the build cache and StreamingAssets from all desktop runs.
+New-Item -Path (Join-Path $HOME ".ggci") -ItemType Directory -Force | Out-Null
+$stage=Join-Path (Join-Path $HOME ".ggci") ('gg-a-'+[guid]::NewGuid().ToString('N').Substring(0,10))
+if (Test-Path -LiteralPath $stage) {throw 'Unexpected staging directory'}
+& git -c core.longpaths=true clone --no-hardlinks --local --no-checkout -- $repo $stage
+if ($LASTEXITCODE) {throw 'Cannot create isolated Android checkout'}
+& git -C $stage -c core.longpaths=true checkout --quiet --detach $rev
+if ($LASTEXITCODE) {throw 'Cannot check out Android revision'}
+$project=Join-Path $stage 'unity_project'
+$log=Join-Path $output 'private/android.log'
+$apk=Join-Path $project 'output/android/Showcase.apk'
+Write-Output "Isolated Android checkout: $stage"
+$envBefore=$env:GGF_ANDROID_COMMIT
+try {
+    $env:GGF_ANDROID_COMMIT=$rev
+    $arguments=@('-batchmode','-nographics','-quit','-job-worker-count','3','-buildTarget','Android',
+        '-projectPath',('"{0}"' -f $project),'-logFile',('"{0}"' -f $log),
+        '-executeMethod','GGFramework.Demo.Editor.AndroidRegressionBuild.Build')
+    $process=Start-Process -FilePath $unity.FullName -WindowStyle Hidden -ArgumentList $arguments -PassThru
+    if (!$process.WaitForExit(2400000)) {
+        $process.Kill($true)
+        $process.WaitForExit()
+        throw 'Android build timed out'
+    }
+    if ($process.ExitCode -ne 0 -or !(Test-Path -LiteralPath $apk)) {
+        throw "Android build failed ($($process.ExitCode)). See private/android.log and project Logs/upm.log."
+    }
+    & git -C $stage diff --exit-code --quiet -- '*.cs' '*.asmdef' 'unity_project/Packages'
+    if ($LASTEXITCODE) {throw 'Android build changed tracked source or package resolution'}
+    Copy-Item -LiteralPath $apk -Destination "$output/private/Showcase.apk"
+    & $PythonExecutable "$PSScriptRoot/android_regression.py" --unity $unity.FullName --apk "$output/private/Showcase.apk" --report "$output/public/android.json"
+    if ($LASTEXITCODE) {throw 'Android artifact checks failed'}
+    # Only discard this process's newly created checkout, never the project or output directory.
+    $resolved=(Resolve-Path -LiteralPath $stage).Path
+    if ((Split-Path $resolved -Parent) -ne (Resolve-Path -LiteralPath (Join-Path $HOME ".ggci")).Path.TrimEnd('\') -or
+        (Split-Path $resolved -Leaf) -notmatch '^gg-a-[0-9a-f]{10}$' -or
+        ((Get-Item -LiteralPath $resolved).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw 'Unexpected staging location'
+    }
+    Remove-Item -LiteralPath $resolved -Recurse -Force
+} finally {
+    $env:GGF_ANDROID_COMMIT=$envBefore
+}

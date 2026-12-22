@@ -148,7 +148,7 @@ namespace GGFramework.Demo
             }
         }
 
-        private static string BundleDirectory => Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles");
+        private static string BundleDirectory => Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles");
 
         private Task CheckFixtures(StartupContext _)
         {
@@ -308,8 +308,19 @@ namespace GGFramework.Demo
             return lobby;
         }
 
+#if UNITY_ANDROID && GGF_ANDROID_REGRESSION && !UNITY_EDITOR
+        private bool preparing = true;
+#endif
+
         private void OnGUI()
         {
+#if UNITY_ANDROID && GGF_ANDROID_REGRESSION && !UNITY_EDITOR
+            if (preparing)
+            {
+                GUI.Label(new Rect(10, 10, Screen.width - 20, 60), "Preparing Android fixtures...");
+                return;
+            }
+#endif
             float width = Mathf.Min(510, Screen.width - 32);
             GUILayout.BeginArea(new Rect((Screen.width - width) / 2, 45, width, Screen.height - 60), GUI.skin.box);
             scroll = GUILayout.BeginScrollView(scroll);
@@ -593,6 +604,23 @@ namespace GGFramework.Demo
 #if !UNITY_EDITOR
         private async void Start()
         {
+#if UNITY_ANDROID && GGF_ANDROID_REGRESSION && !UNITY_EDITOR
+            try
+            {
+                await ShowcaseFiles.PrepareAsync();
+#if DEVELOPMENT_BUILD && ENABLE_IL2CPP
+                if (await ShowcaseFiles.TryVerifyAsync(this)) return;
+#endif
+            }
+            catch (Exception error)
+            {
+                Debug.LogException(error);
+                status = "Android startup: " + error.Message;
+                flow = null;
+                return;
+            }
+            finally { preparing = false; }
+#endif
             var args = Environment.GetCommandLineArgs();
             if (Array.IndexOf(args, "--showcase-ugui") < 0 && Array.IndexOf(args, "--ugui") >= 0)
             {

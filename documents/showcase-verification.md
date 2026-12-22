@@ -2,6 +2,10 @@
 
 2026-12-22 [热更新本地预览回归](hot-release.md) 通过 EditMode 267 项、Editor 冒烟 151 项和 Windows Player 冒烟 150 项。两个冒烟报告均含 11 项新增检查。
 
+## I3-03 重连中结束会话
+
+[复现入口与通过条件](cross-module-regression.md#i3-03-重连中结束会话)在 I3-02 的基础上新增 8 条启动检查。重点复核旧等待是否结束、迟到回复能否通过原分发队列、换号后旧资源是否释放。测试范围为桌面，移动设备切网、后台与系统杀进程待验。
+
 ## 如何核对回归
 
 [I1-06 补测源码](https://github.com/gonglei007/GGFramework-Demo/commit/4416f0baf4b4e90646ffb2f69621fdee83a5c409)与[远端作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/50647533782)对应。下表分别列出本地记录和历史远端结果。复现时检出对应宿主提交，核对同一提交下的锁和 `ci/unity-regression.json`。最后一次锁变更与宿主补测分开追踪，见 [Docs 锁快照](https://github.com/gonglei007/GGFramework-Docs/blob/main/architecture/demo-dependencies.json)。

@@ -142,6 +142,7 @@
             "Release skips unchanged version",
             "Release rejects bad Lua digest and keeps active VM",
             "Release cancellation before activation preserves tables",
+            "Release failed candidates preserve the readable table and live Lua reward",
             "Release can decline then repair same-size corruption at the same version",
             "Release rejects incompatible table schema before activation",
             "Release migrates legacy MD5 list to SHA-256 installation",
@@ -283,7 +284,7 @@
       "reports": [
         {
           "source": "Logs/startup-results.txt",
-          "minimum": 64,
+          "minimum": 72,
           "required": [
             "Default entry opens ClientStartup alone before choosing a mode",
             "Startup activates and reads v2",
@@ -348,7 +349,15 @@
             "Recovery faults Payment 401 and 503 each reach the server once without refresh or replay",
             "Recovery faults Concurrent 401s with a rejected refresh retire the connection and require login",
             "Recovery faults Login 401 and 503 each reach the server once without automatic replay",
-            "Recovery faults Only explicit sign-in resumes recovery with one fresh subscription"
+            "Recovery faults Only explicit sign-in resumes recovery with one fresh subscription",
+            "Recovery boundary Logout revokes auth and retires the subscription",
+            "Recovery boundary Logout cancels the waiter and discards the held catch-up",
+            "Recovery boundary New login ignores the previous connection and starts at zero",
+            "Recovery boundary New login accepts exactly one fresh push",
+            "Recovery boundary Shutdown cancels the waiter and discards the held catch-up",
+            "Recovery boundary Repeated shutdown releases startup data and the last shared badge",
+            "Recovery boundary Account switch cancels the waiter and discards the held catch-up",
+            "Recovery boundary Account switch leaves the local replacement offline"
           ],
           "successHeader": true
         }
@@ -474,6 +483,7 @@
             "Release skips unchanged version",
             "Release rejects bad Lua digest and keeps active VM",
             "Release cancellation before activation preserves tables",
+            "Release failed candidates preserve the readable table and live Lua reward",
             "Release can decline then repair same-size corruption at the same version",
             "Release rejects incompatible table schema before activation",
             "Release migrates legacy MD5 list to SHA-256 installation",
@@ -573,7 +583,7 @@
       "reports": [
         {
           "source": "startup-results.txt",
-          "minimum": 64,
+          "minimum": 72,
           "required": [
             "Default entry opens ClientStartup alone before choosing a mode",
             "Startup activates and reads v2",
@@ -638,7 +648,15 @@
             "Recovery faults Payment 401 and 503 each reach the server once without refresh or replay",
             "Recovery faults Concurrent 401s with a rejected refresh retire the connection and require login",
             "Recovery faults Login 401 and 503 each reach the server once without automatic replay",
-            "Recovery faults Only explicit sign-in resumes recovery with one fresh subscription"
+            "Recovery faults Only explicit sign-in resumes recovery with one fresh subscription",
+            "Recovery boundary Logout revokes auth and retires the subscription",
+            "Recovery boundary Logout cancels the waiter and discards the held catch-up",
+            "Recovery boundary New login ignores the previous connection and starts at zero",
+            "Recovery boundary New login accepts exactly one fresh push",
+            "Recovery boundary Shutdown cancels the waiter and discards the held catch-up",
+            "Recovery boundary Repeated shutdown releases startup data and the last shared badge",
+            "Recovery boundary Account switch cancels the waiter and discards the held catch-up",
+            "Recovery boundary Account switch leaves the local replacement offline"
           ],
           "successHeader": true
         }

@@ -510,6 +510,7 @@ namespace GGFramework.Demo
                 lobby.AuthProfileReads == 1 && lobby.StartupSession.UserId == ShowcaseAuthFixture.ChannelUid,
                 "Online lobby reads a protected profile with the handed-off session", rows);
             await lobby.VerifyOnlineRecoveryAsync(message => rows.Add("PASS: " + message));
+            await lobby.VerifyRecoveryLogoutAsync(message => rows.Add("PASS: " + message));
             await SceneManager.UnloadSceneAsync(scene);
             Require(online.CreatedSession.State == GameServerSessionState.SignedOut && online.CreatedSession.UserId == null,
                 "Leaving the online lobby releases the handed-off session", rows);
@@ -541,6 +542,7 @@ namespace GGFramework.Demo
             Require(ReferenceEquals(lobby.StartupSession, replacement.CreatedSession) &&
                 !ReferenceEquals(lobby.StartupSession, old.CreatedSession) && lobby.AuthProfileReads == 1,
                 "Retry hands off only the new online session", rows);
+            await lobby.VerifyRecoveryShutdownAsync(message => rows.Add("PASS: " + message));
             await SceneManager.UnloadSceneAsync(scene);
         }
 

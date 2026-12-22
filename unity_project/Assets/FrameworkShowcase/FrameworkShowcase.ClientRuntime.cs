@@ -314,10 +314,18 @@ namespace GGFramework.Demo
             ShowDetails();
             var previousPage = pageCard;
             var previousPageToken = pageGeneration.Capture();
+            var oldSocket = socketServer;
+            var release = await HoldRecoveryAsync(passed, "Account switch");
             await EndAccountAsync();
             if (account.refCount != 0 || previousPage.refCount != 0 || nextCard.refCount != 0)
                 throw new Exception("Account handles survived session replacement");
             await WaitForRoomExit(second);
+            await WaitForBoundaryAsync(() => oldSocket.ActiveSubscriptions == 0, "account switch");
+            await Awaitable.NextFrameAsync();
+            release();
+            Verify(online == null && !socketWanted && !SocketConnected && AuthGeneration == 0 &&
+                AuthProfileReads == 0 && StartupSession == null,
+                "Recovery boundary Account switch leaves the local replacement offline");
             await Awaitable.NextFrameAsync();
             if (old.IsCurrent || !root.IsCurrent || !runtime.Session.IsCurrent || previous.UserId != null ||
                 StartupData != null || AuthSignedIn) throw new Exception("Account cleanup failed");

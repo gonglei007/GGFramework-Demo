@@ -27,7 +27,7 @@ Get-Content "$out/public/android.json"
 
 [构建入口](../unity_project/Assets/FrameworkShowcase/Editor/AndroidRegressionBuild.cs) 在独立检出中执行，忽略未提交改动。它以 ClientStartup 为首场景，重建 Android Bundle，写入提交号和资源索引，只为这个开发包开启 `GGF_ANDROID_REGRESSION`。回环 HTTP 仅允许开发包使用。Android 启动时先从包内读取样本到缓存目录，再由文件接口读取。
 
-[校验脚本](../tools/ci/android_regression.py) 检查独立包名、启动 Activity、可调试标记、签名、唯一 ABI、两份 AArch64 ELF、IL2CPP 元数据、提交号与 14 个样本文件，记录 APK 字节数和 SHA-256。签名校验只说明开发包签名有效。失败时先看本地 `private/android.log` 和隔离项目的 `Logs/upm.log`，请勿公开原始日志或开发包。
+[校验脚本](../tools/ci/android_regression.py) 检查独立包名、启动 Activity、可调试标记、签名、唯一 ABI、两份 AArch64 ELF、IL2CPP 元数据、提交号和样本清单（14 个基础文件及热更新样本），记录 APK 字节数和 SHA-256。签名校验只说明开发包签名有效。失败时先看本地 `private/android.log` 和隔离项目的 `Logs/upm.log`，请勿公开原始日志或开发包。
 
 ## 有真机时再运行
 
@@ -40,6 +40,6 @@ Get-Content "$out/phone.json"
 ```
 
 1. 脚本只选一个 USB 目标，拒绝常见模拟器、非 ARM64、已有同名包或不明确的安装状态。设备属性只能辅助判断，操作者须确认是实体设备。
-2. 安装并比对设备端 base.apk 的 SHA-256。每轮传入新标识，从应用私有目录读取对应结果，每轮最多等 180 秒。必须匹配 Unity 版本、成功标记和 `player-startup` 的全部必需断言，涵盖版本回退、取消重试、登录会话、前台恢复与断线重连、积分补拉去重、切场换号和最后一份持有释放。条数以当前提交的契约为准。
+2. 安装并比对设备端 base.apk 的 SHA-256。每轮传入新标识，从应用私有目录读取对应结果，每轮最多等 180 秒。必须匹配 Unity 版本、成功标记和 `player-startup` 的全部必需断言，涵盖版本回退、取消重试、登录会话、前台恢复与断线重连、积分补拉去重、重连中登出与退出、切场换号和最后一份持有释放。条数以当前提交的契约为准。
 3. 每轮结束执行强制停止，第二轮保留应用数据。两轮冷启动不覆盖自然退出、系统低内存杀进程或真实切后台恢复。安装成功后即使断言失败也会尝试卸载。断线或安装超时应先人工核对并清理本轮测试包，再换新报告路径复测。
 4. 两轮和清理都成功才写新报告。复核提交、APK 摘要、设备型号、Android API、时间和两轮断言后再登记真机证据。不要把模拟测试、离线校验或别的 APK 结果填入真机统计。

@@ -91,6 +91,12 @@ namespace GGFramework.Demo
             token.ThrowIfCancellationRequested();
             ShowcaseSmoke.Check(cancelled && tables.ReadActive()?.Version == "v2",
                 "Release cancellation before activation preserves tables", passed);
+            var activeTable = tables.ReadActive();
+            var activeAssets = assets.ReadActive();
+            ShowcaseSmoke.Check(activeTable?.DirectoryPath == second.Selected.DirectoryPath &&
+                activeAssets?.DirectoryPath == repaired.Selected.DirectoryPath &&
+                File.ReadAllText(Path.Combine(activeTable.DirectoryPath, "content", "items.csv")).Contains("1,20") &&
+                Grant(7) == 14, "Release failed candidates preserve the readable table and live Lua reward", passed);
             var legacy = new UpdateClient(Path.Combine(root, "migration"), "asset");
             var migrated = await legacy.UpdateAsync(Endpoint("legacy"), "1.2.3",
                 new UpdateOptions { AllowLegacyMd5 = true, Retries = 0 }, token);

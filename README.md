@@ -24,6 +24,8 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 2. 选择 **GGFramework → Demo → Play Showcase**。缺少示例清单时，菜单会自动构建示例 Bundle。
 3. 点击 **Start offline · activate v2**。示例从本机回环服务获取更新，跳过游戏服认证，使用 v2 数据进入大厅。
 
+[跨模块回归复现](documents/cross-module-regression.md)覆盖重连中结束会话、支付请求重放边界和热更新失败后的可用性。
+
 联机体验选 **Start online · sign in**，由本机回环服务模拟游戏服。要换模式，在大厅「开始体验」页点「返回客户端启动」。
 
 ### 第一次验证

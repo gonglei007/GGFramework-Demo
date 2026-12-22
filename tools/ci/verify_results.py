@@ -45,6 +45,13 @@ def nunit_result(path: Path, minimum: int) -> dict:
     return {'kind': 'nunit', **counts, 'cases': [{'name': c.get('fullname'), 'result': c.get('result')} for c in cases]}
 
 
+def check_startup(assertions, required):
+    # Other stages can specify a sample of witnesses. Startup lists every assertion.
+    expected = {'PASS: ' + name for name in required}
+    if len(expected) != len(required) or len(assertions) != len(expected) or set(assertions) != expected:
+        raise ValueError('Expected every startup assertion exactly once')
+
+
 def text_result(path: Path, minimum: int, required: list[str], success_header: bool = True) -> dict:
     content = path.read_text(encoding='utf-8-sig')
     lines = content.splitlines()
@@ -90,6 +97,12 @@ def verify(contract: dict, record: dict, private: Path) -> dict:
                 raise ValueError(f"{spec['name']}: missing or stale report")
             result = (nunit_result(path, report['minimum']) if report['kind'] == 'nunit' else
                       text_result(path, report['minimum'], report.get('required', []), report.get('successHeader', True)))
+            if spec['name'] in ('editor-smoke', 'player-smoke'):
+                for witness in report['required']:
+                    if witness.startswith('Release ') and result['assertions'].count('PASS: ' + witness) != 1:
+                        raise ValueError('Expected one exact hot release assertion: ' + witness)
+            if spec['name'] in ('editor-startup', 'player-startup'):
+                check_startup(result['assertions'], report['required'])
             result['rawReportSha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
             entry['reports'].append(result)
         summary['stages'].append(entry)

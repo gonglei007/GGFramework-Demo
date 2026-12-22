@@ -33,7 +33,51 @@ ClientStartup 运行阶段、管理交接资源并隔离旧尝试。Demo 提供�
 | 切换账号并返回启动 | 尝试登出游戏服，结束当前会话、连接与练习场景，然后回到启动页。可重新选择离线或联机。回环示例使用单个模拟账号。 |
 | 演练初始化失败、退出重开与旧回调隔离 | 独立运行时注入初始化异常，再启动、重启并交付旧回调。下方逐项报告结果，当前大厅不受影响。 |
 
-大厅按 Resources、Lobby、Network 的顺序注册模块，退出时逆序释放。启动数据和游戏服会话由同一个 `StartupHandoff` 持有，通过 `runtime.Session.Own(handoff)` 交给当前会话。ClientFlow 的每个练习场景使用独立作用域。ClientRecovery 只对当前会话的资料读取协调重试，独立 WebSocket 示例使用同一重试策略。
+大厅按 Resources、Lobby、Network 的顺序注册模块，退出时逆序释放。启动数据和游戏服会话由同一个 `StartupHandoff` 持有，通过 `runtime.Session.Own(handoff)` 交给当前会话。ClientFlow 的每个练习场景使用独立作用域。资料读取和联机恢复分别使用独立的 ClientRecovery，共用启动配置中的重试策略。
+
+### 联机恢复
+
+在启动页选择 **Start online · sign in**，进入大厅后打开 **联机恢复**。启动交接的 GGUser 会话首次读资料成功后，大厅自动连接本地 Pomelo 服务、订阅积分并同步序号。只需一次登录。服务使用回环地址与临时端口。
+
+| 操作 | 应看到的变化 |
+| --- | --- |
+| 推送积分 +1 | 订阅收到第 1 条变更，积分和本地序号都变为 1。 |
+| 模拟后台断线 | 连接在后台断开。等待服务端序号变为 3，本地仍为 1。服务端保留了 +2、+3 两条未推送的记录。 |
+| 回到前台 | 验证会话，重新握手，确认订阅后按序号补拉。积分变为 6，双方序号为 3，累计补回 2 条。当前有效订阅仍为 1。 |
+| 验证并同步，再推送积分 +1 | 保留健康连接和订阅。重复同步不加分，新推送将积分变为 7。 |
+| 模拟在线断线 | 无需前后台切换也能进入相同的恢复流程。新连接恢复订阅，补回 2 条，积分变为 12。 |
+| 断线并积压 33 条 | 服务端仅保留最近 32 条，客户端通过快照一次追到序号 39、积分 45。快照次数增加 1，补回条数保持 4。 |
+| 过期后恢复 | 在回环服务使访问凭据过期，再发受保护请求。GGUser 刷新凭据后继续恢复。点击下方「模拟过期且刷新被拒」后，服务端拒绝刷新，连接关闭。使用「重新登录游戏服」重新接入。 |
+
+面板的「恢复」包括首次接入。「合并」表示已有任务运行时加入该任务的调用次数。「校验」只统计首次交接之后的受保护检查。「累计订阅」按连接代次记录服务端确认次数。每次联机体验使用独立的模拟积分，与大厅金币、存档和支付分开。主动断开或退出账号时关闭本次回环服务，重新开启会从零开始。
+
+```mermaid
+sequenceDiagram
+    participant App as Demo 大厅
+    participant Recovery as ClientRecovery
+    participant Auth as GGUser
+    participant WS as GGNetwork / Pomelo
+    App->>Recovery: 回到前台或收到断线通知
+    App->>Recovery: 同会话的并发事件加入已有任务
+    Recovery->>Auth: 读取受保护资料，必要时刷新
+    alt 需要重新登录
+        Auth-->>App: 停止恢复并关闭连接
+    else 会话有效
+        opt 原连接已断开
+            Recovery->>WS: 握手并等待连接确认
+        end
+        opt 当前连接尚未订阅
+            Recovery->>WS: score.subscribe
+        end
+        Recovery->>WS: score.changes(after)
+        WS-->>Recovery: 变更序列或快照
+        Recovery-->>App: 校验连续性与总积分，提交新序号
+    end
+```
+
+- [恢复协调](../unity_project/Assets/FrameworkShowcase/WebSocket/FrameworkShowcase.OnlineRecovery.cs)由当前账号的子作用域持有。前台事件与断线通知共用一个 `ClientRecovery`。单独读取资料的 503 重试使用另一个实例，避免把不同操作的结果互相复用。主动断开、登出、换账号和退出会使当前连接的回调失效。
+- [回环服务](../unity_project/Assets/FrameworkShowcase/WebSocket/ShowcaseWebSocketServer.cs)按连接记录订阅，保留最近 32 条积分变更。客户端用最后确认序号请求差量，跳过重复序号，发现缺口时重新同步。超出历史范围时服务端返回当前快照。回环示例只演示单账号接线，生产服务还需独立校验长连接身份与订阅权限。
+- 开启 `pauseOnBackground` 时，模拟后台按钮和系统事件走同一入口。离线启动、直接打开模块大厅时不创建联机恢复任务，可继续单独操作 [WebSocket 示例](websocket-showcase.md)。完整 Demo 仍安装联机包，纯离线项目的最小依赖保持为 Core 和 ClientStartup。
 
 ### 四类资源作用域
 
@@ -105,12 +149,14 @@ ClientStartup 运行阶段、管理交接资源并隔离旧尝试。Demo 提供�
 | `updateTimeoutSeconds` | 安装基线、下载更新和读取资源共用的超时预算，范围 1–300 秒。 |
 | `maxDownloadRetries` | 每个文件首次下载后允许的重试次数，范围 0–5，受整体超时预算限制。 |
 | `pauseOnBackground` | 默认开启。Unity 发送暂停与恢复通知时挂起、恢复运行中的大厅，保留手动挂起状态。 |
-| `maxRecoveryRetries` | 资料请求临时失败和 WebSocket 断线后的最大重试次数，范围 0–5，默认 3。 |
+| `maxRecoveryRetries` | 资料读取、联机恢复及独立 WebSocket 的最大重试次数，范围 0–5，默认 3。 |
 | `recoveryDelayMs` | 恢复等待时间，范围 0–10000 毫秒，默认 650。 |
 | `allowFallback` | 更新下载或完整性校验失败时，允许读取本次启动已安装的 v1。设为 `false` 后，损坏更新示例会停在启动页并显示失败。 |
 
 启动阶段仍由 `StartupFlow` 编排。回退要求先成功安装 v1，因此该示例需要能访问更新服务以取得基线。配置错误会在启动页显示。自定义 Player 构建是否允许明文 HTTP 由 Unity 的 Player Settings 决定，远程服务可使用 HTTPS。
 
-自动验证使用随仓库提供的配置。运行菜单 **Run Startup Smoke Tests**，或执行 `GGFrameworkDemo.exe --showcase-startup --showcase-output <目录>`。Editor 与 Windows Player 均验证 ClientStartup 为首场景、选择前大厅尚未创建、离线跳过认证、联机会话交接，以及切换为活动大厅后卸载启动场景。还会检查大厅卸载释放、初始化失败清理、热更回退与迟到结果隔离。[本地资源交接验收](showcase-verification.md#clientstartup-资源交接独立克隆验收) · [上一版远端验收](showcase-verification.md#clientstartup-接入的远端-unity-regression)
+自动验证使用随仓库提供的配置。运行菜单 **Run Startup Smoke Tests**，或执行 `GGFrameworkDemo.exe --showcase-startup --showcase-output <目录>`。Editor 与 Windows Player 均验证 ClientStartup 为首场景、选择前大厅尚未创建、离线跳过认证、联机会话交接，以及切换为活动大厅后卸载启动场景。联机恢复专项还会检查事件合并、刷新、重订阅、差量与快照恢复。[查看实测结果](showcase-verification.md#i3-01-联机恢复)
+
+还会检查大厅卸载释放、初始化失败清理、热更回退与迟到结果隔离。[本地资源交接验收](showcase-verification.md#clientstartup-资源交接独立克隆验收) · [上一版远端验收](showcase-verification.md#clientstartup-接入的远端-unity-regression)
 
 Demo 的离线按钮只跳过认证阶段，其他大厅功能仍使用 GGUser。纯单机宿主安装 Core 和 ClientStartup 即可，注册本地读档和初始化等阶段。[可选适配包](https://github.com/gonglei007/GGFramework-GGUser/blob/a6ace652db0fbdc1a70ddab696833a858312f079/Startup/README.md)

@@ -6,6 +6,27 @@
 
 关闭 Domain Reload 后，[Editor 工具](../unity_project/Assets/FrameworkShowcase/Editor/ShowcaseLifecycleTools.cs)连续播放两轮。两份 cycle 报告分别计数，`showcase-lifecycle-results.txt` 复写末轮并附加设置恢复信息。Windows Mono Player 单独运行一轮。三份 Editor 报告不能计为三轮播放。范围仅限所列环境，未覆盖移动真机、IL2CPP 和生产服务。
 
+## I3-01 联机恢复
+
+2026-12-22 · Windows / Unity 6000.7.0f1。在 [Demo 8de2f16](https://github.com/gonglei007/GGFramework-Demo/tree/8de2f16411e299903c898bc01b2e49e4ec0aaa1a) 的独立 GitHub 克隆中应用本轮代码与 [CI 必测清单](../ci/unity-regression.json)，完成本地回归 **11/11 阶段**。UPM 清单和锁未变。[体验步骤和时序图](client-startup-showcase.md#联机恢复) · [双端测试代码](../unity_project/Assets/FrameworkShowcase/WebSocket/FrameworkShowcase.RecoveryVerification.cs)
+
+示例 Bundle 与 Windows x64 Mono Player 构建成功，Edit Mode 250/250，Audio Play Mode 15/15。
+
+| 结果 | Editor | Windows Player |
+| --- | --- | --- |
+| 启动与运行期 | 54/54 | 54/54 |
+| 其中联机恢复 | 12/12 | 12/12 |
+| 综合冒烟 | 140/140 | 139/139 |
+| 退出重开 | 关闭 Domain Reload，两轮各 44/44，另有 3 项检查 | 44/44 |
+| 图形 UGUI | — | 14/14 |
+
+- 离线回到前台不创建认证会话或长连接。联机复用启动交接的会话，首次订阅收到积分推送。连接健康时回到前台仍使用原连接和订阅。
+- 桌面调用暂停入口，回环服务实际断开 WebSocket。让访问凭据过期，再恢复前台。积压的断线通知与前台事件合并，新增一轮恢复、一次校验和一次刷新。新连接确认一次订阅，补回第 2、3 条记录，积分从 1 变为 6。
+- 重复同步不重复加分，下一条推送使积分变为 7。在线断线也走相同流程，补拉后积分为 12。积压 33 条超过保留范围后只应用一次快照，最终序号 39、积分 45。
+- 刷新被拒后关闭连接，等待用户重新登录。重新登录后从零开始，只有一个有效订阅。
+
+首次启动专项遇到同步重编译期间的播放超时，同一克隆复跑通过。首轮完整回归在 16 MB 回环下载时连接中止并超时，保持超时、下载代码和断言不变，从头复跑通过。上述数据来自完整通过的运行。这里验证了桌面事件模拟与本机回环通信，移动真机切后台、切网及生产服务待验。
+
 ## I1-06 资源生命周期验收
 
 2026-12-21 · Windows / Unity 6000.7.0f1。**7 项通过条件全部满足**，包括 3 项包级行为和 4 项集成行为。适用范围为 Editor 与 Windows x64 Mono Player。未验证移动设备或 WebGL，本轮不改变包的预览状态。[四类资源操作步骤](client-startup-showcase.md#四类资源作用域) · [四处资源归属与回退](resource-groups-showcase.md#验证与回退)

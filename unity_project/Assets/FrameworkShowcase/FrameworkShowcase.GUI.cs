@@ -7,7 +7,7 @@ namespace GGFramework.Demo
 {
     public partial class FrameworkShowcase
     {
-        private readonly string[] tabs = { "开始体验", "Core 基础", "资源管理", "HTTP 网络", "UI 导航", "用户 / SDK", "Lua 脚本", "资源预算 / 队列", "音频 / 存档", "渲染 / 特效", "客户端运行期", "配置 / 商店" };
+        private readonly string[] tabs = { "开始体验", "Core 基础", "资源管理", "HTTP 网络", "UI 导航", "用户 / SDK", "Lua 脚本", "资源预算 / 队列", "音频 / 存档", "渲染 / 特效", "客户端运行期", "配置 / 商店", "联机恢复" };
         private int selected;
         private Vector2 contentScroll;
         private Vector2 logScroll;
@@ -75,6 +75,7 @@ namespace GGFramework.Demo
                     case 9: DrawHitEffects(); break;
                     case 10: DrawClientRuntime(); break;
                     case ShopTab: DrawConfigShop(); break;
+                    case OnlineTab: DrawOnlineRecovery(); break;
                 }
             }
             finally { GUILayout.EndScrollView(); GUILayout.EndArea(); }
@@ -121,6 +122,7 @@ namespace GGFramework.Demo
         private void DrawWelcome()
         {
             Button("GGClient · 运行、切场与恢复", () => SelectShowcaseTab(10));
+            Button("联机恢复 · 验证会话、重连与补拉", () => SelectShowcaseTab(OnlineTab));
             Button("GGData · 配置商店", () => SelectShowcaseTab(ShopTab));
             Button("返回客户端启动", ShowcaseUguiNavigation.ReturnToStartup);
             Button("新版 GGUI · UGUI 体验", ShowcaseUguiNavigation.Open);

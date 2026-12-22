@@ -283,7 +283,7 @@
       "reports": [
         {
           "source": "Logs/startup-results.txt",
-          "minimum": 54,
+          "minimum": 64,
           "required": [
             "Default entry opens ClientStartup alone before choosing a mode",
             "Startup activates and reads v2",
@@ -338,7 +338,17 @@
             "Online recovery routes a foreground disconnect through the same coordinator",
             "Online recovery uses a snapshot when the cursor predates retained changes",
             "Online recovery stops before reconnect when login is required",
-            "Online recovery reopens on a fresh subscription after signing in again"
+            "Online recovery reopens on a fresh subscription after signing in again",
+            "Recovery faults Two forced drops share one recovery and one retry budget",
+            "Recovery faults Concurrent profile 401s share one refresh and only the failed read retries on 503",
+            "Recovery faults Only the final connection has a subscription and both gaps are replayed once",
+            "Recovery faults One live push follows the interrupted catch-up without duplicate credit",
+            "Recovery faults Continuous 503 stops at the configured limit without reconnect or background retry",
+            "Recovery faults Manual recovery starts a fresh budget and restores one subscription",
+            "Recovery faults Payment 401 and 503 each reach the server once without refresh or replay",
+            "Recovery faults Concurrent 401s with a rejected refresh retire the connection and require login",
+            "Recovery faults Login 401 and 503 each reach the server once without automatic replay",
+            "Recovery faults Only explicit sign-in resumes recovery with one fresh subscription"
           ],
           "successHeader": true
         }
@@ -563,7 +573,7 @@
       "reports": [
         {
           "source": "startup-results.txt",
-          "minimum": 54,
+          "minimum": 64,
           "required": [
             "Default entry opens ClientStartup alone before choosing a mode",
             "Startup activates and reads v2",
@@ -618,7 +628,17 @@
             "Online recovery routes a foreground disconnect through the same coordinator",
             "Online recovery uses a snapshot when the cursor predates retained changes",
             "Online recovery stops before reconnect when login is required",
-            "Online recovery reopens on a fresh subscription after signing in again"
+            "Online recovery reopens on a fresh subscription after signing in again",
+            "Recovery faults Two forced drops share one recovery and one retry budget",
+            "Recovery faults Concurrent profile 401s share one refresh and only the failed read retries on 503",
+            "Recovery faults Only the final connection has a subscription and both gaps are replayed once",
+            "Recovery faults One live push follows the interrupted catch-up without duplicate credit",
+            "Recovery faults Continuous 503 stops at the configured limit without reconnect or background retry",
+            "Recovery faults Manual recovery starts a fresh budget and restores one subscription",
+            "Recovery faults Payment 401 and 503 each reach the server once without refresh or replay",
+            "Recovery faults Concurrent 401s with a rejected refresh retire the connection and require login",
+            "Recovery faults Login 401 and 503 each reach the server once without automatic replay",
+            "Recovery faults Only explicit sign-in resumes recovery with one fresh subscription"
           ],
           "successHeader": true
         }

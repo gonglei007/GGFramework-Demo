@@ -79,6 +79,23 @@ sequenceDiagram
 - [回环服务](../unity_project/Assets/FrameworkShowcase/WebSocket/ShowcaseWebSocketServer.cs)按连接记录订阅，保留最近 32 条积分变更。客户端用最后确认序号请求差量，跳过重复序号，发现缺口时重新同步。超出历史范围时服务端返回当前快照。回环示例只演示单账号接线，生产服务还需独立校验长连接身份与订阅权限。
 - 开启 `pauseOnBackground` 时，模拟后台按钮和系统事件走同一入口。离线启动、直接打开模块大厅时不创建联机恢复任务，可继续单独操作 [WebSocket 示例](websocket-showcase.md)。完整 Demo 仍安装联机包，纯离线项目的最小依赖保持为 Core 和 ClientStartup。
 
+### 联机故障注入
+
+选择 **Start online · sign in**，在大厅的 **联机恢复** 页向下滚动到 **故障注入**。从新会话开始，保留默认的 3 次重试、650 毫秒间隔，每一步等面板稳定再继续。服务端的 401、503 和登录计数会跨同一大厅的重新登录累计，观察每一步的增量。
+
+| 操作 | 观察结果 |
+| --- | --- |
+| 双断线 + 并发 401 + 503 | 旧连接断开。两次资料读取同时收到 401，共用一次刷新。刷新后的其中一次读取返回 503。重试成功并订阅后，服务端在补拉响应前再次断线。两次断线共用一轮恢复，第三次尝试完成。服务端有效订阅为 1，补回 4 条变更，积分为 10。 |
+| 推送积分 +1 | 新订阅只收到一次，序号为 5，积分为 11。 |
+| 连续 503 至上限 | 首次校验和 3 次重试均失败。连接关闭，仍保持登录，等待一段时间也不会自行重连。点击 **验证并同步** 开始新一轮，积分保持 11。 |
+| 模拟支付 401、模拟支付 503 | 每点一次，服务端模拟支付计数只增加 1。界面显示失败状态码，不刷新、不自动重发。回环端点只返回失败，不创建真实订单，也不会调用渠道支付。 |
+| 并发 401 拒绝刷新 | 两次读取只触发一次被拒的刷新。旧会话退出恢复，连接关闭，出现 **重新登录游戏服**。 |
+| 模拟登录 503（仅一次） | 登录计数只增加 1，保持未登录。主动点击 **重新登录游戏服** 才建立新订阅，序号和积分归零。 |
+
+**重放边界**　[请求规则](../unity_project/Assets/FrameworkShowcase/Auth/ShowcaseRecoveryRequests.cs)只允许资料读取 `/ggaccount/profile` 进入 GGUser 的 401 刷新与重发流程。刷新成功后每个原请求最多重发一次。503 由 ClientRecovery 按 `maxRecoveryRetries` 限制，重复断线不会重置本轮预算。长连接只自动恢复 `score.subscribe` 和 `score.changes`。发放积分、登录、模拟支付及未知请求都不进入自动重放路径。更低的重试上限可能让双断线演示提前停止，可手动恢复。
+
+[双端验收与请求次数](showcase-verification.md#i3-02-联机故障注入) · [HTTP 故障注入](../unity_project/Assets/FrameworkShowcase/Auth/ShowcaseAuthFixture.cs) · [WebSocket 断线与订阅](../unity_project/Assets/FrameworkShowcase/WebSocket/ShowcaseWebSocketServer.cs)
+
 ### 四类资源作用域
 
 在 **客户端运行期** 观察青色徽标和四个卡片位置。数字来自 GGResource Groups 的 `refCount`。**UI 导航** 也显示同一份数据。启动时有三份徽标持有，分别来自全局、当前账号、当前可见页面。
@@ -155,7 +172,7 @@ sequenceDiagram
 
 启动阶段仍由 `StartupFlow` 编排。回退要求先成功安装 v1，因此该示例需要能访问更新服务以取得基线。配置错误会在启动页显示。自定义 Player 构建是否允许明文 HTTP 由 Unity 的 Player Settings 决定，远程服务可使用 HTTPS。
 
-自动验证使用随仓库提供的配置。运行菜单 **Run Startup Smoke Tests**，或执行 `GGFrameworkDemo.exe --showcase-startup --showcase-output <目录>`。Editor 与 Windows Player 均验证 ClientStartup 为首场景、选择前大厅尚未创建、离线跳过认证、联机会话交接，以及切换为活动大厅后卸载启动场景。联机恢复专项还会检查事件合并、刷新、重订阅、差量与快照恢复。[查看实测结果](showcase-verification.md#i3-01-联机恢复)
+自动验证使用随仓库提供的配置。运行菜单 **Run Startup Smoke Tests**，或执行 `GGFrameworkDemo.exe --showcase-startup --showcase-output <目录>`。Editor 与 Windows Player 均验证 ClientStartup 为首场景、选择前大厅尚未创建、离线跳过认证、联机会话交接，以及切换为活动大厅后卸载启动场景。联机恢复专项还会检查事件合并、刷新、重订阅、差量与快照恢复。[联机恢复实测](showcase-verification.md#i3-01-联机恢复) · [故障注入实测](showcase-verification.md#i3-02-联机故障注入)
 
 还会检查大厅卸载释放、初始化失败清理、热更回退与迟到结果隔离。[本地资源交接验收](showcase-verification.md#clientstartup-资源交接独立克隆验收) · [上一版远端验收](showcase-verification.md#clientstartup-接入的远端-unity-regression)
 

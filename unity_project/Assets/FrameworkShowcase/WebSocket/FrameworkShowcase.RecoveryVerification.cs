@@ -98,6 +98,97 @@ namespace GGFramework.Demo
             Verify(AuthSignedIn && LiveReady && !ReferenceEquals(current, online) &&
                 online.Subscriptions == 1 && online.Cursor == 0 && online.Score == 0,
                 "Online recovery reopens on a fresh subscription after signing in again");
+
+            await VerifyRecoveryFaultsAsync(Verify, WaitUntil);
+        }
+
+        private async Task VerifyRecoveryFaultsAsync(Action<bool, string> verify, Func<Func<bool>, string, Task> wait)
+        {
+            var current = online;
+            var service = AuthServer.Auth;
+            var socket = socketServer;
+            int logins = service.LoginRequests, payments = service.PaymentRequests;
+            int accepted = AuthRefreshSuccesses, rejected = AuthRefreshFailures;
+            int unauthorized = AuthUnauthorizedResponses, reads = service.ProfileRequests;
+            int unavailable = service.UnavailableReplies, subscriptions = socket.SubscriptionRequests;
+            int runs = current.Runs, joins = current.Joins;
+
+            InjectRecoveryBurst();
+            await wait(() => current.Runs > runs && !Restoring, "double disconnect");
+            verify(LiveReady && socket.ForcedDrops == 2 && current.Runs == runs + 1 &&
+                current.Joins == joins + 1 && current.Recovery.Attempts == 3 && socketRetryAt < 0,
+                "Recovery faults Two forced drops share one recovery and one retry budget");
+            verify(AuthUnauthorizedResponses == unauthorized + 2 && AuthRefreshSuccesses == accepted + 1 &&
+                AuthRefreshFailures == rejected && service.UnavailableReplies == unavailable + 1 &&
+                service.ProfileRequests == reads + 6 && service.LoginRequests == logins,
+                "Recovery faults Concurrent profile 401s share one refresh and only the failed read retries on 503");
+            verify(socket.SubscriptionRequests == subscriptions + 2 && socket.ActiveSubscriptions == 1 &&
+                socket.PeakSubscriptions == 1 &&
+                socket.IsSubscribed(SocketConnectionId) && current.Cursor == 4 && current.Score == 10 &&
+                current.Replayed == 4 && current.Snapshots == 0,
+                "Recovery faults Only the final connection has a subscription and both gaps are replayed once");
+            RequestScore();
+            await wait(() => current.Cursor == 5, "push after two losses");
+            verify(current.Score == 11 && current.Pushes == 1 && socket.Revision == 5,
+                "Recovery faults One live push follows the interrupted catch-up without duplicate credit");
+
+            int connections = current.Connections;
+            int limit = retryPolicy.MaxRetries + 1;
+            unavailable = service.UnavailableReplies;
+            reads = service.ProfileRequests;
+            await ExhaustRecoveryAsync();
+            await wait(() => socket.ActiveSubscriptions == 0, "unsubscribe after exhaustion");
+            await Task.Delay(retryPolicy.DelayMilliseconds + 100, current.Scope.Cancellation);
+            verify(!Restoring && !SocketConnected && socketRetryAt < 0 && AuthSignedIn &&
+                current.Recovery.Attempts == limit && current.Connections == connections &&
+                service.ProfileRequests == reads + limit && service.UnavailableReplies == unavailable + limit,
+                "Recovery faults Continuous 503 stops at the configured limit without reconnect or background retry");
+            await RecoverOnlineAsync("手动校验");
+            verify(LiveReady && current.Recovery.Attempts == 1 && current.Connections == connections + 1 &&
+                socket.ActiveSubscriptions == 1 && socket.IsSubscribed(SocketConnectionId) &&
+                current.Cursor == 5 && current.Score == 11,
+                "Recovery faults Manual recovery starts a fresh budget and restores one subscription");
+
+            foreach (int status in new[] { 401, 503 })
+            {
+                int received = await ProbePaymentAsync(status);
+                payments++;
+                if (service.PaymentRequests != payments || received != status)
+                    throw new Exception("Unexpected mock payment delivery: " + status);
+            }
+            verify(AuthRefreshSuccesses == accepted + 1 && AuthRefreshFailures == rejected &&
+                service.LoginRequests == logins && LiveReady,
+                "Recovery faults Payment 401 and 503 each reach the server once without refresh or replay");
+
+            unauthorized = AuthUnauthorizedResponses;
+            reads = service.ProfileRequests;
+            connections = current.Connections;
+            await RejectRecoveryRefreshAsync();
+            await wait(() => socket.ActiveSubscriptions == 0, "unsubscribe after rejection");
+            verify(AuthNeedsLogin && !AuthServerSessionActive && online == null && !socketWanted &&
+                !current.Scope.IsCurrent && current.Connections == connections && current.Recovery.Attempts == 1 &&
+                AuthRefreshFailures == rejected + 1 && AuthUnauthorizedResponses == unauthorized + 2 &&
+                service.ProfileRequests == reads + 2 && service.LoginRequests == logins,
+                "Recovery faults Concurrent 401s with a rejected refresh retire the connection and require login");
+
+            foreach (int status in new[] { 401, 503 })
+            {
+                service.FailNextLogin(status);
+                LoginToShowcaseGameServer();
+                await wait(() => !AuthBusy, "single login attempt");
+                logins++;
+                if (!AuthNeedsLogin || online != null || service.LoginRequests != logins)
+                    throw new Exception("Unexpected login replay: " + status);
+            }
+            verify(!AuthServerSessionActive && !SocketConnected && AuthRefreshSuccesses == accepted + 1 &&
+                AuthRefreshFailures == rejected + 1 && service.PaymentRequests == payments,
+                "Recovery faults Login 401 and 503 each reach the server once without automatic replay");
+            LoginToShowcaseGameServer();
+            await wait(() => !AuthBusy && !Restoring, "manual sign-in");
+            verify(LiveReady && service.LoginRequests == logins + 1 && service.PaymentRequests == payments &&
+                socketServer.ActiveSubscriptions == 1 && socketServer.SubscriptionRequests == 1 &&
+                online.Cursor == 0 && online.Score == 0,
+                "Recovery faults Only explicit sign-in resumes recovery with one fresh subscription");
         }
     }
 }

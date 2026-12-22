@@ -12,6 +12,7 @@ namespace GGFramework.Demo
         internal const string Login = "/ggaccount/token";
         internal const string Profile = "/ggaccount/profile";
         internal const string Refresh = "/ggaccount/refresh";
+        internal const string Payment = "/ggaccount/mock-payment";
         internal const string Logout = "/ggaccount/logout";
 
         private readonly object gate = new object();
@@ -21,8 +22,19 @@ namespace GGFramework.Demo
         private DateTime expires;
         private bool refreshRevoked;
         private int generation;
-        private bool failNextProfile;
-        internal void FailNextProfile() { lock (gate) failNextProfile = true; }
+        private int unavailableProfiles, unavailableReplies, profileRequests;
+        private int loginRequests, paymentRequests, nextLoginFailure;
+        internal int ProfileRequests { get { lock (gate) return profileRequests; } }
+        internal int UnavailableReplies { get { lock (gate) return unavailableReplies; } }
+        internal int LoginRequests { get { lock (gate) return loginRequests; } }
+        internal int PaymentRequests { get { lock (gate) return paymentRequests; } }
+
+        internal void FailNextProfile() => FailProfiles(1);
+        internal void FailProfiles(int count) { lock (gate) unavailableProfiles = count; }
+        internal void FailNextLogin(int status) { lock (gate) nextLoginFailure = status; }
+
+        private static (string, JObject) Unavailable() =>
+            ("503 Service Unavailable", new JObject { ["error"] = "temporary" });
         private int unauthorizedProfiles;
         private int acceptedRefreshes;
         private int rejectedRefreshes;
@@ -48,21 +60,34 @@ namespace GGFramework.Demo
             {
                 switch (path)
                 {
+                    case Payment:
+                        // Failure-only probe. No real order, channel SDK or funds are involved.
+                        paymentRequests++;
+                        return Value(request, "fault") == "401" ? Rejected("mock payment denied") : Unavailable();
                     case Login:
+                        loginRequests++;
+                        if (nextLoginFailure != 0)
+                        {
+                            int failure = nextLoginFailure;
+                            nextLoginFailure = 0;
+                            return failure == 401 ? Rejected("mock login denied") : Unavailable();
+                        }
                         if (Value(request, "channel") != Channel || Value(request, "channelUid") != ChannelUid ||
                             Value(request, "channelToken") != ChannelTicket) return Rejected("invalid login ticket");
                         previousRefresh = null;
                         return IssueTokens();
                     case Profile:
+                        profileRequests++;
                         if (access == null || authorization != "Bearer " + access || DateTime.UtcNow >= expires)
                         {
                             unauthorizedProfiles++;
                             return Rejected("access token expired or invalid");
                         }
-                        if (failNextProfile)
+                        if (unavailableProfiles > 0)
                         {
-                            failNextProfile = false;
-                            return ("503 Service Unavailable", new JObject { ["error"] = "temporary" });
+                            unavailableProfiles--;
+                            unavailableReplies++;
+                            return Unavailable();
                         }
                         return ("200 OK", new JObject { ["platformUid"] = ChannelUid, ["coins"] = 128, ["sessionGeneration"] = generation });
                     case Refresh:
@@ -110,6 +135,7 @@ namespace GGFramework.Demo
 
         private void Clear()
         {
+            unavailableProfiles = 0;
             access = refresh = previousRefresh = null;
             expires = DateTime.MinValue;
             refreshRevoked = false;

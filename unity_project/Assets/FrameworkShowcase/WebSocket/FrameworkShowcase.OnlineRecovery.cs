@@ -24,6 +24,7 @@ namespace GGFramework.Demo
             internal int SubscribedGeneration = -1;
             internal int Cursor, Score, Replayed, Pushes, Snapshots;
             internal bool InitialProfileValid;
+            internal bool PairNextCheck;
 
             internal OnlineSession(ClientScope parent, GameServerSession auth, RetryPolicy policy, bool validated)
             {
@@ -91,6 +92,7 @@ namespace GGFramework.Demo
             }
             else if (result == RecoveryResult.Exhausted)
             {
+                socketServer?.CancelPendingDrop();
                 InvalidateSocketAttempt();
                 SocketStatus = "连接未恢复";
                 ReportRecovery(current, "恢复失败，可手动重试");
@@ -107,12 +109,21 @@ namespace GGFramework.Demo
                 {
                     ReportRecovery(current, "验证游戏服会话");
                     current.Checks++;
-                    var response = await current.Auth.PostAuthorizedAsync(ShowcaseAuthFixture.Profile, "{}", ct);
+                    bool paired = current.PairNextCheck;
+                    current.PairNextCheck = false;
+                    Task<GameServerHttpResponse> Read() =>
+                        ShowcaseRecoveryRequests.ReadAsync(current.Auth, ShowcaseAuthFixture.Profile, ct);
+                    // Start both protected reads before awaiting either. GGUser owns refresh and
+                    // 401 replay. ClientRecovery retries one read on a subsequent 503 attempt.
+                    var replies = paired ? await Task.WhenAll(Read(), Read()) : new[] { await Read() };
                     ct.ThrowIfCancellationRequested();
-                    if (AuthNeedsLogin || !AuthSignedIn || response.StatusCode == 401)
+                    if (AuthNeedsLogin || !AuthSignedIn || Array.Exists(replies, r => r.StatusCode == 401))
                         return RecoveryResult.LoginRequired;
-                    if (response.StatusCode == 503) return RecoveryResult.Retry;
-                    if (!response.IsSuccess || !(ShowcaseServer.ReadJsonObject(response.Body) is JObject profile) ||
+                    if (Array.Exists(replies, r => !r.IsSuccess && r.StatusCode != 503))
+                        return RecoveryResult.Exhausted;
+                    if (Array.Exists(replies, r => r.StatusCode == 503)) return RecoveryResult.Retry;
+                    var response = replies[0];
+                    if (!(ShowcaseServer.ReadJsonObject(response.Body) is JObject profile) ||
                         Value(profile, "platformUid") != current.Auth.UserId ||
                         !int.TryParse(Value(profile, "sessionGeneration"), out var generation))
                         return RecoveryResult.Exhausted;
@@ -160,6 +171,7 @@ namespace GGFramework.Demo
             catch (Exception error)
             {
                 ct.ThrowIfCancellationRequested();
+                if (AuthNeedsLogin) return RecoveryResult.LoginRequired;
                 Log("联机请求失败：" + error.Message);
                 return RecoveryResult.Retry;
             }
@@ -167,6 +179,8 @@ namespace GGFramework.Demo
 
         private async Task<JsonObject> ScoreRequestAsync(string route, JsonObject request, int generation, CancellationToken ct)
         {
+            if (!ShowcaseRecoveryRequests.CanRepeatSocketRequest(route))
+                throw new InvalidOperationException("This socket command cannot be replayed.");
             JsonObject reply = null;
             socketClient.Request(route, request, data => socketUpdates.Enqueue((generation, () => reply = data)));
             double deadline = Time.realtimeSinceStartupAsDouble + 5;

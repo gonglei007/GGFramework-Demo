@@ -58,8 +58,10 @@ namespace GGFramework.Demo
                         timeout.CancelAfter(TimeSpan.FromSeconds(5));
                         await Upgrade(stream, timeout.Token).ConfigureAwait(false);
                     }
-                    using (var ws = System.Net.WebSockets.WebSocket.CreateFromStream(stream, true, null, TimeSpan.FromSeconds(15)))
-                        await RunProtocol(ws, Interlocked.Increment(ref connectionId), token).ConfigureAwait(false);
+                    int id = Interlocked.Increment(ref connectionId);
+                    using var ws = System.Net.WebSockets.WebSocket.CreateFromStream(stream, true, null, TimeSpan.FromSeconds(15));
+                    try { await RunProtocol(ws, id, token).ConfigureAwait(false); }
+                    finally { Unsubscribe(id); }
                 }
             }
             catch (Exception error) when (error is IOException || error is WebSocketException ||
@@ -107,6 +109,30 @@ namespace GGFramework.Demo
         private readonly object scoreLock = new();
         private readonly Queue<JsonObject> history = new();
         private int revision, score;
+        private readonly HashSet<int> subscribers = new();
+        private int subscriptionRequests, forcedDrops, peakSubscriptions;
+        private bool interruptCatchUp;
+        internal int SubscriptionRequests { get { lock (scoreLock) return subscriptionRequests; } }
+        internal int ActiveSubscriptions { get { lock (scoreLock) return subscribers.Count; } }
+        internal int PeakSubscriptions { get { lock (scoreLock) return peakSubscriptions; } }
+        internal void CancelPendingDrop() { lock (scoreLock) interruptCatchUp = false; }
+        internal int ForcedDrops { get { lock (scoreLock) return forcedDrops; } }
+        internal bool IsSubscribed(int id) { lock (scoreLock) return subscribers.Contains(id); }
+
+        private void Unsubscribe(int id) { lock (scoreLock) subscribers.Remove(id); }
+
+        private bool InjectDrop(string route)
+        {
+            lock (scoreLock)
+            {
+                if (route == "score.dropTwice") interruptCatchUp = true;
+                else if (route == "score.changes" && interruptCatchUp) interruptCatchUp = false;
+                else return false;
+                forcedDrops++;
+                return true;
+            }
+        }
+
         internal int Revision { get { lock (scoreLock) return revision; } }
 
         private JsonObject Award(int points)
@@ -160,7 +186,9 @@ namespace GGFramework.Demo
                 }
                 if (packet.type != PackageType.PKG_DATA) continue;
                 var (route, requestId, data) = DecodeRequest(packet.body);
-                if (route == "demo.drop" || route == "score.backlog")
+                // The second physical disconnect happens after re-subscription but before the
+                // first delta reply. The same client recovery must handle both failures.
+                if (route == "demo.drop" || route == "score.backlog" || (subscribed && InjectDrop(route)))
                 {
                     if (subscribed)
                     {
@@ -175,6 +203,7 @@ namespace GGFramework.Demo
                             Award(3);
                         }
                     }
+                    Unsubscribe(id);
                     await ws.CloseOutputAsync(WebSocketCloseStatus.EndpointUnavailable, "showcase disconnect", token).ConfigureAwait(false);
                     return;
                 }
@@ -185,6 +214,12 @@ namespace GGFramework.Demo
                 JsonObject result;
                 if (route == "score.subscribe")
                 {
+                    lock (scoreLock)
+                    {
+                        subscriptionRequests++;
+                        subscribers.Add(id);
+                        peakSubscriptions = Math.Max(peakSubscriptions, subscribers.Count);
+                    }
                     subscribed = true;
                     result = new JsonObject { ["connection"] = id, ["topic"] = "score" };
                 }

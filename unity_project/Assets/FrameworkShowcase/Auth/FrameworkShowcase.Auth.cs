@@ -77,7 +77,7 @@ namespace GGFramework.Demo
             GameServerHttpResponse response = default;
             var result = await recovery.RecoverAsync(async cancellation =>
             {
-                response = await session.PostAuthorizedAsync(ShowcaseAuthFixture.Profile, "{}", cancellation);
+                response = await ShowcaseRecoveryRequests.ReadAsync(session, ShowcaseAuthFixture.Profile, cancellation);
                 if (AuthNeedsLogin) return RecoveryResult.LoginRequired;
                 if (response.StatusCode == 503) return RecoveryResult.Retry;
                 return response.IsSuccess ? RecoveryResult.Restored : RecoveryResult.Exhausted;
@@ -166,17 +166,18 @@ namespace GGFramework.Demo
 
         private void DrawGameServerAuth()
         {
+            bool idle = !AuthBusy && !Restoring && !changingAccount && online?.PairNextCheck != true;
             Heading("GGUser · 游戏服认证", "用本地渠道票据登录，观察访问 Token 过期后刷新。也可以撤销刷新票据，体验清理会话后重新登录。");
             GUILayout.Label(AuthStatus, textStyle);
             GUILayout.Label($"资料请求成功 {AuthProfileReads} 次    刷新成功 {AuthRefreshSuccesses} 次    刷新失败 {AuthRefreshFailures} 次", smallStyle);
             GUILayout.BeginHorizontal();
-            Button(AuthNeedsLogin ? "重新登录游戏服" : "登录游戏服", LoginToShowcaseGameServer, !AuthBusy && !AuthSignedIn && AuthServer != null);
-            Button("读取游戏资料", ReadShowcaseGameProfile, !AuthBusy && AuthSignedIn);
-            Button("登出游戏服", LogoutFromShowcaseGameServer, !AuthBusy && AuthSignedIn);
+            Button(AuthNeedsLogin ? "重新登录游戏服" : "登录游戏服", LoginToShowcaseGameServer, idle && !AuthSignedIn && AuthServer != null);
+            Button("读取游戏资料", ReadShowcaseGameProfile, idle && AuthSignedIn);
+            Button("登出游戏服", LogoutFromShowcaseGameServer, idle && AuthSignedIn);
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
-            Button("模拟过期并刷新", () => ExpireShowcaseGameToken(false), !AuthBusy && AuthSignedIn);
-            Button("模拟过期且刷新被拒", () => ExpireShowcaseGameToken(true), !AuthBusy && AuthSignedIn);
+            Button("模拟过期并刷新", () => ExpireShowcaseGameToken(false), idle && AuthSignedIn);
+            Button("模拟过期且刷新被拒", () => ExpireShowcaseGameToken(true), idle && AuthSignedIn);
             GUILayout.EndHorizontal();
             GUILayout.Space(14);
         }

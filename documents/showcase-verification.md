@@ -8,6 +8,36 @@
 
 关闭 Domain Reload 后，[Editor 工具](../unity_project/Assets/FrameworkShowcase/Editor/ShowcaseLifecycleTools.cs)连续播放两轮。两份 cycle 报告分别计数，`showcase-lifecycle-results.txt` 复写末轮并附加设置恢复信息。Windows Mono Player 单独运行一轮。三份 Editor 报告不能计为三轮播放。范围仅限所列环境，未覆盖移动真机、IL2CPP 和生产服务。
 
+## I3-02 联机故障注入
+
+2026-12-22 · Windows / Unity 6000.7.0f1。独立 GitHub 克隆以 [Demo 1eca736](https://github.com/gonglei007/GGFramework-Demo/tree/1eca736ca20e755ff4bca524fc6b0f151b74244c) 为基线，应用本轮代码与 [CI 清单](../ci/unity-regression.json)后完成本地回归，**11/11 阶段通过**。沿用该提交的 UPM 清单和锁文件。[操作步骤与重放边界](client-startup-showcase.md#联机故障注入) · [双端断言](../unity_project/Assets/FrameworkShowcase/WebSocket/FrameworkShowcase.RecoveryVerification.cs)
+
+| 验证内容 | Editor | Windows x64 Mono Player |
+| --- | --- | --- |
+| 启动与运行期 | 64/64 | 64/64 |
+| 其中 I3-01 联机恢复 | 12/12 | 12/12 |
+| 其中 I3-02 故障注入 | 10/10 | 10/10 |
+| 综合冒烟 | 151/151 | 150/150 |
+| 退出重开 | 关闭 Domain Reload 两轮各 44/44，另有 3 项检查 | 44/44 |
+| 图形 UGUI | — | 14/14 |
+
+示例资源包和 Windows Player 均构建成功。Edit Mode 278/278，含 [11 个重放边界用例](../unity_project/Assets/FrameworkShowcase/Tests/Editor/ShowcaseRecoveryPolicyTests.cs)。Audio Play Mode 15/15。两端的启动与运行期报告中，以下每项各有一条 `PASS: Recovery faults` 记录。
+
+| 序号 | 故障与实测结果 |
+| ---: | --- |
+| 1 | 服务端先断开旧连接，再在新连接订阅完成、补拉响应发出前断开。一轮恢复共尝试 3 次，第二次断线加入同一任务，未启动独立重连计时器。 |
+| 2 | 并发读取产生 2 个 401，只刷新 1 次。刷新后两次重发中有 1 个 503。随后两轮各校验 1 次，服务端共收到 6 次资料请求，未自动登录。 |
+| 3 | 两条新连接各订阅 1 次，服务端有效订阅峰值为 1。最终订阅属于当前连接，按序号补回 4 条变更，积分为 10。 |
+| 4 | 再推送 1 条，序号和积分分别为 5 和 11，客户端只处理 1 次。 |
+| 5 | 连续 503 时，首次请求加 3 次重试后停止。再等超过一个重试间隔，仍保持登录，无有效订阅，未追加请求或连接。 |
+| 6 | 手动恢复从第 1 次尝试开始，建立 1 份订阅，保留序号 5 和积分 11。 |
+| 7 | 模拟支付分别收到 401 和 503，服务端每次只收到 1 个请求，没有触发刷新或登录。 |
+| 8 | 两次资料读取均收到 401，刷新只被拒 1 次。无资料重发或重连，旧作用域失效，订阅清零，等待登录。 |
+| 9 | 登录分别收到 401 和 503，每次只送达 1 次，失败后保持未登录。 |
+| 10 | 主动登录后仅有 1 份新订阅，序号和积分从 0 开始，未补发支付。 |
+
+首次导入遇到 GitHub 拉包中断，使用共享 UPM 缓存重试成功。早期基线上的两次回归分别在 Editor 命中粒子检查和 Player 下载重开检查超时，后者日志显示本机连接失败。切到新锁文件后，第一次双端检查全部通过，但未暂存的候选代码触发了运行后的源码差异检查。核对并暂存候选文件后，使用原脚本重新验证。保留原有断言与超时时间，以上只统计最终完整通过的一轮。使用本机 HTTP 与 WebSocket 回环服务，未接入真实支付或生产服务，未验证移动真机切网。
+
 ## I3-01 联机恢复
 
 ### 远端回归与 12 项联机恢复断言

@@ -55,7 +55,7 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 在 **开始体验** 页点击 **GGClient · 运行、切场与恢复**。
 
-- **[联机恢复](documents/client-startup-showcase.md#联机恢复)**　启动页选择 **Start online · sign in**，打开「联机恢复」。先推送积分，再模拟后台断线，等服务端序号从 1 变成 3 后回到前台。确认积分从 1 补到 6，再次同步不会重复加分。
+- **[联机恢复](documents/client-startup-showcase.md#联机恢复)**　启动页选择 **Start online · sign in**，打开「联机恢复」。先推送积分，再模拟后台断线，等服务端序号从 1 变成 3 后回到前台。确认积分从 1 补到 6，再次同步不会重复加分。再试[联机故障注入](documents/client-startup-showcase.md#联机故障注入)，观察两次断线如何共用重试次数，以及登录、支付失败后为何需要手动操作。
 - **[四类资源作用域](documents/client-startup-showcase.md#四类资源作用域)**　进入背包、返回主页，再进入训练场。模拟切场失败时，共享徽标持有数从 4 增至 5 再回到 4。点「退出账号并留在大厅」，观察新会话继续持有同一枚徽标。
 
 - **离线**　进入训练场，等切换完成后点「模拟切场失败」。核对当前场景仍为训练场。
@@ -113,6 +113,7 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 ## 验证记录
 
+- **2026-12-22 · I3-02 联机故障注入**　[独立克隆 11/11 阶段](documents/showcase-verification.md#i3-02-联机故障注入)。Editor 和 Windows Player 启动与运行期各 64/64，含 10 项新增检查，覆盖两次断线、并发刷新、重试上限和登录、模拟支付的单次送达。
 - **2026-12-22 · 联机恢复**　[4729637 远端回归](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51083158782)与独立克隆均通过 11/11 阶段。Editor 与 Windows Player 启动与运行期各 54/54，其中[联机恢复 12/12](documents/showcase-verification.md#i3-01-联机恢复)。
 - **2026-12-21 · I1 资源生命周期**　[7 项通过条件与双端回归对照](documents/showcase-verification.md#i1-06-资源生命周期验收)。[f5d3a9b 远端](https://github.com/gonglei007/GGFramework-Demo/actions/runs/50644853583)通过 11/11 阶段。独立克隆补测同名页面重开和场景资源销毁次数后，Editor 与 Windows Player 启动与运行期均为 42/42。
 - **2026-12-20 · 四类资源作用域**　[独立克隆通过 11/11 阶段](documents/showcase-verification.md#i1-05-四类资源作用域)，Editor 与 Windows Player 各通过 41 项启动与运行期断言，覆盖切场回滚、取消重试和换账号清理。

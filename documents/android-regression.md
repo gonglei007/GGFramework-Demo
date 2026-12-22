@@ -23,6 +23,8 @@ $out = Join-Path $env:TEMP ("gg-android-" + [guid]::NewGuid().ToString("N"))
 Get-Content "$out/public/android.json"
 ```
 
+[依赖预检](../tools/ci/Initialize-DemoPackages.ps1)先在独立检出中导入项目，要求锁文件保持不变，所有锁定的 Git 包均可读取。仅当缺包且 UPM 记录了 Git 连接中断时才重试导入，最多三次。构建与断言失败不会自动重试。
+
 [构建入口](../unity_project/Assets/FrameworkShowcase/Editor/AndroidRegressionBuild.cs) 在独立检出中执行，忽略未提交改动。它以 ClientStartup 为首场景，重建 Android Bundle，写入提交号和资源索引，只为这个开发包开启 `GGF_ANDROID_REGRESSION`。回环 HTTP 仅允许开发包使用。Android 启动时先从包内读取样本到缓存目录，再由文件接口读取。
 
 [校验脚本](../tools/ci/android_regression.py) 检查独立包名、启动 Activity、可调试标记、签名、唯一 ABI、两份 AArch64 ELF、IL2CPP 元数据、提交号与 14 个样本文件，记录 APK 字节数和 SHA-256。签名校验只说明开发包签名有效。失败时先看本地 `private/android.log` 和隔离项目的 `Logs/upm.log`，请勿公开原始日志或开发包。

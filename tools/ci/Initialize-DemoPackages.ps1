@@ -1,0 +1,49 @@
+#Requires -Version 7.2
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$ProjectPath,
+    [Parameter(Mandatory)][string]$LogDirectory,
+    [Parameter(Mandatory)][ValidateSet('Win64','Android')][string]$Target,
+    [string]$UnityEditor=$env:GGFRAMEWORK_UNITY_EDITOR
+)
+$ErrorActionPreference='Stop'
+$project=(Resolve-Path -LiteralPath $ProjectPath).Path
+$lock=Join-Path $project 'Packages/packages-lock.json'
+$hash=(Get-FileHash -LiteralPath $lock).Hash
+$deps=(Get-Content -LiteralPath $lock -Raw | ConvertFrom-Json -AsHashtable).dependencies
+$required=@($deps.Keys | Where-Object {$deps[$_].source -eq 'git'})
+if (!$required.Count) {throw 'No locked Demo Git packages'}
+[IO.Directory]::CreateDirectory($LogDirectory) | Out-Null
+
+# Cold import only. No build or test command may be replayed here.
+for ($attempt=1; $attempt -le 3; $attempt++) {
+    $log=Join-Path $LogDirectory "import-$Target-$attempt.log"
+    $arguments=@('-batchmode','-nographics','-quit','-job-worker-count','3','-buildTarget',$Target,
+        '-projectPath',('"{0}"' -f $project),'-logFile',('"{0}"' -f $log))
+    $process=Start-Process -FilePath $UnityEditor -WindowStyle Hidden -ArgumentList $arguments -PassThru
+    if (!$process.WaitForExit(720000)) {
+        $process.Kill($true)
+        $process.WaitForExit()
+        throw 'Unity package import timed out'
+    }
+    if ((Get-FileHash -LiteralPath $lock).Hash -ne $hash) {throw 'Package lock changed on import'}
+    $missing=@($required | Where-Object {
+        # Subpackages from the same Git commit have different UPM cache suffixes.
+        $name=$_
+        $paths=Get-ChildItem -Path "$project/Library/PackageCache/$name@*/package.json" -ErrorAction SilentlyContinue
+        !($paths | Where-Object {(Get-Content -LiteralPath $_.FullName -Raw | ConvertFrom-Json).name -eq $name})
+    })
+    Write-Output "$Target package import $attempt, missing $($missing.Count) of $($required.Count) locked Git dependencies"
+    if (!$missing.Count -and !$process.ExitCode) {
+        Start-Sleep -Seconds 5
+        return
+    }
+    $upm=Join-Path $project 'Logs/upm.log'
+    if (!$missing.Count -or $attempt -ge 3 -or !(Test-Path -LiteralPath $upm) -or
+        !(Select-String -LiteralPath $upm -Quiet -Pattern 'stderr: fatal: .*?(Connection was reset|Connection timed out|Could not resolve host|Failed to connect)')) {
+        throw "Unity package import failed ($($process.ExitCode)). Missing: $($missing -join ', ')"
+    }
+    Copy-Item -LiteralPath $upm -Destination (Join-Path $LogDirectory "upm-$Target-$attempt.log")
+    Write-Warning 'Transient Git failure while importing missing packages. Retrying import only.'
+    Start-Sleep -Seconds (10*$attempt)
+}

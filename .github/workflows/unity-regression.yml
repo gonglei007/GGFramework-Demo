@@ -52,6 +52,9 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Import locked Demo dependencies before desktop tests
+        run: |
+          & './tools/ci/Initialize-DemoPackages.ps1' -ProjectPath "$env:GITHUB_WORKSPACE/unity_project" -Target Win64 -LogDirectory "$env:RUNNER_TEMP/import-$env:GITHUB_RUN_ID"
       - name: Execute actual Unity regression
         run: |
           $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"

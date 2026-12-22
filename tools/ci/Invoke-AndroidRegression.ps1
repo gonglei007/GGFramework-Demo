@@ -33,6 +33,7 @@ $apk=Join-Path $project 'output/android/Showcase.apk'
 Write-Output "Isolated Android checkout: $stage"
 $envBefore=$env:GGF_ANDROID_COMMIT
 try {
+    & "$PSScriptRoot/Initialize-DemoPackages.ps1" -ProjectPath $project -Target Android -LogDirectory "$output/private" -UnityEditor $unity.FullName
     $env:GGF_ANDROID_COMMIT=$rev
     $arguments=@('-batchmode','-nographics','-quit','-job-worker-count','3','-buildTarget','Android',
         '-projectPath',('"{0}"' -f $project),'-logFile',('"{0}"' -f $log),

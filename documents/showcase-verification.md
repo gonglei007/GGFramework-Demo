@@ -8,6 +8,31 @@
 
 ## I3-01 联机恢复
 
+### 远端回归与 12 项联机恢复断言
+
+2026-12-22 · [Demo 4729637](https://github.com/gonglei007/GGFramework-Demo/commit/47296372546d7825a0252a8b9f8ba48a555a7d85) 在 `main` 上的 [GitHub Actions](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51083158782) 首次运行通过。[实际 Unity 作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51083158782/job/157733565318)使用 Windows 和 Unity 6000.7.0f1，**11/11 阶段通过**。Editor 与 Windows x64 Mono Player 的启动与运行期各 **54/54**，其中联机恢复各 **12/12**。
+
+对照该提交的 [CI 必测清单](https://github.com/gonglei007/GGFramework-Demo/blob/47296372546d7825a0252a8b9f8ba48a555a7d85/ci/unity-regression.json)和[测试代码](https://github.com/gonglei007/GGFramework-Demo/blob/47296372546d7825a0252a8b9f8ba48a555a7d85/unity_project/Assets/FrameworkShowcase/WebSocket/FrameworkShowcase.RecoveryVerification.cs)，核对产物 `results.json` 中的 `editor-startup` 和 `player-startup`。两端的 54 项断言一致，以下每项在两端各有一条 `PASS: Online recovery` 记录。
+
+| 序号 | 场景 | 两端实测结果 |
+| ---: | --- | --- |
+| 1 | 离线回到前台 | 大厅恢复运行，不创建认证会话或长连接，也不读取在线资料。 |
+| 2 | 联机进入大厅 | 复用启动交接的会话，首次连接先订阅再同步。连接、订阅、拉取各一次，序号为 0。 |
+| 3 | 首次实时推送 | 收到一条推送，序号和积分均为 1，未补拉历史记录。 |
+| 4 | 连接健康时回到前台 | 校验会话并再次同步，连接编号不变，订阅仍为一份，积分仍为 1。 |
+| 5 | 后台断线 | 服务端序号推进到 3，客户端保持暂停，序号停在 1，暂不发起恢复。 |
+| 6 | 凭据过期时回到前台 | 前台事件与积压的断线通知合并。只发起一轮恢复，校验一次，成功刷新一次 Token。 |
+| 7 | 重连并补拉 | 新连接只订阅一次，补回第 2、3 条记录，积分从 1 增至 6。 |
+| 8 | 重复同步后再收推送 | 已补回的两条记录没有重复计分，原订阅继续收到第 4 条记录，积分变为 7。 |
+| 9 | 前台断线 | 同一恢复流程重连并补到序号 6、积分 12，独立重连计时器未启动。 |
+| 10 | 积压超出历史窗口 | 积压 33 条，超过服务端保留的 32 条。应用一次快照后序号为 39、积分为 45。 |
+| 11 | 刷新被拒 | 结束旧会话的恢复，连接数不再增加，断开后等待重新登录。 |
+| 12 | 重新登录 | 创建新的恢复上下文，只有一份新订阅，序号和积分均从 0 开始。 |
+
+前后台切换通过桌面调用 `OnApplicationPause` 模拟，回环服务实际断开 WebSocket。移动设备切后台、切网和生产服务仍待验证。
+
+### 本地独立克隆记录
+
 2026-12-22 · Windows / Unity 6000.7.0f1。在 [Demo 8de2f16](https://github.com/gonglei007/GGFramework-Demo/tree/8de2f16411e299903c898bc01b2e49e4ec0aaa1a) 的独立 GitHub 克隆中应用本轮代码与 [CI 必测清单](../ci/unity-regression.json)，完成本地回归 **11/11 阶段**。UPM 清单和锁未变。[体验步骤和时序图](client-startup-showcase.md#联机恢复) · [双端测试代码](../unity_project/Assets/FrameworkShowcase/WebSocket/FrameworkShowcase.RecoveryVerification.cs)
 
 示例 Bundle 与 Windows x64 Mono Player 构建成功，Edit Mode 250/250，Audio Play Mode 15/15。

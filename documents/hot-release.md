@@ -1,5 +1,19 @@
 # 在 Demo 验证分组热更和 Lua 补丁
 
+## UPM 安装来源
+
+Demo 的 [manifest](../unity_project/Packages/manifest.json) 直接引用 GGResource 仓库中的三个 Git 标签。[锁文件](../unity_project/Packages/packages-lock.json) 将三者固定到同一份 [源码](https://github.com/gonglei007/GGFramework-GGResource/commit/d97ea7c9b07ff9c4986b860cd9be0573340a65f5)。独立检出后首次启动需要 Git 和网络访问。无需下载 Release 附件。
+
+| 包 | 子目录 | GitHub 预发布 |
+| --- | --- | --- |
+| GGHotUpdate | `/HotUpdate` | [hotupdate-v0.1.0-preview.1](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.1) |
+| GGLua | `/Lua` | [lua-v0.1.0-preview.1](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/lua-v0.1.0-preview.1) |
+| GGHotUpdate.Editor | `/HotUpdate.Editor` | [hotupdate-editor-v0.1.0-preview.1](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.1) |
+
+GGHotUpdate 依赖宿主已固定的 GGNetwork Transport 和 GGResource Versioning。GGHotUpdate.Editor 依赖 GGHotUpdate。GGLua 的解释器由 Demo 的 ToLua 插件提供。恢复旧版时同时还原 Demo 399c643 的 manifest、锁文件及 Previews 目录。
+
+## 体验步骤
+
 1. 用 Unity 6000.7.0f1 打开 `unity_project`。运行 **GGFramework → Demo → Build Sample Bundles**。除了真实 AssetBundle，这一步还会调用 GGHotUpdate.Editor，在 `Assets/StreamingAssets/ShowcaseBundles/Releases/` 构建 table、asset 三版数据和一份旧清单。
 2. 运行 **GGFramework → Demo → Modules → Play Feature Lobby**。在资源页点「验证热更切换与回退」。等 Bundle 验证结束后，查看表格、Lua 和旧格式验证结果。服务仅监听本机回环地址，安装在本次体验的临时目录。
 3. 重跑菜单 **Run Smoke Tests**，或 **Build Windows Showcase** 后以 `--showcase-smoke --showcase-output <独立输出目录>` 启动开发版。按 `ci/unity-regression.json` 检查报告中的必需项。
@@ -20,9 +34,9 @@
 
 [构建样例](../unity_project/Assets/FrameworkShowcase/Editor/BuildHotReleases.cs) · [执行更新](../unity_project/Assets/FrameworkShowcase/HotUpdate/ReleaseExercise.cs) · [旧版 LuaInject 适配器](../unity_project/Assets/ggsource/Scripts/Hotfix/LuaInject.cs) · [EditMode 专项](../unity_project/Assets/FrameworkShowcase/Tests/Editor/HotReleaseTests.cs)
 
-## 2026-12-22 本地验收
+## 2026-12-22 首次本地压缩包验收
 
-基于 Demo `31760b0`、GGResource `0050ea6` 的本地变更，对照 WJSanGuo2 客户端 `841920c59`。包版本均为 `0.1.0-preview.1`，[构建本地包](../tools/pack-hot-update.py) 后由 [manifest](../unity_project/Packages/manifest.json) 和 [锁文件](../unity_project/Packages/packages-lock.json) 解析。已逐份核对压缩包、Unity PackageCache 与资源仓库中的 C# 和程序集定义。
+基于 Demo `31760b0`、GGResource `0050ea6` 的本地变更，对照 WJSanGuo2 客户端 `841920c59`。包版本均为 `0.1.0-preview.1`，[当时的本地打包脚本](https://github.com/gonglei007/GGFramework-Demo/blob/399c643141ff49fe3afc4f535ce57c6e4fbfeefb/tools/pack-hot-update.py) 后由 [manifest](../unity_project/Packages/manifest.json) 和 [锁文件](../unity_project/Packages/packages-lock.json) 解析。已逐份核对压缩包、Unity PackageCache 与资源仓库中的 C# 和程序集定义。
 
 | 运行项 | 本机结果 |
 | --- | --- |

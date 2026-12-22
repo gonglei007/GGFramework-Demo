@@ -17,6 +17,12 @@ class AndroidTests(unittest.TestCase):
         files = ["manifest.json", "ShowcaseBundles", "showcaseconfig", "groups-manifest.json",
                  "showcasegroups-dependency", "showcasegroups", "showcasehotfix-v1", "showcasehotfix-v2"]
         files += [f"HotUpdate/v{i}/{name}" for i in (1, 2, 3) for name in ("checksums.json", "manifest.dat")]
+        files += ["Releases/legacy.json", "Releases/legacy/tables.txt", "Releases/legacy/items.csv",
+                  "Releases/asset/v1/obsolete.txt"]
+        for group, names in (("asset", ["Hotfix/Reward_HF.lua"]), ("table", ["achieve.zip", "items.csv"])):
+            for i in range(1, 4):
+                files.append(f"Releases/{group}/v{i}.json")
+                files.extend(f"Releases/{group}/v{i}/{name}" for name in ["shared.txt", "files.txt"] + names)
         elf = b"\x7fELF\x02\x01" + bytes(12) + b"\xb7\x00"
         libs = "lib/arm64-v8a/"
         entries = {android.BUNDLE + name: b"x" for name in files}
@@ -31,7 +37,10 @@ class AndroidTests(unittest.TestCase):
                     z.writestr(path, data)
             return android.check_payload(stream)
 
-        self.assertEqual(check({})["fixtureCount"], 14)
+        self.assertEqual(check({})["fixtureCount"], len(files))
+        without_lua = [name for name in files if name != "Releases/asset/v2/Hotfix/Reward_HF.lua"]
+        with self.assertRaisesRegex(ValueError, "Incomplete fixture index"):
+            check({android.BUNDLE + "android-index.txt": "\n".join(without_lua).encode()})
         for item in ({"lib/x86/libunity.so": elf}, {libs + "libil2cpp.so": elf[:18]},
                      {android.BUNDLE + files[-1]: b""}, {"assets/Metadata/global-metadata.dat": b""},
                      {android.BUNDLE + "android-index.txt": b"manifest.json\n"}):

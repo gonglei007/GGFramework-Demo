@@ -53,6 +53,14 @@ def check_payload(apk):
         required = {"ShowcaseBundles", "manifest.json", "showcaseconfig", "showcasegroups-dependency", "groups-manifest.json"}
         required.update(f"HotUpdate/v{i}/{file}" for i in (1, 2, 3) for file in ("checksums.json", "manifest.dat"))
         required.update(("showcasegroups", "showcasehotfix-v1", "showcasehotfix-v2"))
+        required.update(("Releases/legacy.json", "Releases/legacy/tables.txt", "Releases/legacy/items.csv"))
+        for i in (1, 2, 3):
+            for group in ("asset", "table"):
+                required.add(f"Releases/{group}/v{i}.json")
+                required.update(f"Releases/{group}/v{i}/{name}" for name in ("files.txt", "shared.txt"))
+            required.update(f"Releases/table/v{i}/{name}" for name in ("items.csv", "achieve.zip"))
+            required.add(f"Releases/asset/v{i}/Hotfix/Reward_HF.lua")
+        required.add("Releases/asset/v1/obsolete.txt")
         require(required.issubset(entries), "Incomplete fixture index")
         return {"abi": ABI, "backend": "IL2CPP", "metadata": meta, "fixtureCount": len(entries)}
 

@@ -28,7 +28,7 @@ namespace GGFramework.Demo
             string checksums = Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles", "HotUpdate",
                 "v3", ShowcaseHotUpdateFixture.ChecksumsFile);
             if (server == null || !File.Exists(checksums) ||
-                !File.Exists(Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles/Releases/legacy.json")))
+                !File.Exists(Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles/Releases/legacy.json")))
             {
                 HotUpdateReport = "热更示例需要本机回环服务和 Build Sample Bundles 生成的示例包。";
                 return;

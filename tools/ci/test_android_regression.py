@@ -40,7 +40,9 @@ class AndroidTests(unittest.TestCase):
 
     def test_stale_failed_truncated_duplicate_or_substituted(self):
         fresh = startup("current")
-        self.assertEqual(len(android.verify_round(fresh, "current")["assertions"]), 42)
+        rows = android.verify_round(fresh, "current")["assertions"]
+        self.assertGreaterEqual(len(rows), android.STARTUP["minimum"])
+        self.assertEqual(rows, ["PASS: " + item for item in android.STARTUP["required"]])
         for invalid in (startup("previous"), fresh.replace("SUCCESS", "FAILURE"),
                         fresh.rsplit("\n", 1)[0], fresh + "\n" + fresh.splitlines()[3],
                         fresh.rsplit("\n", 1)[0] + "\nPASS: placeholder"):

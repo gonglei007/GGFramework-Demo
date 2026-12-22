@@ -99,6 +99,8 @@ Core 0.4 的独立 **资源预算 / 队列** 页使用运行时纹理和受控�
 
 点击「验证热更切换与回退」后，面板显示 v1 安装、v2 激活、v3 校验失败时继续读取 v2，以及 v2 缺失后恢复读取 v1。
 
+同一按钮还会运行 [GGHotUpdate 和 GGLua 的 11 项检查](hot-release.md)。数据表、Lua 和上面的 Bundle 各自使用独立目录。首次体验请重新运行 **Build Sample Bundles**，旧截图仅展示 Bundle 环节。
+
 ![Windows Player 的资源管理页，面板显示六项热更检查通过，操作记录确认从 v2 回退并读取 v1](images/showcase-hot-update-rollback.png)
 
 ### HttpDNS 回环体验

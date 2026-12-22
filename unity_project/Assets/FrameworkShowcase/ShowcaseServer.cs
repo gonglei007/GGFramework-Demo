@@ -25,6 +25,10 @@ namespace GGFramework.Demo
 
         public ShowcaseServer(string bundleDirectory)
         {
+            string releases = Path.Combine(bundleDirectory, "Releases");
+            if (Directory.Exists(releases))
+                foreach (string file in Directory.GetFiles(releases, "*", SearchOption.AllDirectories))
+                    releaseFiles.Add("/hot-update/releases/" + file.Substring(releases.Length + 1).Replace('\\', '/'), file);
             foreach (string version in new[] { "v1", "v2", "v3" })
                 foreach (string name in new[] { "manifest", "bundle", "checksums" })
                     releaseFiles.Add("/hot-update/" + version + "/" + name,
@@ -105,6 +109,12 @@ namespace GGFramework.Demo
                             }
                             if (request.Length >= 2 && request[1].StartsWith("/hot-update/", StringComparison.Ordinal))
                             {
+                                if (request[0] == "POST" && request[1] == "/hot-update/releases/table/v1.json")
+                                {
+                                    var query = ReadJsonObject(Encoding.UTF8.GetString(payload));
+                                    if ((string)query?["group"] == "table" && (string)query?["version"] == "1.2.3" &&
+                                        (string)query?["channel"] == "demo") request[0] = "GET";
+                                }
                                 SendReleaseFile(stream, request[0], request[1]);
                                 continue;
                             }
@@ -159,7 +169,8 @@ namespace GGFramework.Demo
 
             byte[] bytes = File.ReadAllBytes(file);
             // Version 3 serves the published length but one changed byte, exercising digest validation.
-            if (target == "/hot-update/v3/bundle" && bytes.Length != 0) bytes[0] ^= 1;
+            if ((target == "/hot-update/v3/bundle" || target == "/hot-update/releases/table/v2/achieve.zip" ||
+                target == "/hot-update/releases/asset/v3/Hotfix/Reward_HF.lua") && bytes.Length != 0) bytes[0] ^= 1;
             WriteResponse(stream, "200 OK", "application/octet-stream", bytes);
         }
 

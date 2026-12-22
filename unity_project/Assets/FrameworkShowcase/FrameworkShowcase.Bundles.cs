@@ -27,7 +27,8 @@ namespace GGFramework.Demo
             HotUpdateSucceeded = false;
             string checksums = Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles", "HotUpdate",
                 "v3", ShowcaseHotUpdateFixture.ChecksumsFile);
-            if (server == null || !File.Exists(checksums))
+            if (server == null || !File.Exists(checksums) ||
+                !File.Exists(Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles/Releases/legacy.json")))
             {
                 HotUpdateReport = "热更示例需要本机回环服务和 Build Sample Bundles 生成的示例包。";
                 return;
@@ -42,8 +43,8 @@ namespace GGFramework.Demo
             {
                 HotUpdateBusy = false;
                 HotUpdateSucceeded = success;
-                HotUpdateReport = (success ? "已完成下载、校验、切换和回退。" : "热更验证失败。") + "\n" + report;
-                Log(success ? "热更验证通过，已从 v2 回退并读取 v1。" : "热更验证失败：" + report);
+                HotUpdateReport = (success ? "Bundle 已回退，表格已补齐，Lua 奖励从 7 更新到 14。" : "热更验证失败。") + "\n" + report;
+                Log(success ? "热更验证通过，Bundle 已回退到 v1，数据表和 Lua 保留 v2。" : "热更验证失败：" + report);
             }));
         }
 

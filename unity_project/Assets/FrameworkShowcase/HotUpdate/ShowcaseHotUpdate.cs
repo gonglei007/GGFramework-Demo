@@ -23,6 +23,7 @@ namespace GGFramework.Demo
         internal const string Recovered = "Hot update recovers the v1 Bundle after active v2 is lost";
 
         private readonly FileDownloadClient downloads;
+        private readonly CancellationTokenSource lifetime = new CancellationTokenSource();
         private readonly string server;
         private readonly string cacheRoot;
         private readonly string root;
@@ -77,6 +78,7 @@ namespace GGFramework.Demo
             File.Delete(Path.Combine(second.DirectoryPath, ShowcaseHotUpdateFixture.BundleName("v2")));
             yield return ReadPayload("v1");
             ShowcaseSmoke.Check(store.ReadActiveVersion().DirectoryPath == first.DirectoryPath, Recovered, passed);
+            yield return ReleaseExercise.Run(server, Path.Combine(root, "releases"), passed, lifetime.Token);
         }
 
         internal IEnumerator InstallStartupVersion(string version, CancellationToken cancellation) =>
@@ -164,6 +166,8 @@ namespace GGFramework.Demo
         public void Dispose()
         {
             var cleanup = new ShowcaseCleanup();
+            cleanup.Run("Release cancellation", lifetime.Cancel);
+            cleanup.Run("Release lifetime", lifetime.Dispose);
             cleanup.Run("Bundle downloads", downloads.Dispose);
             cleanup.Run("Bundle loader", () => currentLoader?.Dispose());
             currentLoader = null;

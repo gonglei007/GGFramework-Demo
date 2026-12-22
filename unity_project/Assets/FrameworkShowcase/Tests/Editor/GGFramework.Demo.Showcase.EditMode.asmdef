@@ -1,7 +1,7 @@
 {
   "name": "GGFramework.Demo.Showcase.EditMode",
   "includePlatforms": ["Editor"],
-  "references": ["UnityEngine.TestRunner", "UnityEditor.TestRunner", "UnityEngine.UI"],
+  "references": ["UnityEngine.TestRunner", "UnityEditor.TestRunner", "UnityEngine.UI", "GGFramework.GGHotUpdate", "GGFramework.GGHotUpdate.Editor", "GGFramework.GGLua"],
   "overrideReferences": true,
   "precompiledReferences": ["nunit.framework.dll"],
   "autoReferenced": false,

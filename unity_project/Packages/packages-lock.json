@@ -68,6 +68,31 @@
       },
       "hash": "594e914e028749bb8a80cf11234a88ebeee1644b"
     },
+    "com.gonglei.ggframework.gghotupdate": {
+      "version": "file:Previews/com.gonglei.ggframework.gghotupdate.tgz",
+      "depth": 0,
+      "source": "local-tarball",
+      "dependencies": {
+        "com.gonglei.ggframework.ggresource.versioning": "0.1.0-preview.1",
+        "com.gonglei.ggframework.ggnetwork.transport": "0.1.0-preview.5",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.unitywebrequest": "1.0.0"
+      }
+    },
+    "com.gonglei.ggframework.gghotupdate.editor": {
+      "version": "file:Previews/com.gonglei.ggframework.gghotupdate.editor.tgz",
+      "depth": 0,
+      "source": "local-tarball",
+      "dependencies": {
+        "com.gonglei.ggframework.gghotupdate": "0.1.0-preview.1"
+      }
+    },
+    "com.gonglei.ggframework.gglua": {
+      "version": "file:Previews/com.gonglei.ggframework.gglua.tgz",
+      "depth": 0,
+      "source": "local-tarball",
+      "dependencies": {}
+    },
     "com.gonglei.ggframework.ggnetwork.httpdns": {
       "version": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/HttpDNS#35d90b2221ff6f0fc2bf077672cc417347040cf1",
       "depth": 0,

@@ -36,7 +36,8 @@ namespace GGFramework.Demo.Editor
         public static void Play()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            if (!File.Exists(Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles/manifest.json")))
+            if (!File.Exists(Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles/manifest.json")) ||
+                !File.Exists(Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles/Releases/legacy.json")))
                 BuildSampleBundles();
             EditorSceneManager.OpenScene(StartupShowcase.ScenePath);
             EditorApplication.isPlaying = true;
@@ -121,6 +122,7 @@ namespace GGFramework.Demo.Editor
             File.WriteAllText(Path.Combine(directory, FrameworkShowcase.GroupManifest), groupsManifest.ToJson());
             foreach (string version in new[] { "v1", "v2", "v3" })
                 PublishHotUpdateFixture(directory, unityManifest, version);
+            BuildHotReleases.Build(directory);
             Debug.Log("Sample bundles built for " + target + " at " + directory);
         }
 

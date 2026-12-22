@@ -1,5 +1,7 @@
 # 在 Demo 验证分组热更和 Lua 补丁
 
+[热更新交互架构图](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html) · [v1 切换到 v2](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html#upgrade) · [v3 校验失败](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html#digest) · [Lua 语法错误](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html#syntax)
+
 ## UPM 安装来源
 
 Demo 的 [manifest](../unity_project/Packages/manifest.json) 直接引用 GGResource 仓库中的三个 Git 标签。[锁文件](../unity_project/Packages/packages-lock.json) 将三者固定到同一份 [源码](https://github.com/gonglei007/GGFramework-GGResource/commit/d97ea7c9b07ff9c4986b860cd9be0573340a65f5)。独立检出后首次启动需要 Git 和网络访问。无需下载 Release 附件。
@@ -28,11 +30,13 @@ GGHotUpdate 依赖宿主已固定的 GGNetwork Transport 和 GGResource Versioni
 | 重复运行 | 相同版本和内容保持原目录 |
 | 主动拒绝与修复 | 损坏同尺寸的 shared.txt，拒绝下载后保留原选择，再次同意只补一个文件 |
 | 校验失败 | v3 Lua 与 SHA-256 不匹配，继续使用 v2，调用返回 14 |
+| Lua 编译失败 | 对独立候选脚本注入语法错误，旧 VM 实例保留，调用仍返回 14 |
+| 重新加载 | 重新打开安装目录，确认 v2 无需下载，在新 VM 中调用返回 14 |
 | 业务校验 | 宿主拒绝表结构，激活前退出，保留 v2 |
 | 取消 | 选定版本前取消，表格仍为 v2 |
 | 迁移 | 读取带前导斜线的旧两列 MD5 清单，本地登记 SHA-256 |
 
-[构建样例](../unity_project/Assets/FrameworkShowcase/Editor/BuildHotReleases.cs) · [执行更新](../unity_project/Assets/FrameworkShowcase/HotUpdate/ReleaseExercise.cs) · [旧版 LuaInject 适配器](../unity_project/Assets/ggsource/Scripts/Hotfix/LuaInject.cs) · [EditMode 专项](../unity_project/Assets/FrameworkShowcase/Tests/Editor/HotReleaseTests.cs)
+[Android 真机验证](android-regression.md) · [构建样例](../unity_project/Assets/FrameworkShowcase/Editor/BuildHotReleases.cs) · [执行更新](../unity_project/Assets/FrameworkShowcase/HotUpdate/ReleaseExercise.cs) · [旧版 LuaInject 适配器](../unity_project/Assets/ggsource/Scripts/Hotfix/LuaInject.cs) · [EditMode 专项](../unity_project/Assets/FrameworkShowcase/Tests/Editor/HotReleaseTests.cs)
 
 ## 2026-12-22 首次本地压缩包验收
 

@@ -376,6 +376,12 @@ namespace GGFramework.Demo
                 SceneManager.GetActiveScene() == gameObject.scene && SceneManager.sceneCount == 1 &&
                 FindFirstObjectByType<FrameworkShowcase>() == null && onlineFlow == null,
                 "Default entry opens ClientStartup alone before choosing a mode", rows);
+#if UNITY_ANDROID && GGF_ANDROID_REGRESSION && DEVELOPMENT_BUILD && ENABLE_IL2CPP && !UNITY_EDITOR
+            // Exercise the same Bundle, table and native Lua paths as the lobby before scene handoff.
+            using (var server = new ShowcaseServer(BundleDirectory))
+            using (var update = new ShowcaseHotUpdate(server.Address))
+                await DriveAsync(update.Exercise(rows), CancellationToken.None);
+#endif
             var normal = new Request(Mode.Normal);
             var normalResult = await Begin(normal);
             Require(normalResult.State == StartupState.Succeeded && normal.Published?.Version == "v2",

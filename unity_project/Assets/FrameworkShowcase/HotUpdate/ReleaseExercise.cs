@@ -43,7 +43,7 @@ namespace GGFramework.Demo
                 "Release falls back from corrupt ZIP to one changed table", passed);
 
             using var lua = new LuaPatchSession<RewardVm>();
-            void Activate(UpdateResult update) => lua.Activate(() => new RewardVm(update.Directory), p =>
+            void Activate(string directory) => lua.Activate(() => new RewardVm(directory), p =>
             {
                 p.AddHotfixLuaFile("Reward", "Hotfix/Reward_HF.lua");
                 if (!p.HasPatch("Reward", "Grant")) throw new InvalidDataException("Missing Lua patch");
@@ -52,11 +52,11 @@ namespace GGFramework.Demo
                 ? Convert.ToInt32(lua.Active.CallPatch("Reward", "Grant", value)) : value;
 
             var v1 = await Install(assets, "asset/v1");
-            Activate(v1);
+            Activate(v1.Directory);
             ShowcaseSmoke.Check(Grant(7) == 7 && !lua.Active.HasPatch("Reward", "Missing"),
                 "Release executes the first Lua patch in ToLua", passed);
             var v2 = await Install(assets, "asset/v2");
-            Activate(v2);
+            Activate(v2.Directory);
             ShowcaseSmoke.Check(Grant(7) == 14 && v2.Reused == 1 && v2.Downloaded == 1 &&
                 !File.Exists(Path.Combine(v2.Directory, "obsolete.txt")) && File.Exists(Path.Combine(v1.Directory, "obsolete.txt")),
                 "Release updates Lua from 7 to 14 and removes obsolete content", passed);
@@ -76,6 +76,21 @@ namespace GGFramework.Demo
             catch (IOException) { rejected = true; }
             ShowcaseSmoke.Check(rejected && assets.ReadActive()?.Version == "v2" && Grant(7) == 14,
                 "Release rejects bad Lua digest and keeps active VM", passed);
+            // A digest failure never reaches the interpreter. Exercise the VM failure path separately.
+            var live = lua.Active;
+            string candidate = Path.Combine(root, "broken-candidate");
+            Directory.CreateDirectory(Path.Combine(candidate, "Hotfix"));
+            File.WriteAllText(Path.Combine(candidate, "Hotfix", "Reward_HF.lua"), "Reward_HF = { Grant = function(");
+            bool invalid = false;
+            try { Activate(candidate); }
+            catch (InvalidDataException) { invalid = true; }
+            ShowcaseSmoke.Check(invalid && ReferenceEquals(lua.Active, live) && Grant(7) == 14,
+                "Release rejects Lua syntax errors without replacing the live VM", passed);
+            var reopened = await Install(new UpdateClient(root, "asset"), "asset/v2");
+            Activate(reopened.Directory);
+            ShowcaseSmoke.Check(reopened.Status == UpdateStatus.Current && reopened.Directory == repaired.Directory &&
+                !ReferenceEquals(lua.Active, live) && Grant(7) == 14,
+                "Release reloads installed Lua v2 in a fresh VM", passed);
             options.ValidateContent = (_, __) => throw new InvalidDataException("Unsupported schema");
             bool vetoed = false;
             try { await Install(tables, "table/v3"); }

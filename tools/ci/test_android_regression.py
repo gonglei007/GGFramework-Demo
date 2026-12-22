@@ -1,5 +1,6 @@
 """Offline negative controls. These fixtures never constitute physical device evidence."""
 import io
+from pathlib import Path
 import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
@@ -8,11 +9,20 @@ import android_regression as android
 
 
 def startup(nonce):
-    rows = ["PASS: " + item for item in android.STARTUP["required"]]
+    rows = ["PASS: " + item for item in android.STARTUP["required"] + android.HOT_UPDATE]
     return "\n".join([nonce, android.CONTRACT["unityVersion"], "SUCCESS", *rows])
 
 
 class AndroidTests(unittest.TestCase):
+    def test_missing_native_lua_binding(self):
+        stream = io.BytesIO()
+        with ZipFile(stream, "w") as z:
+            z.writestr("lib/arm64-v8a/libtolua.so", b"fixture")
+        symbols = "\n".join("0000 T " + name for name in android.LUA_EXPORTS - {"tolua_loadbuffer"})
+        with patch.object(android, "execute", return_value=symbols):
+            with self.assertRaisesRegex(ValueError, "Missing Lua exports: tolua_loadbuffer"):
+                android.check_lua_exports(stream, Path("AndroidPlayer"))
+
     def test_payload(self):
         files = ["manifest.json", "ShowcaseBundles", "showcaseconfig", "groups-manifest.json",
                  "showcasegroups-dependency", "showcasegroups", "showcasehotfix-v1", "showcasehotfix-v2"]
@@ -37,11 +47,15 @@ class AndroidTests(unittest.TestCase):
                     z.writestr(path, data)
             return android.check_payload(stream)
 
+        with self.assertRaisesRegex(ValueError, "Missing ARM64 library: libtolua"):
+            check({})
+        entries[libs + "libtolua.so"] = elf
         self.assertEqual(check({})["fixtureCount"], len(files))
         without_lua = [name for name in files if name != "Releases/asset/v2/Hotfix/Reward_HF.lua"]
         with self.assertRaisesRegex(ValueError, "Incomplete fixture index"):
             check({android.BUNDLE + "android-index.txt": "\n".join(without_lua).encode()})
         for item in ({"lib/x86/libunity.so": elf}, {libs + "libil2cpp.so": elf[:18]},
+                     {libs + "libtolua.so": elf[:18] + b"\x3e\x00"},
                      {android.BUNDLE + files[-1]: b""}, {"assets/Metadata/global-metadata.dat": b""},
                      {android.BUNDLE + "android-index.txt": b"manifest.json\n"}):
             with self.subTest(path=list(item)), self.assertRaises(ValueError):
@@ -51,7 +65,15 @@ class AndroidTests(unittest.TestCase):
         fresh = startup("current")
         rows = android.verify_round(fresh, "current")["assertions"]
         self.assertGreaterEqual(len(rows), android.STARTUP["minimum"])
-        self.assertEqual(rows, ["PASS: " + item for item in android.STARTUP["required"]])
+        self.assertEqual(rows, ["PASS: " + item for item in android.STARTUP["required"] + android.HOT_UPDATE])
+        for witness in ("Release executes the first Lua patch in ToLua",
+                        "Release updates Lua from 7 to 14 and removes obsolete content",
+                        "Release rejects bad Lua digest and keeps active VM",
+                        "Release rejects Lua syntax errors without replacing the live VM",
+                        "Release reloads installed Lua v2 in a fresh VM"):
+            self.assertIn(witness, android.HOT_UPDATE)
+            with self.assertRaisesRegex(ValueError, "hot update assertions"):
+                android.verify_round(fresh.replace("PASS: " + witness, "PASS: placeholder"), "current")
         for invalid in (startup("previous"), fresh.replace("SUCCESS", "FAILURE"),
                         fresh.rsplit("\n", 1)[0], fresh + "\n" + fresh.splitlines()[3],
                         fresh.rsplit("\n", 1)[0] + "\nPASS: placeholder"):

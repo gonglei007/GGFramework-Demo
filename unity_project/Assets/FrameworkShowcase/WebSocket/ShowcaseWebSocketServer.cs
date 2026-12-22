@@ -103,7 +103,39 @@ namespace GGFramework.Demo
             }
         }
 
-        private static async Task RunProtocol(System.Net.WebSockets.WebSocket ws, int id, CancellationToken token)
+        // Each demo server belongs to one account. A subscription belongs to one transport connection.
+        private readonly object scoreLock = new();
+        private readonly Queue<JsonObject> history = new();
+        private int revision, score;
+        internal int Revision { get { lock (scoreLock) return revision; } }
+
+        private JsonObject Award(int points)
+        {
+            lock (scoreLock)
+            {
+                score += points;
+                var item = new JsonObject { ["seq"] = ++revision, ["points"] = points };
+                history.Enqueue(item);
+                if (history.Count > 32) history.Dequeue();
+                return item;
+            }
+        }
+
+        private JsonObject Changes(int after)
+        {
+            lock (scoreLock)
+            {
+                var rows = new JsonArray();
+                bool snapshot = after < revision - history.Count || after > revision;
+                if (!snapshot)
+                    foreach (var item in history)
+                        if ((int)item["seq"] > after) rows.Add(item);
+                return new JsonObject { ["seq"] = revision, ["total"] = score,
+                    ["snapshot"] = snapshot, ["changes"] = rows };
+            }
+        }
+
+        private async Task RunProtocol(System.Net.WebSockets.WebSocket ws, int id, CancellationToken token)
         {
             var hello = await Receive(ws, token).ConfigureAwait(false);
             if (hello == null || hello.type != PackageType.PKG_HANDSHAKE) return;
@@ -116,6 +148,7 @@ namespace GGFramework.Demo
             if (ack == null || ack.type != PackageType.PKG_HANDSHAKE_ACK) return;
             await Push(ws, "connected", id, token).ConfigureAwait(false);
 
+            bool subscribed = false;
             while (ws.State == WebSocketState.Open)
             {
                 var packet = await Receive(ws, token).ConfigureAwait(false);
@@ -127,14 +160,41 @@ namespace GGFramework.Demo
                 }
                 if (packet.type != PackageType.PKG_DATA) continue;
                 var (route, requestId, data) = DecodeRequest(packet.body);
-                if (route == "demo.drop")
+                if (route == "demo.drop" || route == "score.backlog")
                 {
+                    if (subscribed)
+                    {
+                        // Nothing is pushed on the lost connection. Only a later catch-up can see these.
+                        if (route == "score.backlog")
+                        {
+                            for (int i = 0; i < 33; ++i) Award(1);
+                        }
+                        else
+                        {
+                            Award(2);
+                            Award(3);
+                        }
+                    }
                     await ws.CloseOutputAsync(WebSocketCloseStatus.EndpointUnavailable, "showcase disconnect", token).ConfigureAwait(false);
                     return;
                 }
                 if (route == "demo.push") await Push(ws, "server push", id, token).ConfigureAwait(false);
-                if (route != "demo.echo" || requestId == 0) continue;
-                var reply = Json(new JsonObject { ["text"] = data.TryGetValue("text", out var message) ? message : "", ["connection"] = id });
+                if (route == "score.award" && subscribed)
+                    await PushPayload(ws, "score.changed", Award(1), token).ConfigureAwait(false);
+                if (requestId == 0) continue;
+                JsonObject result;
+                if (route == "score.subscribe")
+                {
+                    subscribed = true;
+                    result = new JsonObject { ["connection"] = id, ["topic"] = "score" };
+                }
+                else if (route == "score.changes" && subscribed && data.TryGetValue("after", out var cursor) &&
+                    int.TryParse(cursor?.ToString(), out var after) && after >= 0)
+                    result = Changes(after);
+                else if (route == "demo.echo")
+                    result = new JsonObject { ["text"] = data.TryGetValue("text", out var message) ? message : "", ["connection"] = id };
+                else continue;
+                var reply = Json(result);
                 var body = new List<byte> { (byte)((int)MessageType.MSG_RESPONSE << 1) };
                 body.AddRange(WsEncoder.EncodeUInt32(requestId));
                 body.AddRange(reply);
@@ -193,12 +253,15 @@ namespace GGFramework.Demo
             }
         }
 
-        private static Task Push(System.Net.WebSockets.WebSocket ws, string message, int id, CancellationToken token)
+        private static Task Push(System.Net.WebSockets.WebSocket ws, string message, int id, CancellationToken token) =>
+            PushPayload(ws, "demo.event", new JsonObject { ["text"] = message, ["connection"] = id }, token);
+
+        private static Task PushPayload(System.Net.WebSockets.WebSocket ws, string topic, JsonObject data, CancellationToken token)
         {
-            var route = Encoding.UTF8.GetBytes("demo.event");
+            var route = Encoding.UTF8.GetBytes(topic);
             var body = new List<byte> { (byte)((int)MessageType.MSG_PUSH << 1), (byte)route.Length };
             body.AddRange(route);
-            body.AddRange(Json(new JsonObject { ["text"] = message, ["connection"] = id }));
+            body.AddRange(Json(data));
             return Send(ws, PackageType.PKG_DATA, body.ToArray(), token);
         }
 

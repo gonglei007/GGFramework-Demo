@@ -47,9 +47,18 @@ namespace GGFramework.Demo
             }
             else if (!paused && suspendedBySystem)
             {
-                suspendedBySystem = false;
-                runtime.Resume();
+                ResumeLobby();
             }
+        }
+
+        private void ResumeLobby()
+        {
+            suspendedBySystem = false;
+            runtime.Resume();
+            if (online == null) return;
+            // Consume a queued disconnect before deciding whether the old socket is reusable.
+            UpdateShowcaseSocket();
+            _ = RecoverOnlineAsync("回到前台");
         }
 
         private Task<Scene> SwitchRoomAsync(string name, bool fail = false, bool interactive = false) =>
@@ -93,6 +102,7 @@ namespace GGFramework.Demo
             changingAccount = true;
             try
             {
+                if (online != null) CloseShowcaseSocket();
                 if (AuthSignedIn) await authSession.LogoutAsync();
                 if (disposed) return;
                 // Keep client services while retiring the user, their flow and all account-owned handles.
@@ -132,7 +142,7 @@ namespace GGFramework.Demo
                 $"当前场景 {rooms.CurrentName ?? "未进入"}  ·  {rooms.Progress:P0}", textStyle);
             GUILayout.BeginHorizontal();
             Button("挂起", runtime.Suspend, runtime.State == ClientState.Running);
-            Button("恢复", runtime.Resume, runtime.State == ClientState.Suspended);
+            Button("恢复", ResumeLobby, runtime.State == ClientState.Suspended);
             Button("切换账号并返回启动", () => SwitchAccount(true), !AuthBusy && !changingAccount);
             GUILayout.EndHorizontal();
             DrawResourceScopes();

@@ -33,6 +33,11 @@ namespace GGFramework.Demo
         public void OpenShowcaseSocket()
         {
             if (socketWanted) return;
+            if (StartupSession != null)
+            {
+                _ = BeginOnlineAsync(false);
+                return;
+            }
             try
             {
                 socketServer = new ShowcaseWebSocketServer();
@@ -73,6 +78,8 @@ namespace GGFramework.Demo
                 else if (state == WsNetWorkState.DISCONNECTED || state == WsNetWorkState.ERROR || state == WsNetWorkState.TIMEOUT)
                     ScheduleSocketRetry();
             }));
+            client.On("score.changed", row =>
+                socketUpdates.Enqueue((generation, () => ReceiveScore(generation, row))));
             client.On("demo.event", data =>
             {
                 string text = data.TryGetValue("text", out var value) ? value?.ToString() : "";
@@ -124,6 +131,9 @@ namespace GGFramework.Demo
         private void CloseSocket(ShowcaseCleanup cleanup)
         {
             socketWanted = false;
+            var previous = online;
+            online = null;
+            cleanup.Run("Online recovery", () => previous?.Scope.Dispose());
             cleanup.Run("Socket client", InvalidateSocketAttempt);
             cleanup.Run("Socket server", () => socketServer?.Dispose());
             socketServer = null;
@@ -145,6 +155,12 @@ namespace GGFramework.Demo
             if (!socketWanted || socketRetryAt >= 0f) return;
             if (SocketConnected) SocketDisconnects++;
             InvalidateSocketAttempt();
+            if (online != null)
+            {
+                SocketStatus = "连接中断，等待联机恢复";
+                _ = RecoverOnlineAsync("连接中断");
+                return;
+            }
             if (!retryPolicy.CanRetry(socketRetries))
             {
                 CloseShowcaseSocket();
@@ -183,7 +199,7 @@ namespace GGFramework.Demo
             Heading("GGNetwork · WebSocket 长连接", "连接本地服务后发送消息或请求推送。让服务端断开连接，观察自动重连和新会话编号。");
             GUILayout.Label(SocketStatus + (socketServer == null ? "" : "\n" + socketServer.Address), textStyle);
             GUILayout.BeginHorizontal();
-            Button("连接本地 WebSocket", OpenShowcaseSocket, !socketWanted);
+            Button("连接本地 WebSocket", OpenShowcaseSocket, !socketWanted && (StartupSession == null || AuthSignedIn));
             Button("主动断开", CloseShowcaseSocket, socketWanted);
             Button("模拟服务端断线", DropShowcaseSocketFromServer, SocketConnected);
             GUILayout.EndHorizontal();

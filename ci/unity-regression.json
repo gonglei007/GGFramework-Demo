@@ -270,7 +270,7 @@
       "reports": [
         {
           "source": "Logs/startup-results.txt",
-          "minimum": 41,
+          "minimum": 54,
           "required": [
             "Default entry opens ClientStartup alone before choosing a mode",
             "Startup activates and reads v2",
@@ -313,7 +313,19 @@
             "Scope account replacement clears old page window room and account",
             "Scope new account reuses the live global badge with fresh private cards",
             "Scope cleanup survives a throwing handoff and repeated shutdown",
-            "Scope scene commit destroys a replaced asset exactly once after the last hold"
+            "Scope scene commit destroys a replaced asset exactly once after the last hold",
+            "Online recovery skips authentication and sockets on offline resume",
+            "Online recovery subscribes on the handed-off session before reading changes",
+            "Online recovery receives a live score push",
+            "Online recovery validates a healthy connection without resubscribing",
+            "Online recovery defers a background disconnect while the server advances",
+            "Online recovery coalesces foreground and disconnect into one validated refresh",
+            "Online recovery restores one subscription and replays two missed changes",
+            "Online recovery avoids duplicate credit and keeps the new subscription live",
+            "Online recovery routes a foreground disconnect through the same coordinator",
+            "Online recovery uses a snapshot when the cursor predates retained changes",
+            "Online recovery stops before reconnect when login is required",
+            "Online recovery reopens on a fresh subscription after signing in again"
           ],
           "successHeader": true
         }
@@ -527,7 +539,7 @@
       "reports": [
         {
           "source": "startup-results.txt",
-          "minimum": 41,
+          "minimum": 54,
           "required": [
             "Default entry opens ClientStartup alone before choosing a mode",
             "Startup activates and reads v2",
@@ -570,7 +582,19 @@
             "Scope account replacement clears old page window room and account",
             "Scope new account reuses the live global badge with fresh private cards",
             "Scope cleanup survives a throwing handoff and repeated shutdown",
-            "Scope scene commit destroys a replaced asset exactly once after the last hold"
+            "Scope scene commit destroys a replaced asset exactly once after the last hold",
+            "Online recovery skips authentication and sockets on offline resume",
+            "Online recovery subscribes on the handed-off session before reading changes",
+            "Online recovery receives a live score push",
+            "Online recovery validates a healthy connection without resubscribing",
+            "Online recovery defers a background disconnect while the server advances",
+            "Online recovery coalesces foreground and disconnect into one validated refresh",
+            "Online recovery restores one subscription and replays two missed changes",
+            "Online recovery avoids duplicate credit and keeps the new subscription live",
+            "Online recovery routes a foreground disconnect through the same coordinator",
+            "Online recovery uses a snapshot when the cursor predates retained changes",
+            "Online recovery stops before reconnect when login is required",
+            "Online recovery reopens on a fresh subscription after signing in again"
           ],
           "successHeader": true
         }

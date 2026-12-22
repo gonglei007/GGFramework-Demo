@@ -373,6 +373,7 @@ namespace GGFramework.Demo
             Require(true, "Normal startup enters the lobby", rows);
             Require(onlineFlow == null && normal.CreatedSession == null && lobby.StartupSession == null && lobby.AuthProfileReads == 0,
                 "Offline startup skips game-server authentication", rows);
+            lobby.VerifyOfflineResume(message => rows.Add("PASS: " + message));
             Require(ReferenceEquals(lobby.StartupData, normal.Published) && !lobby.StartupData.IsDisposed &&
                 lobby.StartupData.Text == "GGFramework hot update payload v2",
                 "Lobby receives live startup data exactly once", rows);
@@ -497,6 +498,7 @@ namespace GGFramework.Demo
             Require(ReferenceEquals(lobby.StartupSession, online.CreatedSession) && lobby.AuthSignedIn &&
                 lobby.AuthProfileReads == 1 && lobby.StartupSession.UserId == ShowcaseAuthFixture.ChannelUid,
                 "Online lobby reads a protected profile with the handed-off session", rows);
+            await lobby.VerifyOnlineRecoveryAsync(message => rows.Add("PASS: " + message));
             await SceneManager.UnloadSceneAsync(scene);
             Require(online.CreatedSession.State == GameServerSessionState.SignedOut && online.CreatedSession.UserId == null,
                 "Leaving the online lobby releases the handed-off session", rows);

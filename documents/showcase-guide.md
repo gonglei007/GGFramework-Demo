@@ -32,6 +32,8 @@ UPM 从 GitHub 安装 manifest 中固定的 ClientStartup、ClientRuntime、Clie
 用 Unity 6000.7.0f1 打开 `unity_project`。选择 **GGFramework → Demo → Play Showcase**，在启动场景选择离线或联机后进入大厅。只调试功能模块时，选择 **GGFramework → Demo → Modules → Play Feature Lobby**，或直接播放 `Assets/FrameworkShowcase/Scenes/FrameworkShowcase.unity`。
 场景已加入 Build Settings 并作为默认构建入口，旧 Launcher / Demo 场景仍保留。
 
+联机启动后，打开[联机恢复](client-startup-showcase.md#联机恢复)。先推送积分，再模拟后台断线，让服务端序号领先本地两条。回到前台后观察会话、连接编号、订阅和积分追平过程。
+
 大厅首页的 **GGClient · 运行、切场与恢复** 提供挂起恢复、场景回退、重启和账号切换。在运行面板或 UI 导航页可观察[全局、账号、场景与页面的资源持有数](client-startup-showcase.md#四类资源作用域)。选择联机启动还可在这里体验一次真实回环 HTTP 503 后恢复读取资料。[运行期体验步骤](client-startup-showcase.md#运行切场与恢复)
 
 大厅独立于旧 `GameSystem`、Lua 业务入口和线上热更检查。资源页的热更演示由按钮触发，并使用本机回环服务。

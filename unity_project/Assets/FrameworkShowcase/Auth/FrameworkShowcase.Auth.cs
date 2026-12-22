@@ -36,7 +36,11 @@ namespace GGFramework.Demo
                 AuthLogoutConfirmed = false;
                 bool signedIn = await session.LoginAsync(ShowcaseGameServerTicket());
                 if (disposed) return;
-                if (signedIn) await ReadProfile(session);
+                if (signedIn)
+                {
+                    await ReadProfile(session);
+                    if (session == StartupSession && AuthSignedIn) await BeginOnlineAsync(false);
+                }
                 else SetAuthStatus("登录失败，游戏服未签发会话。");
             });
         }
@@ -55,7 +59,8 @@ namespace GGFramework.Demo
 
         public void LogoutFromShowcaseGameServer()
         {
-            if (!AuthSignedIn) return;
+            if (!AuthSignedIn || AuthBusy || changingAccount) return;
+            if (online != null) CloseShowcaseSocket();
             RunAuth("正在撤销服务端会话…", async session =>
             {
                 AuthLogoutConfirmed = false;
@@ -80,6 +85,7 @@ namespace GGFramework.Demo
             if (disposed || session != authSession) return;
             if (result == RecoveryResult.LoginRequired)
             {
+                if (online != null) CloseShowcaseSocket();
                 SetAuthStatus("会话失效，请重新登录。");
                 return;
             }
@@ -95,8 +101,14 @@ namespace GGFramework.Demo
             SetAuthStatus($"已登录 · 会话 #{generation} · 金币 {Value(profile, "coins")}");
         }
 
-        internal Task ReadStartupProfileAsync() => StartupSession == null ? Task.CompletedTask :
-            RunAuthAsync("正在使用启动阶段交接的会话读取游戏资料…", ReadProfile);
+        internal async Task ReadStartupProfileAsync()
+        {
+            if (StartupSession == null) return;
+            int before = AuthProfileReads;
+            await RunAuthAsync("正在使用启动阶段交接的会话读取游戏资料…", ReadProfile);
+            if (before == 0 && AuthProfileReads == 1 && AuthSignedIn)
+                await BeginOnlineAsync(true);
+        }
 
         private async void RunAuth(string pending, Func<GameServerSession, Task> operation) =>
             await RunAuthAsync(pending, operation);

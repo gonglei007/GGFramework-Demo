@@ -40,6 +40,9 @@ class RunnerPaths(unittest.TestCase):
             return
         self.assertEqual(result.returncode, 0, result.stderr)
         data = json.loads(result.stdout)
+        self.assertEqual(data['Work'], r'?:\work')
+        self.assertEqual(data['HostTemp'], r'?:\host-temp')
+        self.assertEqual(data['UnityProbeLength'], 213)
         return Path(data['RunnerRoot']), Path(data['UpmCacheRoot'])
 
     def test_ssd_defaults_and_preview_does_not_create_directories(self):
@@ -51,6 +54,56 @@ class RunnerPaths(unittest.TestCase):
         root = self.base / 'work area'
         self.assertEqual(self.preview("-RunnerRoot './work area'", 'unavailable'),
                          (root, root / 'upm-cache'))
+
+    def test_long_root_does_not_increase_unity_path(self):
+        # The old layout reproduced a 260-character YamlDotNet path on the SSD.
+        folder = 'runner ' + 'x' * 80
+        root = self.base / folder
+        self.assertEqual(self.preview(f"-RunnerRoot './{folder}'"), (root, root / 'upm-cache'))
+        self.assertFalse(root.exists())
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows drive mappings')
+    def test_concurrent_workspaces_and_failure_cleanup(self):
+        first, second = self.base / '首轮 job', self.base / 'second job'
+        first.mkdir()
+        second.mkdir()
+        command = r"""
+        $ErrorActionPreference='Stop'
+        . (Join-Path (Split-Path $env:LAUNCHER) 'RunnerWorkspace.ps1')
+        Invoke-WithRunnerWorkspace $env:FIRST {
+            param($outer)
+            [IO.Directory]::CreateDirectory($outer.Work) | Out-Null
+            [IO.File]::WriteAllText((Join-Path $outer.Work 'probe'), 'first')
+            if ((Get-Content (Join-Path $env:FIRST 'work/probe')) -ne 'first') {throw 'Wrong physical root'}
+            try {
+                [GGFramework.RunnerDrive]::Release($outer.Work.Substring(0,2),$env:SECOND)
+                throw 'Wrong target was accepted'
+            } catch [System.Management.Automation.MethodInvocationException] {
+                if (!(Test-Path (Join-Path $outer.Work 'probe'))) {throw 'Wrong target removed a valid drive'}
+            }
+            $outer.Work | Set-Content (Join-Path $env:FIRST 'drive')
+            try {
+                Invoke-WithRunnerWorkspace $env:SECOND {
+                    param($inner)
+                    if ($outer.Work -eq $inner.Work) {throw 'Reused active drive'}
+                    [IO.Directory]::CreateDirectory($inner.Work) | Out-Null
+                    $inner.Work | Set-Content (Join-Path $env:SECOND 'drive')
+                    throw 'Simulated job failure'
+                }
+                throw 'Expected job failure'
+            } catch {
+                if ($_.Exception.Message -ne 'Simulated job failure') {throw}
+            }
+            $released=Get-Content (Join-Path $env:SECOND 'drive')
+            if (Test-Path $released) {throw 'Failed job left a mapped drive'}
+            if (!(Test-Path (Join-Path $outer.Work 'probe'))) {throw 'Removed a different drive'}
+        }
+        if (Test-Path (Get-Content (Join-Path $env:FIRST 'drive'))) {throw 'Drive not released'}
+        """
+        subprocess.run(['pwsh', '-NoProfile', '-NonInteractive', '-Command', command],
+                       env={**os.environ, 'LAUNCHER': str(LAUNCHER), 'FIRST': str(first), 'SECOND': str(second)},
+                       check=True, timeout=30)
+        self.assertEqual((first / 'work' / 'probe').read_text(), 'first')
 
     def test_cache_override(self):
         cache = self.base / 'cache dir'

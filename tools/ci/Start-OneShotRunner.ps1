@@ -14,6 +14,7 @@ param(
     [Parameter(Mandatory,ParameterSetName='Preview')][switch]$ShowPaths
 )
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/RunnerWorkspace.ps1"
 function Api([string]$Endpoint,[string]$Method='GET') {
     $json=& gh api --method $Method $Endpoint
     if ($LASTEXITCODE -ne 0) {throw "GitHub API failed: $Endpoint"}
@@ -45,7 +46,9 @@ function Get-DefaultRunnerRoot([bool]$CheckDefaultCache) {
 $root=if ($RunnerRoot) {$PSCmdlet.GetUnresolvedProviderPathFromPSPath($RunnerRoot)} else {Get-DefaultRunnerRoot -CheckDefaultCache (!$UpmCacheRoot)}
 $upmCache=if ($UpmCacheRoot) {$PSCmdlet.GetUnresolvedProviderPathFromPSPath($UpmCacheRoot)} else {Join-Path $root 'upm-cache'}
 if ($PSCmdlet.ParameterSetName -eq 'Preview') {
-    [pscustomobject]@{RunnerRoot=$root;UpmCacheRoot=$upmCache}
+    $preview=Get-RunnerWorkspacePaths '?:'
+    [pscustomobject]@{RunnerRoot=$root;UpmCacheRoot=$upmCache;Work=$preview.Work;
+        HostTemp=$preview.HostTemp;UnityProbeLength=$preview.UnityProbeLength}
     return
 }
 
@@ -88,63 +91,67 @@ $archive=Join-Path $root $asset[0].name
 if (!(Test-Path -LiteralPath $archive)) {Invoke-WebRequest -Uri $asset[0].browser_download_url -OutFile $archive}
 if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expectedDigest) {throw 'Runner download checksum mismatch'}
 $instance=Join-Path $root ($target.id.ToString()+'-'+$target.run_attempt+'-'+[guid]::NewGuid().ToString('N').Substring(0,12))
+New-Item -Path $instance -ItemType Directory -ErrorAction Stop | Out-Null
 Expand-Archive -LiteralPath $archive -DestinationPath $instance
-$work=Join-Path $instance 'work'
-$hostTemp=Join-Path $instance 'host-temp'
-[IO.Directory]::CreateDirectory($hostTemp) | Out-Null
-Write-Output "Runner work: $work"
-Write-Output "TEMP/TMP: $hostTemp"
-Write-Output "UPM_CACHE_ROOT: $upmCache"
-if ($SeedRepository) {
-    $seed=(Resolve-Path -LiteralPath $SeedRepository).Path
-    $origin=(& git -C $seed remote get-url origin).Trim().TrimEnd('/')
-    if ($origin -notin @("https://github.com/$Repository","https://github.com/$Repository.git")) {throw 'Seed Git repository has a different origin'}
-    & git -C $seed cat-file -e ($Commit+'^{commit}')
-    if ($LASTEXITCODE -ne 0) {throw 'Exact CI commit is absent from the seed'}
-    $repoName=$Repository.Split('/')[1]
-    $workspace=Join-Path $work "$repoName/$repoName"
-    New-Item -ItemType Directory -Path (Split-Path -Parent $workspace) -Force|Out-Null
-    & git clone --local --no-hardlinks --no-checkout -- $seed $workspace
-    if ($LASTEXITCODE -ne 0) {throw 'Local committed-object seed failed'}
-    & git -C $workspace remote set-url origin "https://github.com/$Repository"
-    if ($LASTEXITCODE -ne 0) {throw 'Cannot restore the canonical GitHub origin'}
-}
-$name="ggf-once-$($target.id)-$($target.run_attempt)-$([guid]::NewGuid().ToString('N').Substring(0,8))"
-$registrationAttempted=$false
-$oldUnity=$env:GGFRAMEWORK_UNITY_EDITOR
-$oldPython=$env:GGFRAMEWORK_PYTHON
-$oldTemp=$env:TEMP
-$oldTmp=$env:TMP
-$oldUpm=$env:UPM_CACHE_ROOT
-Push-Location $instance
-try {
-    $token=(Api "repos/$Repository/actions/runners/registration-token" 'POST').token
-    # Tokens stay in memory/configuration command arguments; never print them or export licenses.
-    $registrationAttempted=$true
-    & ./config.cmd --url "https://github.com/$Repository" --token $token --name $name --labels $label --work $work --ephemeral --unattended --disableupdate
-    if ($LASTEXITCODE -ne 0) {throw 'Ephemeral runner registration failed'}
-    $token=$null
-    $env:GGFRAMEWORK_UNITY_EDITOR=$UnityEditor
-    $env:GGFRAMEWORK_PYTHON=$PythonExecutable
-    $env:TEMP=$hostTemp
-    $env:TMP=$hostTemp
-    $env:UPM_CACHE_ROOT=$upmCache
-    Write-Output "Running one trusted CI job: https://github.com/$Repository/actions/runs/$($target.id)"
-    $listener=Start-Process -FilePath $env:ComSpec -ArgumentList @('/d','/c','run.cmd --once') -WorkingDirectory $instance -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $instance 'runner.log') -RedirectStandardError (Join-Path $instance 'runner.stderr.log')
-    if (!$listener.WaitForExit($JobTimeoutMinutes*60000)) {$listener.Kill($true);$listener.WaitForExit();throw 'One-shot runner timeout'}
-    if ($listener.ExitCode -ne 0) {throw 'Runner process failed; inspect the workflow'}
-} finally {
-    $env:GGFRAMEWORK_UNITY_EDITOR=$oldUnity
-    $env:GGFRAMEWORK_PYTHON=$oldPython
-    $env:TEMP=$oldTemp
-    $env:TMP=$oldTmp
-    $env:UPM_CACHE_ROOT=$oldUpm
-    if ($registrationAttempted) {
-        $remaining=@((Api "repos/$Repository/actions/runners?per_page=100").runners|Where-Object {$_.name -eq $name})
-        foreach ($runner in $remaining) {Api "repos/$Repository/actions/runners/$($runner.id)" 'DELETE'|Out-Null}
-        Write-Output 'One-shot runner registration removed; no service was installed.'
+Invoke-WithRunnerWorkspace $instance {
+    param($Paths)
+    $work=$Paths.Work
+    $hostTemp=$Paths.HostTemp
+    [IO.Directory]::CreateDirectory($hostTemp) | Out-Null
+    Write-Output "Runner work: $work"
+    Write-Output "TEMP/TMP: $hostTemp"
+    Write-Output "UPM_CACHE_ROOT: $upmCache"
+    if ($SeedRepository) {
+        $seed=(Resolve-Path -LiteralPath $SeedRepository).Path
+        $origin=(& git -C $seed remote get-url origin).Trim().TrimEnd('/')
+        if ($origin -notin @("https://github.com/$Repository","https://github.com/$Repository.git")) {throw 'Seed Git repository has a different origin'}
+        & git -C $seed cat-file -e ($Commit+'^{commit}')
+        if ($LASTEXITCODE -ne 0) {throw 'Exact CI commit is absent from the seed'}
+        $repoName=$Repository.Split('/')[1]
+        $workspace=Join-Path $work "$repoName/$repoName"
+        New-Item -ItemType Directory -Path (Split-Path -Parent $workspace) -Force|Out-Null
+        & git clone --local --no-hardlinks --no-checkout -- $seed $workspace
+        if ($LASTEXITCODE -ne 0) {throw 'Local committed-object seed failed'}
+        & git -C $workspace remote set-url origin "https://github.com/$Repository"
+        if ($LASTEXITCODE -ne 0) {throw 'Cannot restore the canonical GitHub origin'}
     }
-    Pop-Location
+    $name="ggf-once-$($target.id)-$($target.run_attempt)-$([guid]::NewGuid().ToString('N').Substring(0,8))"
+    $registrationAttempted=$false
+    $oldUnity=$env:GGFRAMEWORK_UNITY_EDITOR
+    $oldPython=$env:GGFRAMEWORK_PYTHON
+    $oldTemp=$env:TEMP
+    $oldTmp=$env:TMP
+    $oldUpm=$env:UPM_CACHE_ROOT
+    Push-Location $instance
+    try {
+        $token=(Api "repos/$Repository/actions/runners/registration-token" 'POST').token
+        # Tokens stay in memory/configuration command arguments; never print them or export licenses.
+        $registrationAttempted=$true
+        & ./config.cmd --url "https://github.com/$Repository" --token $token --name $name --labels $label --work $work --ephemeral --unattended --disableupdate
+        if ($LASTEXITCODE -ne 0) {throw 'Ephemeral runner registration failed'}
+        $token=$null
+        $env:GGFRAMEWORK_UNITY_EDITOR=$UnityEditor
+        $env:GGFRAMEWORK_PYTHON=$PythonExecutable
+        $env:TEMP=$hostTemp
+        $env:TMP=$hostTemp
+        $env:UPM_CACHE_ROOT=$upmCache
+        Write-Output "Running one trusted CI job: https://github.com/$Repository/actions/runs/$($target.id)"
+        $listener=Start-Process -FilePath $env:ComSpec -ArgumentList @('/d','/c','run.cmd --once') -WorkingDirectory $instance -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $instance 'runner.log') -RedirectStandardError (Join-Path $instance 'runner.stderr.log')
+        if (!$listener.WaitForExit($JobTimeoutMinutes*60000)) {$listener.Kill($true);$listener.WaitForExit();throw 'One-shot runner timeout'}
+        if ($listener.ExitCode -ne 0) {throw 'Runner process failed; inspect the workflow'}
+    } finally {
+        $env:GGFRAMEWORK_UNITY_EDITOR=$oldUnity
+        $env:GGFRAMEWORK_PYTHON=$oldPython
+        $env:TEMP=$oldTemp
+        $env:TMP=$oldTmp
+        $env:UPM_CACHE_ROOT=$oldUpm
+        Pop-Location
+        if ($registrationAttempted) {
+            $remaining=@((Api "repos/$Repository/actions/runners?per_page=100").runners|Where-Object {$_.name -eq $name})
+            foreach ($runner in $remaining) {Api "repos/$Repository/actions/runners/$($runner.id)" 'DELETE'|Out-Null}
+            Write-Output 'One-shot runner registration removed; no service was installed.'
+        }
+    }
 }
 $finishDeadline=[DateTimeOffset]::UtcNow.AddSeconds(120)
 do {

@@ -20,8 +20,13 @@ $output=[IO.Path]::GetFullPath($OutputRoot)
 if (Test-Path -LiteralPath $output) {throw 'Choose a fresh Android output directory'}
 New-Item -ItemType Directory -Path "$output/private","$output/public" | Out-Null
 # Isolate platform settings, the build cache and StreamingAssets from all desktop runs.
-New-Item -Path (Join-Path $HOME ".ggci") -ItemType Directory -Force | Out-Null
-$stage=Join-Path (Join-Path $HOME ".ggci") ('gg-a-'+[guid]::NewGuid().ToString('N').Substring(0,10))
+$stageRoot=if ($env:GITHUB_ACTIONS -eq 'true' -and $env:RUNNER_TEMP) {
+    $env:RUNNER_TEMP
+} else {
+    Join-Path $HOME '.ggci'
+}
+[IO.Directory]::CreateDirectory($stageRoot) | Out-Null
+$stage=Join-Path $stageRoot ('gg-a-'+[guid]::NewGuid().ToString('N').Substring(0,10))
 if (Test-Path -LiteralPath $stage) {throw 'Unexpected staging directory'}
 & git -c core.longpaths=true clone --no-hardlinks --local --no-checkout -- $repo $stage
 if ($LASTEXITCODE) {throw 'Cannot create isolated Android checkout'}
@@ -54,7 +59,7 @@ try {
     if ($LASTEXITCODE) {throw 'Android artifact checks failed'}
     # Only discard this process's newly created checkout, never the project or output directory.
     $resolved=(Resolve-Path -LiteralPath $stage).Path
-    if ((Split-Path $resolved -Parent) -ne (Resolve-Path -LiteralPath (Join-Path $HOME ".ggci")).Path.TrimEnd('\') -or
+    if ((Split-Path $resolved -Parent) -ne (Resolve-Path -LiteralPath $stageRoot).Path.TrimEnd('\') -or
         (Split-Path $resolved -Leaf) -notmatch '^gg-a-[0-9a-f]{10}$' -or
         ((Get-Item -LiteralPath $resolved).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
         throw 'Unexpected staging location'

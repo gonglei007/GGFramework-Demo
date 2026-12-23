@@ -40,7 +40,7 @@ Windows、PowerShell 7.2+、Python 3.10+、Git、已为当前用户激活的 Uni
 
 每次运行和重试都有独立的 runner 标签。没有常驻 runner 时，实际 Unity 作业会一直排队。八个仓库都可以从已审查的 Demo 检出目录启动本机 runner。各仓工作流仍按固定提交加载测试脚本。
 
-### 默认使用 SSD
+### 默认使用 SSD 和短路径
 
 先运行 `./tools/ci/Start-OneShotRunner.ps1 -ShowPaths` 查看本机目录。预览不会创建目录、访问 GitHub 或注册 runner。确认磁盘空间充足后，替换仓库名、提交和 Python 路径执行以下命令。
 
@@ -58,6 +58,10 @@ Windows、PowerShell 7.2+、Python 3.10+、Git、已为当前用户激活的 Uni
 | Actions 检出、Unity 项目和构建 | `<运行号>-<尝试次数>-<随机串>/work` | 每次独立 |
 | 子进程的 `TEMP` 和 `TMP` | 同一实例的 `host-temp` | 每次独立 |
 | Unity 包缓存 `UPM_CACHE_ROOT` | `upm-cache` | 同一根目录下的多次运行复用 |
+
+Windows 启动器在注册前通过 `subst` 将本次实例映射到空闲盘符（从 Z 到 F）。例如选中 Z 时，Actions 使用 `Z:\work`，子进程临时目录为 `Z:\host-temp`，Android 隔离检出使用 `RUNNER_TEMP` 下的独立目录。并发作业各用一个盘符。正常结束或捕获异常后，启动器只解除指向自己实例的映射。无可用盘符时，启动器会在注册前报错，请先检查本机映射。
+
+`-ShowPaths` 用 `?` 表示尚未分配的盘符。`UnityProbeLength` 以 GGResource 在 Unity API Updater 中曾经出错的 YamlDotNet DLL 为例，包含 Actions 重复的两层仓库名。该路径现为 213 个字符，启动时若超过 240 个字符则终止。Git 的 longpaths 设置无法消除 Unity 内部的路径限制。
 
 ### 自定义目录
 

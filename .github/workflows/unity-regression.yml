@@ -59,6 +59,10 @@ jobs:
         run: |
           $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"
           & './tools/ci/Invoke-UnityRegression.ps1' -RepositoryRoot $env:GITHUB_WORKSPACE -OutputRoot $reportRoot
+      - name: Measure Windows Player before and after in D3D11
+        run: |
+          $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"
+          & './tools/ci/Invoke-PlayerPerformance.ps1' -RepositoryRoot $env:GITHUB_WORKSPACE -OutputRoot $reportRoot
       - name: Build and inspect the Android ARM64 IL2CPP development APK
         run: |
           $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"

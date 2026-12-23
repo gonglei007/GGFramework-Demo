@@ -113,6 +113,10 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 ![运行中的 2D 冲击波及实例状态](documents/images/demo-6000.7/effect.png)
 
+## 性能实测
+
+[Windows Player 性能与渲染对照](documents/player-performance.md) · 同一构建对照对象池、UI 局部刷新、图标引用和静态网格合并，逐帧核对工作量与输出。
+
 ## 验证记录
 
 - **2026-12-23 · I3-03 重连复核**　[ab1a179 GitHub Actions](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51258942925) 通过 11/11 阶段。Editor 与 Windows Player 启动与运行期各 82/82，含[重连等待各 10/10、补拉交接各 8/8](documents/showcase-verification.md#ab1a179-远端验收)。Android 开发包检查通过，[真机切后台和切网](documents/android-regression.md#i3-03-真机切后台与切网)待验。

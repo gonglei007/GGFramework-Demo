@@ -1,5 +1,7 @@
 # 客户端启动体验
 
+[重连中登出、换号与关闭大厅的复现步骤](cross-module-regression.md#i3-03-重连中结束会话)
+
 单独克隆 Demo 即可。Unity 从 GitHub 安装固定版本的 ClientStartup `0.1.0-preview.2` 和可选 GGUser 启动适配包 `0.1.0-preview.1`。[ClientStartup 提交 `7c3f47e`](https://github.com/gonglei007/GGFramework-GGClient/commit/7c3f47e9ca44938930c9030b869ed7c4409cc77c) · [认证适配包提交 `a6ace65`](https://github.com/gonglei007/GGFramework-GGUser/commit/a6ace652db0fbdc1a70ddab696833a858312f079)
 
 使用 Unity **6000.7.0f1** 打开 `unity_project`。运行 **GGFramework → Demo → Play Showcase**，首次进入时菜单会生成示例 Bundle。直接打开 `Assets/FrameworkShowcase/Scenes/ClientStartup.unity` 前，请先运行 **Build Sample Bundles**。

@@ -144,6 +144,7 @@
             "Release rejects Lua syntax errors without replacing the live VM",
             "Release reloads installed Lua v2 in a fresh VM",
             "Release cancellation before activation preserves tables",
+            "Release failed candidates preserve the readable table and live Lua reward",
             "Release can decline then repair same-size corruption at the same version",
             "Release rejects incompatible table schema before activation",
             "Release migrates legacy MD5 list to SHA-256 installation",
@@ -285,7 +286,7 @@
       "reports": [
         {
           "source": "Logs/startup-results.txt",
-          "minimum": 74,
+          "minimum": 82,
           "required": [
             "Default entry opens ClientStartup alone before choosing a mode",
             "Startup activates and reads v2",
@@ -360,7 +361,15 @@
             "Reconnect isolation Account replacement starts during the first retry delay after a real disconnect and profile 503",
             "Reconnect isolation Account replacement retires the original session but keeps client services",
             "Reconnect isolation The new account ignores the old connection callbacks and score push",
-            "Reconnect isolation Only the new account receives its first live score update"
+            "Reconnect isolation Only the new account receives its first live score update",
+            "Recovery boundary Logout revokes auth and retires the subscription",
+            "Recovery boundary Logout cancels the waiter and discards the held catch-up",
+            "Recovery boundary New login ignores the previous connection and starts at zero",
+            "Recovery boundary New login accepts exactly one fresh push",
+            "Recovery boundary Shutdown cancels the waiter and discards the held catch-up",
+            "Recovery boundary Repeated shutdown releases startup data and the last shared badge",
+            "Recovery boundary Account switch cancels the waiter and discards the held catch-up",
+            "Recovery boundary Account switch leaves the local replacement offline"
           ],
           "successHeader": true
         }
@@ -488,6 +497,7 @@
             "Release rejects Lua syntax errors without replacing the live VM",
             "Release reloads installed Lua v2 in a fresh VM",
             "Release cancellation before activation preserves tables",
+            "Release failed candidates preserve the readable table and live Lua reward",
             "Release can decline then repair same-size corruption at the same version",
             "Release rejects incompatible table schema before activation",
             "Release migrates legacy MD5 list to SHA-256 installation",
@@ -587,7 +597,7 @@
       "reports": [
         {
           "source": "startup-results.txt",
-          "minimum": 74,
+          "minimum": 82,
           "required": [
             "Default entry opens ClientStartup alone before choosing a mode",
             "Startup activates and reads v2",
@@ -662,7 +672,15 @@
             "Reconnect isolation Account replacement starts during the first retry delay after a real disconnect and profile 503",
             "Reconnect isolation Account replacement retires the original session but keeps client services",
             "Reconnect isolation The new account ignores the old connection callbacks and score push",
-            "Reconnect isolation Only the new account receives its first live score update"
+            "Reconnect isolation Only the new account receives its first live score update",
+            "Recovery boundary Logout revokes auth and retires the subscription",
+            "Recovery boundary Logout cancels the waiter and discards the held catch-up",
+            "Recovery boundary New login ignores the previous connection and starts at zero",
+            "Recovery boundary New login accepts exactly one fresh push",
+            "Recovery boundary Shutdown cancels the waiter and discards the held catch-up",
+            "Recovery boundary Repeated shutdown releases startup data and the last shared badge",
+            "Recovery boundary Account switch cancels the waiter and discards the held catch-up",
+            "Recovery boundary Account switch leaves the local replacement offline"
           ],
           "successHeader": true
         }

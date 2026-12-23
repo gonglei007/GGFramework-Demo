@@ -4,10 +4,28 @@ from pathlib import Path
 import re
 import unittest
 
+from verify_results import check_startup
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
 class ShowcaseEvidenceTests(unittest.TestCase):
+    def test_recovery_boundaries_are_exact_and_shared(self):
+        stages = json.loads((ROOT / 'ci/unity-regression.json').read_text(encoding='utf-8'))['stages']
+        editor, player = [s['reports'][0] for s in stages if s['name'] in ('editor-startup', 'player-startup')]
+        required = editor['required']
+        self.assertEqual(required, player['required'])
+        for report in (editor, player):
+            self.assertEqual(report['minimum'], len(required))
+        rows = ['PASS: ' + name for name in required]
+        check_startup(rows, required)
+        for scenario in ('Logout', 'Account switch', 'Shutdown'):
+            row = f'PASS: Recovery boundary {scenario} cancels the waiter and discards the held catch-up'
+            self.assertIn(row, rows)
+            for replacement in ([], [rows[0]], [row + ' (skipped)'], [row, row]):
+                with self.assertRaises(ValueError):
+                    check_startup([r for r in rows if r != row] + replacement, required)
+
     def test_editor_play_count(self):
         contract = json.loads((ROOT / 'ci/unity-regression.json').read_text(encoding='utf-8'))
         stage = next(s for s in contract['stages'] if s['name'] == 'editor-lifecycle')

@@ -518,6 +518,7 @@ namespace GGFramework.Demo
             void Passed(string message) => rows.Add("PASS: " + message);
             await lobby.VerifyOnlineRecoveryAsync(Passed);
             await lobby.VerifyRetryLogoutAsync(Passed);
+            await lobby.VerifyRecoveryLogoutAsync(Passed);
             var verifyExit = await lobby.PrepareRetryExitAsync(Passed);
             await SceneManager.UnloadSceneAsync(scene);
             await verifyExit();
@@ -553,6 +554,12 @@ namespace GGFramework.Demo
                 "Retry hands off only the new online session", rows);
             await lobby.VerifyRetrySwitchAsync(Passed);
             await SceneManager.UnloadSceneAsync(scene);
+
+            // Switching accounts retires startup data. Exercise shutdown with a fresh live handoff.
+            var closing = new Request(Mode.Online);
+            (scene, lobby) = await LoadLobbyAsync(closing, await Begin(closing));
+            try { await lobby.VerifyRecoveryShutdownAsync(Passed); }
+            finally { await SceneManager.UnloadSceneAsync(scene); }
         }
 
         private async Task VerifyOnlineFailureAsync(Mode mode, string stage, string message, List<string> rows)

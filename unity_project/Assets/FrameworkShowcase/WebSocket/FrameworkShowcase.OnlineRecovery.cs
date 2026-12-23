@@ -192,7 +192,17 @@ namespace GGFramework.Demo
             if (!ShowcaseRecoveryRequests.CanRepeatSocketRequest(route))
                 throw new InvalidOperationException("This socket command cannot be replayed.");
             JsonObject reply = null;
-            socketClient.Request(route, request, data => socketUpdates.Enqueue((generation, () => reply = data)));
+            var hold = route == "score.changes" ? nextCatchUp : null;
+            socketClient.Request(route, request, data => socketUpdates.Enqueue((generation, () =>
+            {
+                if (hold == null) { reply = data; return; }
+                if (data == null) throw new InvalidOperationException("Missing catch-up reply");
+                hold.Release = () => socketUpdates.Enqueue((generation, () =>
+                {
+                    hold.Applied = true;
+                    reply = data;
+                }));
+            })));
             double deadline = Time.realtimeSinceStartupAsDouble + 5;
             while (reply == null && generation == socketGeneration)
             {

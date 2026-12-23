@@ -149,6 +149,8 @@ namespace GGFramework.Demo
                 current.Cursor == 5 && current.Score == 11,
                 "Recovery faults Manual recovery starts a fresh budget and restores one subscription");
 
+            int beforePayment = service.ProfileRequests;
+            int beforeRecovery = current.Runs;
             foreach (int status in new[] { 401, 503 })
             {
                 int received = await ProbePaymentAsync(status);
@@ -157,7 +159,9 @@ namespace GGFramework.Demo
                     throw new Exception("Unexpected mock payment delivery: " + status);
             }
             verify(AuthRefreshSuccesses == accepted + 1 && AuthRefreshFailures == rejected &&
-                service.LoginRequests == logins && LiveReady,
+                service.LoginRequests == logins && service.ProfileRequests == beforePayment &&
+                current.Runs == beforeRecovery && current.Score == 11 && current.Cursor == 5 &&
+                socket.ActiveSubscriptions == 1 && LiveReady,
                 "Recovery faults Payment 401 and 503 each reach the server once without refresh or replay");
 
             unauthorized = AuthUnauthorizedResponses;

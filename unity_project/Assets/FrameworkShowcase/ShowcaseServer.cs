@@ -170,6 +170,7 @@ namespace GGFramework.Demo
             byte[] bytes = File.ReadAllBytes(file);
             // Version 3 serves the published length but one changed byte, exercising digest validation.
             if ((target == "/hot-update/v3/bundle" || target == "/hot-update/releases/table/v2/achieve.zip" ||
+                target == "/hot-update/releases/bundle/v3/manifest.dat" ||
                 target == "/hot-update/releases/asset/v3/Hotfix/Reward_HF.lua") && bytes.Length != 0) bytes[0] ^= 1;
             WriteResponse(stream, "200 OK", "application/octet-stream", bytes);
         }

@@ -99,6 +99,53 @@ namespace GGFramework.Demo.Tests
             Assert.AreEqual(selected, File.ReadAllText(current));
         }
 
+        [Test]
+        public void SetPublisherPinsIndependentVersionsAndRefusesBrokenRollback()
+        {
+            void Publish(string group, string version)
+            {
+                File.WriteAllText(Path.Combine(source, "data"), group + version);
+                ReleasePublisher.Publish(new ReleaseBuild { source = source, output = output, group = group, version = version });
+            }
+            Publish("table", "v1");
+            Publish("bundle", "v7");
+            var groups = new System.Collections.Generic.Dictionary<string, string> { ["table"] = "v1", ["bundle"] = "v7" };
+            string first = ReleasePublisher.PublishSet(output, "spring", groups);
+            var set = JsonUtility.FromJson<ReleaseSet>(File.ReadAllText(first));
+            Assert.AreEqual("v7", set.groups.Single(g => g.group == "bundle").version);
+            Assert.Throws<IOException>(() => ReleasePublisher.PublishSet(output, "spring", groups));
+            Publish("table", "v2");
+            groups["table"] = "v2";
+            string second = ReleasePublisher.PublishSet(output, "summer", groups);
+            string current = Path.Combine(output, "release-sets", "current.json");
+            ReleasePublisher.RollbackSet(output, "spring");
+            Assert.AreEqual(File.ReadAllText(first), File.ReadAllText(current));
+            File.WriteAllText(Path.Combine(output, "table", "v2", "data"), "damaged");
+            Assert.Throws<InvalidDataException>(() => ReleasePublisher.RollbackSet(output, "summer"));
+            Assert.AreNotEqual(File.ReadAllText(second), File.ReadAllText(current));
+            Assert.AreEqual(File.ReadAllText(first), File.ReadAllText(current));
+        }
+
+        [Test]
+        public void SetRejectsDuplicateAndEscapingNamesAndConcurrentOwners()
+        {
+            var entry = new ReleaseInfo { group = "asset", version = "v1", manifestSha256 = new string('a', 64) };
+            var set = new ReleaseSet { version = "v1", groups = new[] { entry, entry } };
+            Assert.Throws<InvalidDataException>(set.Validate);
+            set.groups = new[] { entry };
+            entry.group = "../table";
+            Assert.Throws<InvalidDataException>(set.Validate);
+            HotUpdateManager<Vm> Open() => new HotUpdateManager<Vm>(root, "1.2.3", new[] { "asset" },
+                (_, __) => System.Threading.Tasks.Task.FromResult(new Vm()));
+            using (var owner = Open())
+            {
+                Assert.Throws<IOException>(() => Open());
+                Assert.IsNull(owner.Active);
+            }
+            using var next = Open();
+            Assert.IsNull(next.Active);
+        }
+
         private sealed class Vm : ILuaRuntime, IDisposable
         {
             internal int Loads, Closes;

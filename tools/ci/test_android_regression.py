@@ -30,9 +30,14 @@ class AndroidTests(unittest.TestCase):
         files += ["Releases/legacy.json", "Releases/legacy/tables.txt", "Releases/legacy/items.csv",
                   "Releases/asset/v1/obsolete.txt"]
         for group, names in (("asset", ["Hotfix/Reward_HF.lua"]), ("table", ["achieve.zip", "items.csv"])):
-            for i in range(1, 4):
+            for i in range(1, 5):
                 files.append(f"Releases/{group}/v{i}.json")
                 files.extend(f"Releases/{group}/v{i}/{name}" for name in ["shared.txt", "files.txt"] + names)
+        files.extend(f"Releases/release-sets/{name}.json" for name in
+                     ("v1", "v2", "bad-table", "bad-bundle", "bad-digest", "bad-lua"))
+        for i in (1, 2, 3):
+            files.extend(f"Releases/bundle/v{i}/{name}" for name in
+                         ("files.txt", "manifest.dat", f"showcasehotfix-v{min(i, 2)}"))
         elf = b"\x7fELF\x02\x01" + bytes(12) + b"\xb7\x00"
         libs = "lib/arm64-v8a/"
         entries = {android.BUNDLE + name: b"x" for name in files}
@@ -51,6 +56,9 @@ class AndroidTests(unittest.TestCase):
             check({})
         entries[libs + "libtolua.so"] = elf
         self.assertEqual(check({})["fixtureCount"], len(files))
+        without_set = [name for name in files if name != "Releases/release-sets/v2.json"]
+        with self.assertRaisesRegex(ValueError, "Incomplete fixture index"):
+            check({android.BUNDLE + "android-index.txt": "\n".join(without_set).encode()})
         without_lua = [name for name in files if name != "Releases/asset/v2/Hotfix/Reward_HF.lua"]
         with self.assertRaisesRegex(ValueError, "Incomplete fixture index"):
             check({android.BUNDLE + "android-index.txt": "\n".join(without_lua).encode()})
@@ -66,7 +74,9 @@ class AndroidTests(unittest.TestCase):
         rows = android.verify_round(fresh, "current")["assertions"]
         self.assertGreaterEqual(len(rows), android.STARTUP["minimum"])
         self.assertEqual(rows, ["PASS: " + item for item in android.STARTUP["required"] + android.HOT_UPDATE])
-        for witness in ("Release executes the first Lua patch in ToLua",
+        for witness in ("Release set rolls back table Bundle and Lua together offline",
+                        "Release set recovers all v1 groups after same-size v2 corruption",
+                        "Release executes the first Lua patch in ToLua",
                         "Release updates Lua from 7 to 14 and removes obsolete content",
                         "Release rejects bad Lua digest and keeps active VM",
                         "Release rejects Lua syntax errors without replacing the live VM",

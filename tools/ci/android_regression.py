@@ -68,6 +68,14 @@ def check_payload(apk):
             required.update(f"Releases/table/v{i}/{name}" for name in ("items.csv", "achieve.zip"))
             required.add(f"Releases/asset/v{i}/Hotfix/Reward_HF.lua")
         required.add("Releases/asset/v1/obsolete.txt")
+        required.update(f"Releases/release-sets/{name}.json" for name in
+                        ("v1", "v2", "bad-table", "bad-bundle", "bad-digest", "bad-lua"))
+        for i in (1, 2, 3):
+            required.update(f"Releases/bundle/v{i}/{name}" for name in
+                            ("files.txt", "manifest.dat", f"showcasehotfix-v{min(i, 2)}"))
+        required.update(f"Releases/{group}/v4/{name}" for group, items in (
+            ("table", ("items.csv", "achieve.zip")), ("asset", ("Hotfix/Reward_HF.lua",)))
+                        for name in ("files.txt", "shared.txt", *items))
         require(required.issubset(entries), "Incomplete fixture index")
         return {"abi": ABI, "backend": "IL2CPP", "metadata": meta, "fixtureCount": len(entries)}
 

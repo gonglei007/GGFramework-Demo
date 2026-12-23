@@ -10,7 +10,7 @@ using LuaInterface;
 
 namespace GGFramework.Demo
 {
-    internal static class ReleaseExercise
+    internal static partial class ReleaseExercise
     {
         internal static IEnumerator Run(string server, string root, List<string> passed, CancellationToken token)
         {
@@ -118,6 +118,7 @@ namespace GGFramework.Demo
             ShowcaseSmoke.Check(migrated.Downloaded == 1 && migrated.Selected.Manifest.files[0].hash.Length == 64 &&
                 File.ReadAllText(Path.Combine(migrated.Directory, "items.csv")).Contains("1,5"),
                 "Release migrates legacy MD5 list to SHA-256 installation", passed);
+            await ExerciseSets(server, Path.Combine(root, "sets"), passed, token);
         }
 
         // Minimal numeric sample. No standard libraries or Unity bindings are opened in this isolated VM.

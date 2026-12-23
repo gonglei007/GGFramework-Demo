@@ -29,6 +29,7 @@ namespace GGFramework.Demo
         private readonly string root;
         private readonly BundleVersionStore<BundleManifest> store;
         private NativeBundleLoader currentLoader;
+        internal string ReleaseRoot => Path.Combine(root, "sets");
 
         internal ShowcaseHotUpdate(string server, int maxDownloadRetries = 3)
         {

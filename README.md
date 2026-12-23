@@ -69,7 +69,7 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 - **Core 基础**　金币为零时点「进入 Running」，再发布金币并重试。取出、归还、再取出对象，核对实例 ID。[操作与 API](documents/showcase-guide.md#操作与预期结果)
 - **资源管理**　先做[引用计数验证](#第一次验证)，再试[双组隔离](documents/resource-groups-showcase.md)。点「验证热更切换与回退」，观察 v3 校验失败及 v2 缺失后的 [v1 回退](documents/showcase-guide.md#windows-player-实拍热更回退)。
-- **数据表与 Lua 热更**　同一按钮还会下载数据表 ZIP、逐文件修复、更新 Lua 奖励并演示异常回退。[示例与本地验收](documents/hot-release.md)
+- **统一热更新**　同一按钮还会验证配置表、AssetBundle 和 Lua 的整套激活、失败保护与离线回滚。[示例与验收](documents/hot-release.md)
 - **资源预算 / 队列**　加载 A、B 后 Trim，结束旧范围后再看哪些资源被驱逐。[缓存与排队](documents/resource-budget-guide.md)
 
 ### 网络与用户

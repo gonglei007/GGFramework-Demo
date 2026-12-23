@@ -6,6 +6,48 @@
 
 [复现入口与通过条件](cross-module-regression.md#i3-03-重连中结束会话)在[重试等待的 10 条检查](#i3-03-重连等待与旧回调隔离)之外，新增 8 条重连成功后等待补拉的检查。两端启动契约各 82 条，下方保留 [53d2de2 的 74 项远端验收](#53d2de2-远端验收)和当时的独立克隆记录。重点复核旧等待是否结束、迟到回复能否通过原分发队列、换号后旧资源是否释放。测试范围为桌面，移动设备切网、后台与系统杀进程待验。
 
+### 7da04fa 远端验收
+
+2026-12-23（北京时间）· [Demo 7da04fa](https://github.com/gonglei007/GGFramework-Demo/commit/7da04fa2cc3a9b7a28f3193340b33fc951fb6caa) 在 `main` 上的 [GitHub Actions](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51244664774) 首次运行通过。[实际 Unity 作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51244664774/job/158289517895)使用 Windows 和 Unity 6000.7.0f1，桌面回归 **11/11 阶段通过**。Editor 和 Windows x64 Mono Player 启动与运行期各 **82/82**，其中重连等待各 **10/10**，补拉交接各 **8/8**。
+
+已按[该提交的 CI 清单](https://github.com/gonglei007/GGFramework-Demo/blob/7da04fa2cc3a9b7a28f3193340b33fc951fb6caa/ci/unity-regression.json)核对 `results.json`。两端的 82 项断言一致，以下 18 项在每端各通过一次。序号从 1 开始，对应 `editor-startup` 和 `player-startup` 的断言数组，仅适用于本次报告。
+
+#### 重连等待 10 项
+
+[重连等待测试](https://github.com/gonglei007/GGFramework-Demo/blob/7da04fa2cc3a9b7a28f3193340b33fc951fb6caa/unity_project/Assets/FrameworkShowcase/WebSocket/FrameworkShowcase.ReconnectVerification.cs)在断线且资料请求返回 503 后、首次重试前执行操作。随后投递旧连接的状态通知和截留的真实积分推送，等过重试间隔再检查结果。
+
+| 报告序号 | 操作 | 两端验证结果 |
+| ---: | --- | --- |
+| 42 | 登出前 | 回环服务断开连接，资料请求收到一次 503，恢复进入首次重试等待。 |
+| 43 | 登出 | 服务端撤销会话。超过重试间隔仍未自动登录或重发资料请求。 |
+| 44 | 主动重登 | 同一账号取得新会话，旧连接通知和旧积分推送未改变新会话，积分和游标均为 0。 |
+| 45 | 重登后推送 | 仅有一份有效订阅，首条新推送只加 1 分。 |
+| 50 | 退出前 | 确认真实断线和 503 已发生，在首次重试前卸载大厅。 |
+| 51 | 退出大厅 | 恢复停止，会话退出。迟到通知不能重开连接或触发资料请求。 |
+| 58 | 换号前 | 旧连接已失效，资料请求收到 503，换号发生在首次重试前。 |
+| 59 | 切换账号 | 旧会话和账号作用域失效，全局服务继续运行，新账号使用新的会话。 |
+| 60 | 投递旧消息 | 新账号忽略旧连接状态和积分推送，积分、游标与推送数均为 0。 |
+| 61 | 新账号收分 | 只有新连接收到首条推送，积分和游标变为 1，订阅峰值为 1。 |
+
+#### 补拉交接 8 项
+
+[补拉交接测试](https://github.com/gonglei007/GGFramework-Demo/blob/7da04fa2cc3a9b7a28f3193340b33fc951fb6caa/unity_project/Assets/FrameworkShowcase/WebSocket/FrameworkShowcase.RecoveryBoundaries.cs)在重新订阅后、游标推进前暂扣真实的 `score.changes` 回复。会话结束后按原连接代次将回复放回主线程队列，核对旧等待是否结束、回复是否被丢弃。[三种交接的复现条件](cross-module-regression.md#i3-03-重连中结束会话)
+
+| 报告序号 | 操作 | 两端验证结果 |
+| ---: | --- | --- |
+| 46 | 登出 | 服务端会话已撤销，旧订阅和连接已关闭。 |
+| 47 | 放回旧回复 | 登出结束了旧恢复等待，迟到的补拉回复未应用。 |
+| 48 | 同一账号重登 | 新连接保留一份有效订阅，积分和游标从 0 开始。 |
+| 49 | 重登后推送 | 新推送只生效一次，积分变为 1，旧变更没有重放。 |
+| 62 | 关闭大厅 | 关闭结束了旧恢复等待，迟到的补拉回复被丢弃。 |
+| 63 | 重复关闭 | 连续两次关闭后，根和会话作用域失效，启动数据已释放，共享徽标引用归零。 |
+| 77 | 换号 | 切换会话结束了旧恢复等待，旧连接的补拉回复未应用。 |
+| 78 | [进入本地会话](https://github.com/gonglei007/GGFramework-Demo/blob/7da04fa2cc3a9b7a28f3193340b33fc951fb6caa/unity_project/Assets/FrameworkShowcase/FrameworkShowcase.ClientRuntime.cs) | 旧账号和页面资源已清理，共享徽标保留，新会话保持离线。 |
+
+#### 7da04fa Android APK 检查
+
+同一作业的 `android.json` 确认 ARM64（`arm64-v8a`）IL2CPP 开发包构建成功，ToLua 原生库导出、53 项测试资源和签名检查通过。APK 共 43,471,798 字节，SHA-256 为 `3842e8ec4753902d97c102ee632158a5f5fa5aab529648f34358d08bc8605dc1`。设备运行状态为 `NotRun`，[真机切后台和切网](android-regression.md#i3-03-真机切后台与切网)仍分别待验。重复关闭大厅只覆盖应用内清理，系统杀进程仍待验。
+
 ## 如何核对回归
 
 [I1-06 补测源码](https://github.com/gonglei007/GGFramework-Demo/commit/4416f0baf4b4e90646ffb2f69621fdee83a5c409)与[远端作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/50647533782)对应。下表分别列出本地记录和历史远端结果。复现时检出对应宿主提交，核对同一提交下的锁和 `ci/unity-regression.json`。最后一次锁变更与宿主补测分开追踪，见 [Docs 锁快照](https://github.com/gonglei007/GGFramework-Docs/blob/main/architecture/demo-dependencies.json)。

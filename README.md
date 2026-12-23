@@ -115,6 +115,7 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 ## 验证记录
 
+- **2026-12-23 · I3-03 两个重连时点**　[7da04fa GitHub Actions](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51244664774) 通过 11/11 阶段。Editor 和 Windows Player 启动与运行期各 82/82，其中[重连等待各 10/10、补拉交接各 8/8](documents/showcase-verification.md#7da04fa-远端验收)。Android ARM64 IL2CPP 开发包检查通过，[真机切后台和切网](documents/android-regression.md#i3-03-真机切后台与切网)待验。
 - **2026-12-23 · I3-03 重连等待远端验收**　[53d2de2 GitHub Actions](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51204849183) 通过 11/11 阶段。Editor 与 Windows Player 启动与运行期各 74/74，含[重连等待与旧回调隔离各 10/10](documents/showcase-verification.md#53d2de2-远端验收)。Android ARM64 IL2CPP 开发包构建和签名检查通过，[真机切后台、切网](documents/android-regression.md#i3-03-真机切后台与切网)待验。
 - **2026-12-23 · I3-03 重连等待**　[独立克隆 11/11 阶段](documents/showcase-verification.md#i3-03-重连等待与旧回调隔离)。Editor 和 Windows Player 启动与运行期各 74/74，含旧连接与迟到回调隔离各 10/10。[Android 真机切后台和切网](documents/android-regression.md#i3-03-真机切后台与切网)待验。
 - **2026-12-23 · I3-02 远端验收**　[2e358e6 GitHub Actions](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51102824866) 通过 11/11 阶段。Editor 和 Windows Player 启动与运行期各 64/64，其中[新增故障注入各 10/10](documents/showcase-verification.md#i3-02-联机故障注入)。[Android ARM64 IL2CPP 开发版 APK](documents/showcase-verification.md#android-apk-构建检查) 构建与签名检查通过，未运行真机测试。

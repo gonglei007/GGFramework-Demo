@@ -14,6 +14,8 @@ Player 由 **Build Windows Showcase** 构建。每次追加 `--showcase-output` 
 
 ## I3-03 重连中结束会话
 
+[7da04fa 远端验收](showcase-verification.md#7da04fa-远端验收)列出两端各 82 项启动与运行期断言中，[重连等待 10 项](showcase-verification.md#重连等待-10-项)和[补拉交接 8 项](showcase-verification.md#补拉交接-8-项)的报告序号与结果。
+
 先区分两个时刻。[重试等待](showcase-verification.md#i3-03-重连等待与旧回调隔离)在 503 之后、尚未建连时交接，检索 `Reconnect isolation` 共 10 条。下面的 8 条专测已经重新订阅、补拉还未应用的时刻。
 
 [故障注入](../unity_project/Assets/FrameworkShowcase/WebSocket/FrameworkShowcase.RecoveryBoundaries.cs)让回环服务器实际断线，并在服务端产生 +2 和 +3 两次变化。连接恢复并重新订阅后，在主线程分发前暂扣一次真实的 `score.changes` 回复。此时旧游标未推进，另一个调用方正在等待同一轮恢复。手点断线按钮无法稳定复现这个时序。

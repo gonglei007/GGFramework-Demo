@@ -48,6 +48,8 @@ Get-Content "$out/phone.json"
 
 ## I3-03 真机切后台与切网
 
+[7da04fa 远端 APK 检查](showcase-verification.md#7da04fa-android-apk-检查)通过，设备运行状态仍为 `NotRun`。
+
 [53d2de2 远端 APK 检查](showcase-verification.md#53d2de2-远端验收)通过。`android.json` 的 `deviceRun.result` 为 `NotRun`，以下两项仍需分别在真机上验证。
 
 2026-12-23 · 本轮通过 ADB 检查时未发现已连接设备。以下两项独立于 Windows 回归和 APK 构建检查。运行自动启动套件也不能代替这两项真机操作。

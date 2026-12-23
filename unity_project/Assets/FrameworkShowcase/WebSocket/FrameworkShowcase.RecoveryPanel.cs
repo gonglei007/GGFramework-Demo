@@ -84,7 +84,7 @@ namespace GGFramework.Demo
         private void DrawOnlineRecovery()
         {
             Heading("联机恢复", "验证游戏服会话  →  按需重连  →  恢复订阅  →  补拉遗漏积分");
-            if (StartupSession == null)
+            if (!OnlineEnabled)
             {
                 GUILayout.Label("当前为离线或独立体验。返回启动页，选择 Start online · sign in 交接会话。", textStyle);
                 Button("返回客户端启动", ShowcaseUguiNavigation.ReturnToStartup);
@@ -93,7 +93,7 @@ namespace GGFramework.Demo
 
             var current = online;
             bool running = runtime.State == ClientState.Running;
-            bool idle = !AuthBusy && !changingAccount && !Restoring && current?.PairNextCheck != true;
+            bool idle = !armingDisconnect && !AuthBusy && !changingAccount && !Restoring && current?.PairNextCheck != true;
             if (current != null)
             {
                 GUILayout.BeginVertical(GUI.skin.box);
@@ -123,6 +123,7 @@ namespace GGFramework.Demo
             else if (AuthSignedIn)
                 Button("重新开启联机恢复", OpenShowcaseSocket, idle && running);
 
+            DrawReconnectInterruptions(idle && running);
             DrawRecoveryFaults(idle && running);
             GUILayout.Space(12);
             DrawGameServerAuth();

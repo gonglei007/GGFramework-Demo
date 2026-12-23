@@ -25,6 +25,7 @@ namespace GGFramework.Demo
             internal int Cursor, Score, Replayed, Pushes, Snapshots;
             internal bool InitialProfileValid;
             internal bool PairNextCheck;
+            internal bool WaitingToReconnect;
 
             internal OnlineSession(ClientScope parent, GameServerSession auth, RetryPolicy policy, bool validated)
             {
@@ -42,12 +43,12 @@ namespace GGFramework.Demo
 
         private Task BeginOnlineAsync(bool validated)
         {
-            if (StartupSession == null || !AuthSignedIn || changingAccount || disposed)
+            if (!OnlineEnabled || !AuthSignedIn || changingAccount || disposed)
                 return Task.CompletedTask;
             if (online == null)
             {
                 if (socketWanted) CloseShowcaseSocket();
-                online = new OnlineSession(runtime.Session, StartupSession, retryPolicy, validated);
+                online = new OnlineSession(runtime.Session, authSession, retryPolicy, validated);
                 socketWanted = true;
                 SocketDisconnects = SocketPushCount = SocketConnectionId = 0;
                 SocketEcho = SocketPush = "";
@@ -103,6 +104,7 @@ namespace GGFramework.Demo
         {
             try
             {
+                current.WaitingToReconnect = false;
                 while (runtime.State == ClientState.Suspended) await Awaitable.NextFrameAsync(ct);
                 ct.ThrowIfCancellationRequested();
                 if (!current.InitialProfileValid)
@@ -121,7 +123,15 @@ namespace GGFramework.Demo
                         return RecoveryResult.LoginRequired;
                     if (Array.Exists(replies, r => !r.IsSuccess && r.StatusCode != 503))
                         return RecoveryResult.Exhausted;
-                    if (Array.Exists(replies, r => r.StatusCode == 503)) return RecoveryResult.Retry;
+                    if (Array.Exists(replies, r => r.StatusCode == 503))
+                    {
+                        if (!SocketConnected && retryPolicy.CanRetry(current.Recovery.Attempts - 1))
+                        {
+                            current.WaitingToReconnect = true;
+                            ReportRecovery(current, "资料 503 · 等待重连");
+                        }
+                        return RecoveryResult.Retry;
+                    }
                     var response = replies[0];
                     if (!(ShowcaseServer.ReadJsonObject(response.Body) is JObject profile) ||
                         Value(profile, "platformUid") != current.Auth.UserId ||

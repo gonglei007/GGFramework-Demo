@@ -13,6 +13,10 @@ namespace GGFramework.Demo
         private GameServerSession authSession;
         private GGNetworkGameServerTransport authTransport;
         private ShowcaseServer startupAuthServer;
+        // An explicit switch in the online lobby uses the lobby fixture and a new session.
+        // Keep StartupSession reserved for the original handoff.
+        private string switchedUid;
+        private bool OnlineEnabled => startupAuthServer != null || switchedUid != null;
         private ShowcaseServer AuthServer => startupAuthServer ?? server;
         internal GameServerSession StartupSession => startupAuthServer == null ? null : authSession;
 
@@ -28,18 +32,22 @@ namespace GGFramework.Demo
         public bool AuthLogoutConfirmed { get; private set; }
         public string AuthStatus { get; private set; } = "未登录游戏服";
 
-        public void LoginToShowcaseGameServer()
+        public void LoginToShowcaseGameServer() => _ = SignInAsync();
+
+        private Task SignInAsync()
         {
-            if (AuthSignedIn) return;
-            RunAuth("正在用渠道票据登录游戏服…", async session =>
+            if (AuthSignedIn) return Task.CompletedTask;
+            return RunAuthAsync("正在用渠道票据登录游戏服…", async session =>
             {
                 AuthLogoutConfirmed = false;
-                bool signedIn = await session.LoginAsync(ShowcaseGameServerTicket());
+                var ticket = ShowcaseGameServerTicket();
+                if (switchedUid != null) ticket.channelUid = switchedUid;
+                bool signedIn = await session.LoginAsync(ticket);
                 if (disposed) return;
                 if (signedIn)
                 {
                     await ReadProfile(session);
-                    if (session == StartupSession && AuthSignedIn) await BeginOnlineAsync(false);
+                    if (OnlineEnabled && session == authSession && AuthSignedIn) await BeginOnlineAsync(false);
                 }
                 else SetAuthStatus("登录失败，游戏服未签发会话。");
             });
@@ -159,6 +167,7 @@ namespace GGFramework.Demo
         {
             if (startupAuthServer == null) cleanup.Run("Auth session", () => authSession?.Dispose());
             startupAuthServer = null;
+            switchedUid = null;
             authSession = null;
             cleanup.Run("Auth transport", () => authTransport?.Dispose());
             authTransport = null;
@@ -173,7 +182,7 @@ namespace GGFramework.Demo
             GUILayout.BeginHorizontal();
             Button(AuthNeedsLogin ? "重新登录游戏服" : "登录游戏服", LoginToShowcaseGameServer, idle && !AuthSignedIn && AuthServer != null);
             Button("读取游戏资料", ReadShowcaseGameProfile, idle && AuthSignedIn);
-            Button("登出游戏服", LogoutFromShowcaseGameServer, idle && AuthSignedIn);
+            Button("登出游戏服", LogoutFromShowcaseGameServer, AuthSignedIn && !AuthBusy && !changingAccount);
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             Button("模拟过期并刷新", () => ExpireShowcaseGameToken(false), idle && AuthSignedIn);

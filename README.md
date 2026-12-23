@@ -55,7 +55,7 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 在 **开始体验** 页点击 **GGClient · 运行、切场与恢复**。
 
-- **[联机恢复](documents/client-startup-showcase.md#联机恢复)**　启动页选择 **Start online · sign in**，打开「联机恢复」。先推送积分，再模拟后台断线，等服务端序号从 1 变成 3 后回到前台。确认积分从 1 补到 6，再次同步不会重复加分。再试[联机故障注入](documents/client-startup-showcase.md#联机故障注入)，观察两次断线如何共用重试次数，以及登录、支付失败后为何需要手动操作。
+- **[联机恢复](documents/client-startup-showcase.md#联机恢复)**　启动页选择 **Start online · sign in**，打开「联机恢复」。先推送积分，再模拟后台断线，等服务端序号从 1 变成 3 后回到前台。确认积分从 1 补到 6，再次同步不会重复加分。再试[联机故障注入](documents/client-startup-showcase.md#联机故障注入)，观察两次断线如何共用重试次数，以及登录、支付失败后为何需要手动操作。最后试试[在重连等待时退出大厅、登出或切换账号](documents/client-startup-showcase.md#重连等待时退出或换号)。
 - **[四类资源作用域](documents/client-startup-showcase.md#四类资源作用域)**　进入背包、返回主页，再进入训练场。模拟切场失败时，共享徽标持有数从 4 增至 5 再回到 4。点「退出账号并留在大厅」，观察新会话继续持有同一枚徽标。
 
 - **离线**　进入训练场，等切换完成后点「模拟切场失败」。核对当前场景仍为训练场。
@@ -113,6 +113,7 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 ## 验证记录
 
+- **2026-12-23 · I3-03 重连等待**　[独立克隆 11/11 阶段](documents/showcase-verification.md#i3-03-重连等待与旧回调隔离)。Editor 和 Windows Player 启动与运行期各 74/74，含旧连接与迟到回调隔离各 10/10。[Android 真机切后台和切网](documents/android-regression.md#i3-03-真机切后台与切网)待验。
 - **2026-12-23 · I3-02 远端验收**　[2e358e6 GitHub Actions](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51102824866) 通过 11/11 阶段。Editor 和 Windows Player 启动与运行期各 64/64，其中[新增故障注入各 10/10](documents/showcase-verification.md#i3-02-联机故障注入)。[Android ARM64 IL2CPP 开发版 APK](documents/showcase-verification.md#android-apk-构建检查) 构建与签名检查通过，未运行真机测试。
 - **2026-12-22 · I3-02 联机故障注入**　[独立克隆 11/11 阶段](documents/showcase-verification.md#i3-02-联机故障注入)。Editor 和 Windows Player 启动与运行期各 64/64，含 10 项新增检查，覆盖两次断线、并发刷新、重试上限和登录、模拟支付的单次送达。
 - **2026-12-22 · 联机恢复**　[4729637 远端回归](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51083158782)与独立克隆均通过 11/11 阶段。Editor 与 Windows Player 启动与运行期各 54/54，其中[联机恢复 12/12](documents/showcase-verification.md#i3-01-联机恢复)。

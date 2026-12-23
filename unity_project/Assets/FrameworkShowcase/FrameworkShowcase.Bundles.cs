@@ -28,7 +28,7 @@ namespace GGFramework.Demo
             string checksums = Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles", "HotUpdate",
                 "v3", ShowcaseHotUpdateFixture.ChecksumsFile);
             if (server == null || !File.Exists(checksums) ||
-                !File.Exists(Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles/Releases/legacy.json")))
+                !File.Exists(Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles/Releases/release-sets/v2.json")))
             {
                 HotUpdateReport = "热更示例需要本机回环服务和 Build Sample Bundles 生成的示例包。";
                 return;
@@ -43,8 +43,8 @@ namespace GGFramework.Demo
             {
                 HotUpdateBusy = false;
                 HotUpdateSucceeded = success;
-                HotUpdateReport = (success ? "Bundle 已回退，表格已补齐，Lua 奖励从 7 更新到 14。" : "热更验证失败。") + "\n" + report;
-                Log(success ? "热更验证通过，Bundle 已回退到 v1，数据表和 Lua 保留 v2。" : "热更验证失败：" + report);
+                HotUpdateReport = (success ? "配置、Bundle、Lua 已统一升级到 v2，并验证整套回滚至 v1。" : "热更验证失败。") + "\n" + report;
+                Log(success ? "热更验证通过，配置、Bundle 和 Lua 均已回到 v1。" : "热更验证失败：" + report);
             }));
         }
 

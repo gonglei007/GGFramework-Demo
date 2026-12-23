@@ -69,7 +69,7 @@
       "hash": "594e914e028749bb8a80cf11234a88ebeee1644b"
     },
     "com.gonglei.ggframework.gghotupdate": {
-      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/HotUpdate#hotupdate-v0.1.0-preview.1",
+      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/HotUpdate#hotupdate-v0.1.0-preview.2",
       "depth": 0,
       "source": "git",
       "dependencies": {
@@ -78,16 +78,16 @@
         "com.unity.modules.jsonserialize": "1.0.0",
         "com.unity.modules.unitywebrequest": "1.0.0"
       },
-      "hash": "d97ea7c9b07ff9c4986b860cd9be0573340a65f5"
+      "hash": "9c9706162f67120bb43974de5874d8323a509e0d"
     },
     "com.gonglei.ggframework.gghotupdate.editor": {
-      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/HotUpdate.Editor#hotupdate-editor-v0.1.0-preview.1",
+      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/HotUpdate.Editor#hotupdate-editor-v0.1.0-preview.2",
       "depth": 0,
       "source": "git",
       "dependencies": {
-        "com.gonglei.ggframework.gghotupdate": "0.1.0-preview.1"
+        "com.gonglei.ggframework.gghotupdate": "0.1.0-preview.2"
       },
-      "hash": "d97ea7c9b07ff9c4986b860cd9be0573340a65f5"
+      "hash": "9c9706162f67120bb43974de5874d8323a509e0d"
     },
     "com.gonglei.ggframework.gglua": {
       "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/Lua#lua-v0.1.0-preview.1",

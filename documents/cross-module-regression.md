@@ -14,6 +14,8 @@ Player 由 **Build Windows Showcase** 构建。每次追加 `--showcase-output` 
 
 ## I3-03 重连中结束会话
 
+[c3eb8f4 远端验收](showcase-verification.md#c3eb8f4-远端验收)两端各 82/82。按触发时点查阅[首次重试前的 10 项](showcase-verification.md#c3eb8f4-重连等待-10-项)和[重新订阅后的 8 项](showcase-verification.md#c3eb8f4-补拉交接-8-项)。
+
 [7da04fa 远端验收](showcase-verification.md#7da04fa-远端验收)列出两端各 82 项启动与运行期断言中，[重连等待 10 项](showcase-verification.md#重连等待-10-项)和[补拉交接 8 项](showcase-verification.md#补拉交接-8-项)的报告序号与结果。
 
 先区分两个时刻。[重试等待](showcase-verification.md#i3-03-重连等待与旧回调隔离)在 503 之后、尚未建连时交接，检索 `Reconnect isolation` 共 10 条。下面的 8 条专测已经重新订阅、补拉还未应用的时刻。

@@ -23,13 +23,17 @@ namespace GGFramework.Demo
         {
             private TextAsset payload;
 
-            public LobbyData(string version, string text)
+            public LobbyData(string version, string text, int coins = 0, int reward = 0)
             {
                 Version = version;
+                Coins = coins;
+                Reward = reward;
                 payload = new TextAsset(text);
             }
 
             public string Version { get; }
+            public int Coins { get; }
+            public int Reward { get; }
             public string Text => payload.text;
             public bool IsDisposed => payload == null;
 
@@ -160,7 +164,7 @@ namespace GGFramework.Demo
 
         private Task CheckFixtures(StartupContext _)
         {
-            string fixtures = Path.Combine(BundleDirectory, "HotUpdate/v1/checksums.json");
+            string fixtures = Path.Combine(BundleDirectory, "Releases/release-sets/v1.json");
             if (settings.UpdateEndpoint == null && !File.Exists(fixtures))
                 throw new FileNotFoundException("Build Sample Bundles before starting.");
             return Task.CompletedTask;
@@ -177,8 +181,8 @@ namespace GGFramework.Demo
 
         private async Task PrepareAsync(Request request, StartupContext context)
         {
-            var (version, text) = await LoadDataAsync(request.Mode, context);
-            var data = new LobbyData(version, text);
+            var (version, text, coins, reward) = await LoadDataAsync(request.Mode, context);
+            var data = new LobbyData(version, text, coins, reward);
             if (!context.TryOwn(data, transferOnSuccess: true)) return;
             request.Prepared = data;
             if (request.ExtraResource != null && !context.TryOwn(request.ExtraResource, transferOnSuccess: true)) return;
@@ -195,7 +199,7 @@ namespace GGFramework.Demo
             request.Published = data;
         }
 
-        private async Task<(string Version, string Text)> LoadDataAsync(Mode mode, StartupContext context)
+        private async Task<(string Version, string Text, int Coins, int Reward)> LoadDataAsync(Mode mode, StartupContext context)
         {
             using var server = settings.UpdateEndpoint == null ? new ShowcaseServer(BundleDirectory) : null;
             using var update = new ShowcaseHotUpdate(settings.UpdateEndpoint?.AbsoluteUri ?? server.Address,
@@ -205,6 +209,10 @@ namespace GGFramework.Demo
             var token = deadline.Token;
             try
             {
+                // Keep the existing external Bundle-only contract. The built-in server publishes complete release sets.
+                if (server != null)
+                    return await ReleaseExercise.LoadStartupSetAsync(server.Address, update.ReleaseRoot,
+                        mode == Mode.Fallback, settings.AllowFallback, settings.MaxDownloadRetries, token);
                 await DriveAsync(update.InstallStartupVersion("v1", token), token);
                 string version = mode == Mode.Fallback ? "v3" : "v2";
                 try
@@ -221,7 +229,7 @@ namespace GGFramework.Demo
                 string payload = null;
                 await DriveAsync(update.ReadStartupVersion(version, text => payload = text), token);
                 token.ThrowIfCancellationRequested();
-                return (version, payload);
+                return (version, payload, 0, 0);
             }
             catch (OperationCanceledException) when (!context.CancellationToken.IsCancellationRequested)
             {
@@ -392,7 +400,8 @@ namespace GGFramework.Demo
 #endif
             var normal = new Request(Mode.Normal);
             var normalResult = await Begin(normal);
-            Require(normalResult.State == StartupState.Succeeded && normal.Published?.Version == "v2",
+            Require(normalResult.State == StartupState.Succeeded && normal.Published?.Version == "v2" &&
+                (settings.UpdateEndpoint != null || (normal.Published.Coins == 20 && normal.Published.Reward == 14)),
                 "Startup activates and reads v2", rows);
             var (scene, lobby) = await LoadLobbyAsync(normal, normalResult);
             Require(true, "Normal startup enters the lobby", rows);
@@ -407,7 +416,9 @@ namespace GGFramework.Demo
 
             var fallback = new Request(Mode.Fallback);
             var fallbackResult = await Begin(fallback);
-            Require(fallbackResult.State == StartupState.Succeeded && fallback.Published?.Version == "v1",
+            Require(fallbackResult.State == StartupState.Succeeded && fallback.Published?.Version == "v1" &&
+                (settings.UpdateEndpoint != null || (fallback.Published.Coins == 10 && fallback.Published.Reward == 7 &&
+                    fallback.Published.Text == "GGFramework hot update payload v1")),
                 "Startup rejects corrupt v3 and reads retained v1", rows);
             (scene, lobby) = await LoadLobbyAsync(fallback, fallbackResult);
             await SceneManager.UnloadSceneAsync(scene);

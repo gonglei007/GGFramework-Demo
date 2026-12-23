@@ -16,7 +16,9 @@
         "Assets/StreamingAssets/ShowcaseBundles/showcasegroups-dependency",
         "Assets/StreamingAssets/ShowcaseBundles/HotUpdate/v3/checksums.json",
         "Assets/StreamingAssets/ShowcaseBundles/Releases/table/v1/achieve.zip",
-        "Assets/StreamingAssets/ShowcaseBundles/Releases/asset/v2/delta.zip"
+        "Assets/StreamingAssets/ShowcaseBundles/Releases/asset/v2/delta.zip",
+        "Assets/StreamingAssets/ShowcaseBundles/Releases/release-sets/v2.json",
+        "Assets/StreamingAssets/ShowcaseBundles/Releases/bundle/v2/showcasehotfix-v2"
       ]
     },
     {
@@ -41,7 +43,7 @@
       "reports": [
         {
           "source": "Logs/showcase-smoke-results.txt",
-          "minimum": 124,
+          "minimum": 135,
           "required": [
             "Effects starts an asynchronous GGResource read",
             "Effects plays real hit particles with a resource lease",
@@ -148,6 +150,17 @@
             "Release can decline then repair same-size corruption at the same version",
             "Release rejects incompatible table schema before activation",
             "Release migrates legacy MD5 list to SHA-256 installation",
+            "Release set activates table Bundle and Lua together at v1",
+            "Release set switches all groups to v2 after incremental transfer",
+            "Release set skips an unchanged verified runtime",
+            "Release set rejects a bad table before changing live content",
+            "Release set rejects a corrupt Bundle after preparing tables",
+            "Release set rejects a corrupt script after preparing both other groups",
+            "Release set rejects a verified but invalid Lua candidate",
+            "Release set cancellation disposes the candidate and preserves v2",
+            "Release set reopens all v2 groups offline after rejected updates",
+            "Release set rolls back table Bundle and Lua together offline",
+            "Release set recovers all v1 groups after same-size v2 corruption",
             "Budget cache protects active textures above budget",
             "Budget scope retains A and destroys idle B",
             "Budget LRU touch keeps newest idle A",
@@ -394,7 +407,7 @@
       "reports": [
         {
           "source": "player-smoke-results.txt",
-          "minimum": 123,
+          "minimum": 134,
           "required": [
             "Effects starts an asynchronous GGResource read",
             "Effects plays real hit particles with a resource lease",
@@ -501,6 +514,17 @@
             "Release can decline then repair same-size corruption at the same version",
             "Release rejects incompatible table schema before activation",
             "Release migrates legacy MD5 list to SHA-256 installation",
+            "Release set activates table Bundle and Lua together at v1",
+            "Release set switches all groups to v2 after incremental transfer",
+            "Release set skips an unchanged verified runtime",
+            "Release set rejects a bad table before changing live content",
+            "Release set rejects a corrupt Bundle after preparing tables",
+            "Release set rejects a corrupt script after preparing both other groups",
+            "Release set rejects a verified but invalid Lua candidate",
+            "Release set cancellation disposes the candidate and preserves v2",
+            "Release set reopens all v2 groups offline after rejected updates",
+            "Release set rolls back table Bundle and Lua together offline",
+            "Release set recovers all v1 groups after same-size v2 corruption",
             "Budget cache protects active textures above budget",
             "Budget scope retains A and destroys idle B",
             "Budget LRU touch keeps newest idle A",

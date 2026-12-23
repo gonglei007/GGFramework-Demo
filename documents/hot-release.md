@@ -4,19 +4,34 @@
 
 ## UPM 安装来源
 
-Demo 的 [manifest](../unity_project/Packages/manifest.json) 直接引用 GGResource 仓库中的三个 Git 标签。[锁文件](../unity_project/Packages/packages-lock.json) 将三者固定到同一份 [源码](https://github.com/gonglei007/GGFramework-GGResource/commit/d97ea7c9b07ff9c4986b860cd9be0573340a65f5)。独立检出后首次启动需要 Git 和网络访问。无需下载 Release 附件。
+[manifest](../unity_project/Packages/manifest.json) 通过 UPM 直接引用已发布的 Git 标签。[锁文件](../unity_project/Packages/packages-lock.json) 将两个新版包固定到同一份提交 [9c97061](https://github.com/gonglei007/GGFramework-GGResource/commit/9c9706162f67120bb43974de5874d8323a509e0d)。独立检出 Demo 后可直接用 Unity 6000.7.0f1 打开，首次解析需要 Git 和网络连接。无需同级框架仓库或手工导入附件。
 
-| 包 | 子目录 | GitHub 预发布 |
+| 包 | GitHub 预发布 | 用途 |
 | --- | --- | --- |
-| GGHotUpdate | `/HotUpdate` | [hotupdate-v0.1.0-preview.1](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.1) |
-| GGLua | `/Lua` | [lua-v0.1.0-preview.1](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/lua-v0.1.0-preview.1) |
-| GGHotUpdate.Editor | `/HotUpdate.Editor` | [hotupdate-editor-v0.1.0-preview.1](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.1) |
+| GGHotUpdate | [hotupdate-v0.1.0-preview.2](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.2) | 准备、统一激活、离线恢复和整套回滚 |
+| GGHotUpdate.Editor | [hotupdate-editor-v0.1.0-preview.2](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.2) | 版本集构建及发布端回滚 |
+| GGLua | [lua-v0.1.0-preview.1](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/lua-v0.1.0-preview.1) | 由 Demo 的 ToLua 插件提供解释器 |
 
-GGHotUpdate 依赖宿主已固定的 GGNetwork Transport 和 GGResource Versioning。GGHotUpdate.Editor 依赖 GGHotUpdate。GGLua 的解释器由 Demo 的 ToLua 插件提供。恢复旧版时同时还原 Demo 399c643 的 manifest、锁文件及 Previews 目录。
+## 跨分组验收
+
+[构建脚本](../unity_project/Assets/FrameworkShowcase/Editor/BuildHotReleases.cs) 生成版本集。分组名沿用 `asset` 表示 Lua，`bundle` 表示真实 AssetBundle，`table` 表示配置。默认启动从回环 HTTP 服务安装 v1 后尝试 v2，向大厅交付同一版本的表值、资源文本和 Lua 计算结果。显式配置旧版外部 Bundle 入口时仍走原协议。
+
+[场景脚本](../unity_project/Assets/FrameworkShowcase/HotUpdate/ReleaseExercise.Sets.cs) 在独立临时目录中检查整套切换。为便于重复演示，每次启动创建新目录。离线恢复测试会释放并重新创建管理器，复用同一磁盘目录。
+
+| 场景 | 应读到的内容 |
+| --- | --- |
+| 初次安装和升级 | v1 读取 10、Bundle v1、Grant(7) 返回 7。三组准备完毕后同时切换到 20、Bundle v2、14 |
+| 相同版本 | 校验通过后继续使用同一个运行时 |
+| 表结构错误、Bundle 清单损坏、脚本损坏或语法错误 | 即便前两组准备成功，仍读取整套 v2 |
+| 提交前取消 | 关闭候选 VM，保留旧运行时，离线重开仍为 v2 |
+| 显式回滚 | 不请求服务器即可切回整套 v1，再切回 v2 |
+| 同尺寸损坏 | 将 v2 配置的 20 改成 99，重开时校验失败，三组共同恢复到 v1 |
+
+编辑器和 Windows Player 的冒烟报告需同时满足 [CI 合约](../ci/unity-regression.json) 中的 11 条 `Release set` 断言。Android APK 检查验证版本集和分组文件已打包。设备运行是单独步骤。
 
 ## 体验步骤
 
-1. 用 Unity 6000.7.0f1 打开 `unity_project`。运行 **GGFramework → Demo → Build Sample Bundles**。除了真实 AssetBundle，这一步还会调用 GGHotUpdate.Editor，在 `Assets/StreamingAssets/ShowcaseBundles/Releases/` 构建 table、asset 三版数据和一份旧清单。
+1. 用 Unity 6000.7.0f1 打开 `unity_project`。运行 **GGFramework → Demo → Build Sample Bundles**。除了真实 AssetBundle，这一步还会调用 GGHotUpdate.Editor，在 `Assets/StreamingAssets/ShowcaseBundles/Releases/` 构建 table、bundle、asset 各组内容、版本集、故障样本和一份旧清单。
 2. 运行 **GGFramework → Demo → Modules → Play Feature Lobby**。在资源页点「验证热更切换与回退」。等 Bundle 验证结束后，查看表格、Lua 和旧格式验证结果。服务仅监听本机回环地址，安装在本次体验的临时目录。
 3. 重跑菜单 **Run Smoke Tests**，或 **Build Windows Showcase** 后以 `--showcase-smoke --showcase-output <独立输出目录>` 启动开发版。按 `ci/unity-regression.json` 检查报告中的必需项。
 
@@ -37,6 +52,20 @@ GGHotUpdate 依赖宿主已固定的 GGNetwork Transport 和 GGResource Versioni
 | 迁移 | 读取带前导斜线的旧两列 MD5 清单，本地登记 SHA-256 |
 
 [Android 真机验证](android-regression.md) · [构建样例](../unity_project/Assets/FrameworkShowcase/Editor/BuildHotReleases.cs) · [执行更新](../unity_project/Assets/FrameworkShowcase/HotUpdate/ReleaseExercise.cs) · [旧版 LuaInject 适配器](../unity_project/Assets/ggsource/Scripts/Hotfix/LuaInject.cs) · [EditMode 专项](../unity_project/Assets/FrameworkShowcase/Tests/Editor/HotReleaseTests.cs)
+
+## 2026-12-23 跨组本地验收
+
+Unity 6000.7.0f1 在隔离目录中运行。两个测试副本的 Demo Git 树均为 `c8c46fe9145d87e436b512dc0fd3d301e8eff112`，构建时逐文件比对本地 UPM 包。版本集的四个失败样本用于演示，实际发布只选择通过验证的正常版本。
+
+| 环境 | 结果 |
+| --- | --- |
+| 发布工具 | 用真实构建产物运行 `Tools/HotUpdate/verify_origin.py`。模拟 Bundle 上传中断后旧入口不变，续传只替换总入口，重复发布零写入，整体回滚通过 |
+| CI 脚本 | 24 项测试通过，含缺少版本集入口和跨组回退证据的拒绝测试 |
+| Unity 回归 | `Invoke-UnityRegression.ps1` 的 11 个阶段全部通过，EditMode 280/280，PlayMode 15/15，HotReleaseTests 19 项包含在 EditMode 中 |
+| 编辑器与 Windows x64 | 冒烟分别通过 165 和 164 项，均含 11 条跨组检查。两端启动各通过 82 项，涵盖大厅 v2 数据交接和 v1 整套回退 |
+| Android ARM64 IL2CPP | APK 签名、元数据、libtolua.so 和 84 个索引条目通过检查。另从 APK 内逐个核对 6 套清单及各组文件长度和 SHA-256。未执行真机测试 |
+
+APK SHA-256 为 `57af701b89c6972cd0ea73df856b9858f933f67cf67dab962494f50758827321`。独立试跑时编辑器搜索索引初始化曾报错并触发冒烟超时。正式回归使用现有合约指定的图形模式、超时和断言，完整通过。验证仅使用本地回环服务，未发布至线上源站。
 
 ## 2026-12-22 首次本地压缩包验收
 

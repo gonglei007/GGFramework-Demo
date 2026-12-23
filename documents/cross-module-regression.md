@@ -14,6 +14,8 @@ Player 由 **Build Windows Showcase** 构建。每次追加 `--showcase-output` 
 
 ## I3-03 重连中结束会话
 
+[ab1a179 远端验收](showcase-verification.md#ab1a179-远端验收)两端各 82/82。[首次重试前的 10 项](showcase-verification.md#ab1a179-重连等待-10-项)和[重新订阅后的 8 项](showcase-verification.md#ab1a179-补拉交接-8-项)均在每端各通过一次。
+
 [c3eb8f4 远端验收](showcase-verification.md#c3eb8f4-远端验收)两端各 82/82。按触发时点查阅[首次重试前的 10 项](showcase-verification.md#c3eb8f4-重连等待-10-项)和[重新订阅后的 8 项](showcase-verification.md#c3eb8f4-补拉交接-8-项)。
 
 [7da04fa 远端验收](showcase-verification.md#7da04fa-远端验收)列出两端各 82 项启动与运行期断言中，[重连等待 10 项](showcase-verification.md#重连等待-10-项)和[补拉交接 8 项](showcase-verification.md#补拉交接-8-项)的报告序号与结果。

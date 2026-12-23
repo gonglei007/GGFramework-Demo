@@ -6,6 +6,38 @@
 
 [复现入口与通过条件](cross-module-regression.md#i3-03-重连中结束会话)在[重试等待的 10 条检查](#i3-03-重连等待与旧回调隔离)之外，新增 8 条重连成功后等待补拉的检查。两端启动契约各 82 条，下方保留 [53d2de2 的 74 项远端验收](#53d2de2-远端验收)和当时的独立克隆记录。重点复核旧等待是否结束、迟到回复能否通过原分发队列、换号后旧资源是否释放。测试范围为桌面，移动设备切网、后台与系统杀进程待验。
 
+### ab1a179 远端验收
+
+2026-12-23（北京时间）· [Demo ab1a179](https://github.com/gonglei007/GGFramework-Demo/commit/ab1a1791ede179f01b1f2b8a57ed0b873512b978) 在 `main` 上的 [GitHub Actions](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51258942925) 首次运行通过。[实际 Unity 作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51258942925/job/158336338757)使用 Windows 和 Unity 6000.7.0f1，桌面回归 **11/11 阶段通过**。Editor 和 Windows x64 Mono Player 启动与运行期各 **82/82**，其中重连等待各 **10/10**、补拉交接各 **8/8**。
+
+按[该提交的 CI 清单](https://github.com/gonglei007/GGFramework-Demo/blob/ab1a1791ede179f01b1f2b8a57ed0b873512b978/ci/unity-regression.json)逐条核对 `results.json`，两端 82 项断言一致。下列序号从 1 开始，对应 `editor-startup` 和 `player-startup` 的断言数组。18 项在每端各通过一次。
+
+#### ab1a179 重连等待 10 项
+
+[重连等待测试](https://github.com/gonglei007/GGFramework-Demo/blob/ab1a1791ede179f01b1f2b8a57ed0b873512b978/unity_project/Assets/FrameworkShowcase/WebSocket/FrameworkShowcase.ReconnectVerification.cs)让 WebSocket 断开、资料请求返回 503，在首次重试前执行操作。之后投递迟到的旧连接状态和真实积分推送，等待超过重试间隔再检查。
+
+| 场景 | 报告序号与验证结果 | Editor | Windows Player |
+| --- | --- | ---: | ---: |
+| 登出后重登 | 42 确认进入首次重试等待。43 登出撤销会话并取消重试。44 主动重登后忽略旧状态和积分推送。45 仅保留一份订阅，首条新推送只加 1 分。 | 4/4 | 4/4 |
+| 退出大厅 | 50 确认在等待期间退出。51 卸载大厅后恢复停止，旧回调无法重新建连。 | 2/2 | 2/2 |
+| 切换联机账号 | 58 确认在等待期间换号。59 旧会话释放，全局服务保留。60 新账号忽略旧连接回调和推送。61 只有新连接收到首条有效更新。 | 4/4 | 4/4 |
+
+#### ab1a179 补拉交接 8 项
+
+[补拉交接测试](https://github.com/gonglei007/GGFramework-Demo/blob/ab1a1791ede179f01b1f2b8a57ed0b873512b978/unity_project/Assets/FrameworkShowcase/WebSocket/FrameworkShowcase.RecoveryBoundaries.cs)在重新订阅后、游标推进前暂扣真实的 `score.changes` 回复。会话结束后按原连接代次放回主线程队列。
+
+| 场景 | 报告序号与验证结果 | Editor | Windows Player |
+| --- | --- | ---: | ---: |
+| 登出后重登 | 46 撤销会话和订阅。47 结束等待并丢弃旧回复。48 同一账号重登后积分和游标从 0 开始。49 首条新推送只生效一次。 | 4/4 | 4/4 |
+| 重复关闭大厅 | 62 结束等待并丢弃旧回复。63 连续关闭两次后，启动数据释放，共享徽标引用归零。 | 2/2 | 2/2 |
+| [切换到本地会话](https://github.com/gonglei007/GGFramework-Demo/blob/ab1a1791ede179f01b1f2b8a57ed0b873512b978/unity_project/Assets/FrameworkShowcase/FrameworkShowcase.ClientRuntime.cs) | 77 换号结束旧等待并丢弃补拉回复。78 旧账号和页面资源已清理，新本地会话保持离线。 | 2/2 | 2/2 |
+
+#### ab1a179 Android APK 检查
+
+Android 首次拉取 GGRendering 时连接被重置。依赖导入自动重试后，23 个 Git 包全部就绪，锁文件未变。同一作业的 `android.json` 确认 ARM64（`arm64-v8a`）IL2CPP 开发包构建成功，ToLua 原生库导出、53 项测试资源和签名检查均通过。
+
+APK 共 43,471,778 字节，SHA-256 为 `97c637a1d6f60db0aedc08e5a1ea059d7543c2aa26fa7206025cd695d3f150b0`。设备运行状态为 `NotRun`。[真机切后台、切网](android-regression.md#i3-03-真机切后台与切网)仍分别待验。重复关闭大厅只覆盖应用内清理，系统杀进程仍待验。
+
 ### c3eb8f4 远端验收
 
 2026-12-23（北京时间）· [Demo c3eb8f4](https://github.com/gonglei007/GGFramework-Demo/commit/c3eb8f48a61caed139932073ba51cc1b4c7201d2) 在 `main` 上的 [GitHub Actions](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51249858397) 首次运行通过。[实际 Unity 作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51249858397/job/158311870477)使用 Windows 和 Unity 6000.7.0f1，桌面回归 **11/11 阶段通过**。Editor 与 Windows x64 Mono Player 启动与运行期各 **82/82**，其中重连等待各 **10/10**、补拉交接各 **8/8**。

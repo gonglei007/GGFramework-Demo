@@ -48,6 +48,8 @@ Get-Content "$out/phone.json"
 
 ## I3-03 真机切后台与切网
 
+[ab1a179 远端 APK 检查](showcase-verification.md#ab1a179-android-apk-检查)通过，设备运行状态为 `NotRun`。切后台和切网仍分别待验。
+
 [c3eb8f4 远端 APK 检查](showcase-verification.md#c3eb8f4-android-apk-检查)通过。设备状态仍为 `NotRun`，切后台、切网分别待验。
 
 [7da04fa 远端 APK 检查](showcase-verification.md#7da04fa-android-apk-检查)通过，设备运行状态仍为 `NotRun`。

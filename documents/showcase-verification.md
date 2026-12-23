@@ -4,7 +4,7 @@
 
 ## I3-03 重连中结束会话
 
-[复现入口与通过条件](cross-module-regression.md#i3-03-重连中结束会话)在[重试等待的 10 条检查](#i3-03-重连等待与旧回调隔离)之外，新增 8 条重连成功后等待补拉的检查。两端启动契约各 82 条，下面的 74 条保留为当时的独立克隆记录。重点复核旧等待是否结束、迟到回复能否通过原分发队列、换号后旧资源是否释放。测试范围为桌面，移动设备切网、后台与系统杀进程待验。
+[复现入口与通过条件](cross-module-regression.md#i3-03-重连中结束会话)在[重试等待的 10 条检查](#i3-03-重连等待与旧回调隔离)之外，新增 8 条重连成功后等待补拉的检查。两端启动契约各 82 条，下方保留 [53d2de2 的 74 项远端验收](#53d2de2-远端验收)和当时的独立克隆记录。重点复核旧等待是否结束、迟到回复能否通过原分发队列、换号后旧资源是否释放。测试范围为桌面，移动设备切网、后台与系统杀进程待验。
 
 ## 如何核对回归
 
@@ -13,6 +13,22 @@
 关闭 Domain Reload 后，[Editor 工具](../unity_project/Assets/FrameworkShowcase/Editor/ShowcaseLifecycleTools.cs)连续播放两轮。两份 cycle 报告分别计数，`showcase-lifecycle-results.txt` 复写末轮并附加设置恢复信息。Windows Mono Player 单独运行一轮。三份 Editor 报告不能计为三轮播放。范围仅限所列环境，未覆盖移动真机、IL2CPP 运行时和生产服务。
 
 ## I3-03 重连等待与旧回调隔离
+
+### 53d2de2 远端验收
+
+2026-12-23（北京时间）· [Demo 53d2de2](https://github.com/gonglei007/GGFramework-Demo/commit/53d2de22c78bb150b42582d5202a8e440506d917) 在 `main` 上的 [GitHub Actions 第 2 次运行](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51204849183/attempts/2)通过。[实际 Unity 作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51204849183/job/158213099651)使用 Windows 和 Unity 6000.7.0f1，桌面 **11/11 阶段通过**。Editor 与 Windows x64 Mono Player 启动与运行期各 **74/74**，含 I3-01 联机恢复各 12/12、I3-02 故障注入各 10/10 和 I3-03 重连等待各 **10/10**。后续提交的[补拉交接](#i3-03-重连中结束会话)另增 8 项，分开计数。
+
+按该提交的 [CI 清单](https://github.com/gonglei007/GGFramework-Demo/blob/53d2de22c78bb150b42582d5202a8e440506d917/ci/unity-regression.json)和[测试源码](https://github.com/gonglei007/GGFramework-Demo/blob/53d2de22c78bb150b42582d5202a8e440506d917/unity_project/Assets/FrameworkShowcase/WebSocket/FrameworkShowcase.ReconnectVerification.cs)核对 `results.json`。两端的 74 项断言一致。下表按 `editor-startup` 和 `player-startup` 的断言顺序从 1 编号，对应[逐项验证结果](#重连等待的-10-项断言)。每项在每端恰好通过一次。
+
+| 场景 | 报告位置 | 对应断言 | Editor | Windows Player |
+| --- | --- | --- | ---: | ---: |
+| 登出与主动重登 | 42–45 | 1–4。断线且资料请求返回 503 后，在首次重试前登出。会话撤销且重试取消。主动重登后忽略旧状态与旧积分，只有一份订阅，首次推送只加 1 分。 | 4/4 | 4/4 |
+| 退出大厅 | 46–47 | 5–6。在同一等待窗口卸载大厅。恢复任务停止，迟到通知不能重开连接或触发资料请求。 | 2/2 | 2/2 |
+| 切换账号 | 54–57 | 7–10。在首次重试前换号，旧会话释放，全局服务保留。新账号忽略旧连接状态和积分推送，只有新连接收到第一条有效更新。 | 4/4 | 4/4 |
+
+**Android APK 构建检查**　同一作业的 `android.json` 确认 ARM64（`arm64-v8a`）IL2CPP 开发包构建成功。ToLua 原生库导出、53 项测试资源和签名检查均通过。APK 共 43,452,766 字节，SHA-256 为 `3cd3253599cbc3b1e017e6ef299f051d95aa8f041d42e7cfe2326b77093fe04b`。真机运行状态为 `NotRun`，[切后台与切网](android-regression.md#i3-03-真机切后台与切网)仍分别待验。
+
+### 重连等待独立克隆验收
 
 2026-12-23 · Windows / Unity 6000.7.0f1。在 [Demo 7c93893](https://github.com/gonglei007/GGFramework-Demo/tree/7c938937ff2b11a008dbc3865b488ac755e10204) 的独立克隆上应用本轮代码、测试和 [CI 清单](../ci/unity-regression.json)，沿用原 UPM 依赖。本地回归 **11/11 阶段通过**。[面板操作](client-startup-showcase.md#重连等待时退出或换号) · [断言源码](../unity_project/Assets/FrameworkShowcase/WebSocket/FrameworkShowcase.ReconnectVerification.cs) · [Android 真机记录](android-regression.md#i3-03-真机切后台与切网)
 

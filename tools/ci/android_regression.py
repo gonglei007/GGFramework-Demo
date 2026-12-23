@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 import time
 import uuid
 import zipfile
@@ -17,6 +18,11 @@ ABI = "arm64-v8a"
 BUNDLE = "assets/ShowcaseBundles/"
 CONTRACT = json.loads((ROOT / "ci/unity-regression.json").read_text(encoding="utf-8-sig"))
 STARTUP = next(s for s in CONTRACT["stages"] if s["name"] == "player-startup")["reports"][0]
+SMOKE = next(s for s in CONTRACT["stages"] if s["name"] == "player-smoke")["reports"][0]
+HOT_UPDATE = [s for s in SMOKE["required"] if s.startswith(("Native HTTP loader ", "Hot update ", "Release "))]
+# RewardVm calls LuaDLL wrappers, some of which import tolua_* instead of standard Lua symbols.
+LUA_EXPORTS = {"luaL_newstate", "tolua_loadbuffer", "lua_pcall", "tolua_tolstring", "tolua_getfield",
+               "lua_type", "lua_settop", "lua_pushnumber", "lua_isnumber", "lua_tonumber", "lua_close"}
 
 
 def require(condition, reason):
@@ -38,7 +44,8 @@ def check_payload(apk):
         require(len(names) == len(z.infolist()) and z.testzip() is None, "Corrupt or duplicate APK entries")
         libraries = {p.split("/")[1] for p in names if p.startswith("lib/") and p.endswith(".so")}
         require(libraries == {ABI}, "ARM64-only APK required")
-        for lib in ("libil2cpp.so", "libunity.so"):
+        for lib in ("libil2cpp.so", "libunity.so", "libtolua.so"):
+            require(f"lib/{ABI}/{lib}" in names, "Missing ARM64 library: " + lib)
             with z.open(f"lib/{ABI}/{lib}") as f:
                 header = f.read(20)
                 require(header[:6] == b"\x7fELF\x02\x01" and header[18:20] == b"\xb7\x00",
@@ -76,6 +83,17 @@ def execute(cmd, timeout=60, check=True, env=None):
     return p.stdout.decode("utf-8", "replace").strip()
 
 
+def check_lua_exports(apk, android):
+    nm = android / "NDK/toolchains/llvm/prebuilt/windows-x86_64/bin/llvm-nm.exe"
+    with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(apk) as z:
+        library = Path(tmp) / "libtolua.so"
+        library.write_bytes(z.read(f"lib/{ABI}/libtolua.so"))
+        symbols = execute([nm, "-D", "--defined-only", library])
+        missing = LUA_EXPORTS - {line.split()[-1] for line in symbols.splitlines() if line.strip()}
+        require(not missing, "Missing Lua exports: " + ", ".join(sorted(missing)))
+        return sha256(library)
+
+
 def inspect_apk(apk, android):
     tools = android / "SDK/build-tools/36.0.0"
     badging = execute([tools / "aapt.exe", "dump", "badging", apk])
@@ -86,6 +104,7 @@ def inspect_apk(apk, android):
     java = android / "OpenJDK/bin/java.exe"
     execute([java, "-jar", tools / "lib/apksigner.jar", "verify", apk])
     return {**check_payload(apk), "package": PACKAGE, "launcher": launcher[1],
+            "toluaSha256": check_lua_exports(apk, android),
             "apkSha256": sha256(apk), "bytes": apk.stat().st_size, "signatureVerified": True}
 
 
@@ -93,9 +112,11 @@ def verify_round(content, nonce):
     lines = content.splitlines()
     require(lines[:3] == [nonce, CONTRACT["unityVersion"], "SUCCESS"], "Stale or failed device report")
     rows = lines[3:]
-    require(len(set(rows)) == len(rows) and len(rows) == len(STARTUP["required"]) >= STARTUP["minimum"]
-            and all(s.startswith("PASS: ") for s in rows), "Incomplete startup assertions")
-    require(all("PASS: " + item in rows for item in STARTUP["required"]), "Missing startup witness")
+    expected = STARTUP["required"] + HOT_UPDATE
+    require(len(STARTUP["required"]) >= STARTUP["minimum"] and len(HOT_UPDATE) >= 19,
+            "Incomplete startup or hot update contract")
+    require(len(set(rows)) == len(rows) == len(expected) and set(rows) == {"PASS: " + item for item in expected},
+            "Incomplete startup or hot update assertions")
     return {"nonce": nonce, "assertions": rows}
 
 

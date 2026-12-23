@@ -4,13 +4,46 @@
 
 ## I3-03 重连中结束会话
 
-[复现入口与通过条件](cross-module-regression.md#i3-03-重连中结束会话)在 I3-02 的基础上新增 8 条启动检查。重点复核旧等待是否结束、迟到回复能否通过原分发队列、换号后旧资源是否释放。测试范围为桌面，移动设备切网、后台与系统杀进程待验。
+[复现入口与通过条件](cross-module-regression.md#i3-03-重连中结束会话)在[重试等待的 10 条检查](#i3-03-重连等待与旧回调隔离)之外，新增 8 条重连成功后等待补拉的检查。两端启动契约各 82 条，下面的 74 条保留为当时的独立克隆记录。重点复核旧等待是否结束、迟到回复能否通过原分发队列、换号后旧资源是否释放。测试范围为桌面，移动设备切网、后台与系统杀进程待验。
 
 ## 如何核对回归
 
 [I1-06 补测源码](https://github.com/gonglei007/GGFramework-Demo/commit/4416f0baf4b4e90646ffb2f69621fdee83a5c409)与[远端作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/50647533782)对应。下表分别列出本地记录和历史远端结果。复现时检出对应宿主提交，核对同一提交下的锁和 `ci/unity-regression.json`。最后一次锁变更与宿主补测分开追踪，见 [Docs 锁快照](https://github.com/gonglei007/GGFramework-Docs/blob/main/architecture/demo-dependencies.json)。
 
 关闭 Domain Reload 后，[Editor 工具](../unity_project/Assets/FrameworkShowcase/Editor/ShowcaseLifecycleTools.cs)连续播放两轮。两份 cycle 报告分别计数，`showcase-lifecycle-results.txt` 复写末轮并附加设置恢复信息。Windows Mono Player 单独运行一轮。三份 Editor 报告不能计为三轮播放。范围仅限所列环境，未覆盖移动真机、IL2CPP 运行时和生产服务。
+
+## I3-03 重连等待与旧回调隔离
+
+2026-12-23 · Windows / Unity 6000.7.0f1。在 [Demo 7c93893](https://github.com/gonglei007/GGFramework-Demo/tree/7c938937ff2b11a008dbc3865b488ac755e10204) 的独立克隆上应用本轮代码、测试和 [CI 清单](../ci/unity-regression.json)，沿用原 UPM 依赖。本地回归 **11/11 阶段通过**。[面板操作](client-startup-showcase.md#重连等待时退出或换号) · [断言源码](../unity_project/Assets/FrameworkShowcase/WebSocket/FrameworkShowcase.ReconnectVerification.cs) · [Android 真机记录](android-regression.md#i3-03-真机切后台与切网)
+
+| 验收项 | Editor | Windows x64 Mono Player |
+| --- | ---: | ---: |
+| 启动与运行期 | 74/74 | 74/74 |
+| 其中 I3-01 联机恢复 | 12/12 | 12/12 |
+| 其中 I3-02 故障注入 | 10/10 | 10/10 |
+| 其中 I3-03 重连等待 | 10/10 | 10/10 |
+| 大厅冒烟 | 153 | 152 |
+
+Edit Mode 278/278，Audio Play Mode 15/15，Windows UGUI 14/14。关闭 Domain Reload 后，Editor 两轮各通过 44 项，设置恢复通过 3 项。Windows Player 生命周期通过 44 项。
+
+### 重连等待的 10 项断言
+
+每个场景先截留一条真实的积分推送，让回环服务断开 WebSocket，再让资料请求收到 HTTP 503。确认 ClientRecovery 正在等待首次重试后才中断。操作完成后，通过同一主线程队列依次投递模拟的旧连接成功通知、截留的推送和模拟的旧断线通知。等待配置间隔再加 150 毫秒，检查旧作用域、连接次数、积分和订阅。以下断言在两端均各通过一次。
+
+| 序号 | 场景 | 验证结果 |
+| ---: | --- | --- |
+| 1 | 登出前 | 旧订阅归零，资料校验收到一次 503，恢复只尝试一次。 |
+| 2 | 登出 | 服务端确认撤销会话。超过重试间隔仍未登录，没有新资料请求或自动登录。 |
+| 3 | 主动重登 | 同一账号取得新会话，迟到的连接状态和积分推送未改写新会话，积分和序号均为 0。 |
+| 4 | 重登后推送 | 只订阅一次，第一条新推送只加 1 分。 |
+| 5 | 退出前 | 确认断线及 503 已发生，在第一次重试前开始卸载大厅场景。 |
+| 6 | 退出大厅 | 卸载后会话已退出，客户端和回环连接服务已释放，迟到通知不能重新建连或发起资料请求。 |
+| 7 | 换号前 | 旧连接已失效，503 后的恢复仍在首次重试等待中。 |
+| 8 | 账号交接 | 旧账号作用域失效，启动交接的会话已释放。全局服务继续运行，新账号拥有独立作用域。 |
+| 9 | 新账号隔离 | `local-player-b` 只保留一份有效订阅。投递旧回调后，积分、序号和推送数均为 0。 |
+| 10 | 新账号推送 | 新连接只收到一次有效更新，积分和序号都变为 1，订阅峰值为 1。 |
+
+退出用例实际卸载大厅场景，验证应用内清理。系统杀进程、Android 真机切后台和真实切网不在这轮桌面验收范围内。
 
 ## I3-02 联机故障注入
 

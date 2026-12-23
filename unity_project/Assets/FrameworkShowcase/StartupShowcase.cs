@@ -376,6 +376,12 @@ namespace GGFramework.Demo
                 SceneManager.GetActiveScene() == gameObject.scene && SceneManager.sceneCount == 1 &&
                 FindFirstObjectByType<FrameworkShowcase>() == null && onlineFlow == null,
                 "Default entry opens ClientStartup alone before choosing a mode", rows);
+#if UNITY_ANDROID && GGF_ANDROID_REGRESSION && DEVELOPMENT_BUILD && ENABLE_IL2CPP && !UNITY_EDITOR
+            // Exercise the same Bundle, table and native Lua paths as the lobby before scene handoff.
+            using (var server = new ShowcaseServer(BundleDirectory))
+            using (var update = new ShowcaseHotUpdate(server.Address))
+                await DriveAsync(update.Exercise(rows), CancellationToken.None);
+#endif
             var normal = new Request(Mode.Normal);
             var normalResult = await Begin(normal);
             Require(normalResult.State == StartupState.Succeeded && normal.Published?.Version == "v2",
@@ -509,9 +515,13 @@ namespace GGFramework.Demo
             Require(ReferenceEquals(lobby.StartupSession, online.CreatedSession) && lobby.AuthSignedIn &&
                 lobby.AuthProfileReads == 1 && lobby.StartupSession.UserId == ShowcaseAuthFixture.ChannelUid,
                 "Online lobby reads a protected profile with the handed-off session", rows);
-            await lobby.VerifyOnlineRecoveryAsync(message => rows.Add("PASS: " + message));
-            await lobby.VerifyRecoveryLogoutAsync(message => rows.Add("PASS: " + message));
+            void Passed(string message) => rows.Add("PASS: " + message);
+            await lobby.VerifyOnlineRecoveryAsync(Passed);
+            await lobby.VerifyRetryLogoutAsync(Passed);
+            await lobby.VerifyRecoveryLogoutAsync(Passed);
+            var verifyExit = await lobby.PrepareRetryExitAsync(Passed);
             await SceneManager.UnloadSceneAsync(scene);
+            await verifyExit();
             Require(online.CreatedSession.State == GameServerSessionState.SignedOut && online.CreatedSession.UserId == null,
                 "Leaving the online lobby releases the handed-off session", rows);
 
@@ -542,8 +552,14 @@ namespace GGFramework.Demo
             Require(ReferenceEquals(lobby.StartupSession, replacement.CreatedSession) &&
                 !ReferenceEquals(lobby.StartupSession, old.CreatedSession) && lobby.AuthProfileReads == 1,
                 "Retry hands off only the new online session", rows);
-            await lobby.VerifyRecoveryShutdownAsync(message => rows.Add("PASS: " + message));
+            await lobby.VerifyRetrySwitchAsync(Passed);
             await SceneManager.UnloadSceneAsync(scene);
+
+            // Switching accounts retires startup data. Exercise shutdown with a fresh live handoff.
+            var closing = new Request(Mode.Online);
+            (scene, lobby) = await LoadLobbyAsync(closing, await Begin(closing));
+            try { await lobby.VerifyRecoveryShutdownAsync(Passed); }
+            finally { await SceneManager.UnloadSceneAsync(scene); }
         }
 
         private async Task VerifyOnlineFailureAsync(Mode mode, string stage, string message, List<string> rows)

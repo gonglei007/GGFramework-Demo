@@ -102,6 +102,8 @@ namespace GGFramework.Demo
             var data = StartupData;
             var badge = SharedBadge;
             var service = socketServer;
+            if (data == null || data.IsDisposed || badge == null || !badge.assetObject || badge.refCount <= 0)
+                throw new InvalidOperationException("Shutdown requires live startup data and a shared badge");
             var release = await HoldRecoveryAsync(passed, "Shutdown");
             Shutdown();
             Shutdown();

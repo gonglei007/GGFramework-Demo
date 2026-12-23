@@ -18,19 +18,19 @@ namespace GGFramework.Demo
             passed("Online recovery skips authentication and sockets on offline resume");
         }
 
+        private static async Task WaitUntil(Func<bool> done, string stage)
+        {
+            double deadline = Time.realtimeSinceStartupAsDouble + 15;
+            while (!done())
+            {
+                if (Time.realtimeSinceStartupAsDouble > deadline)
+                    throw new TimeoutException("Online recovery timed out: " + stage);
+                await Awaitable.NextFrameAsync();
+            }
+        }
+
         internal async Task VerifyOnlineRecoveryAsync(Action<string> passed)
         {
-            static async Task WaitUntil(Func<bool> done, string stage)
-            {
-                double deadline = Time.realtimeSinceStartupAsDouble + 15;
-                while (!done())
-                {
-                    if (Time.realtimeSinceStartupAsDouble > deadline)
-                        throw new TimeoutException("Online recovery timed out: " + stage);
-                    await Awaitable.NextFrameAsync();
-                }
-            }
-
             void Verify(bool condition, string title)
             {
                 if (!condition) throw new Exception(title + " / " + online?.Stage + " / " + SocketStatus);

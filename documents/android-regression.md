@@ -7,9 +7,9 @@
 | 证据 | 可以证明 | 还不能证明 |
 | --- | --- | --- |
 | `android.json`，`deviceRun.result = NotRun` | 指定提交成功生成可调试的 ARM64 IL2CPP APK，签名和包内容通过校验 | 手机上能安装、渲染、运行或释放资源 |
-| 本机另存的 `phone.json`，`deviceRun.result = Passed` | 操作者确认的单台设备上，同一 APK 两次启动分别满足启动套件 | 其他机型、生产签名、商店 AAB、真支付、ToLua 插件、长时间内存表现 |
+| 本机另存的 `phone.json`，`deviceRun.result = Passed` | 同一 APK 在一台真机上两次冷启动，分别通过启动套件和热更新套件，包含 ToLua 实际调用 | 其他机型、生产签名、商店 AAB、真支付、完整 Lua 业务绑定、长时间内存表现 |
 
-当前没有真机实跑记录。Windows 的 11 个阶段仍由 `results.json` 单独记录。Android 构建是同一 Unity 作业的后续必过步骤，CI 不连接手机，只上传两个 JSON。看结论时须核对完整作业，失败任务也可能留有部分文件。
+Windows 的 11 个阶段由 `results.json` 单独记录。Android 构建是同一 Unity 作业的后续必过步骤，CI 不连接手机，只上传两个 JSON。真机结果以对应版本的 `phone.json` 为准。旧版报告只覆盖启动套件，不能作为 Lua 热更新证据。
 
 ## 在 Windows 生成开发包
 
@@ -27,7 +27,9 @@ Get-Content "$out/public/android.json"
 
 [构建入口](../unity_project/Assets/FrameworkShowcase/Editor/AndroidRegressionBuild.cs) 在独立检出中执行，忽略未提交改动。它以 ClientStartup 为首场景，重建 Android Bundle，写入提交号和资源索引，只为这个开发包开启 `GGF_ANDROID_REGRESSION`。回环 HTTP 仅允许开发包使用。Android 启动时先从包内读取样本到缓存目录，再由文件接口读取。
 
-[校验脚本](../tools/ci/android_regression.py) 检查独立包名、启动 Activity、可调试标记、签名、唯一 ABI、两份 AArch64 ELF、IL2CPP 元数据、提交号和样本清单（14 个基础文件及热更新样本），记录 APK 字节数和 SHA-256。签名校验只说明开发包签名有效。失败时先看本地 `private/android.log` 和隔离项目的 `Logs/upm.log`，请勿公开原始日志或开发包。
+[校验脚本](../tools/ci/android_regression.py) 检查独立包名、启动 Activity、可调试标记、签名、唯一 ABI、IL2CPP 元数据、提交号与资源索引。它检查 `libil2cpp.so`、`libunity.so` 和 `libtolua.so` 的 AArch64 ELF 头，用 NDK 的 `llvm-nm` 核对 APK 中 Lua 样例所需的 11 个动态导出，分别记录 APK 和 ToLua 的 SHA-256。失败时先看本地 `private/android.log` 和隔离项目的 `Logs/upm.log`，请勿公开原始日志或开发包。
+
+Demo 自带的 [Android 插件](../unity_project/Assets/Plugins/Android/arm64-v8a/libtolua.so.meta) 只对 ARM64 启用。二进制取自 WJSanGuo2 客户端 `841920c59` 的 `Assets/Plugins/Android/libs/arm64-v8a/libtolua.so`，源文件 SHA-256 为 `97307b3dcb9c2cec6da55588c908e2f9d7f6f3643dcb80c71a24bc92d9eebe74`。GGLua 包仍由宿主提供解释器。
 
 ## 有真机时再运行
 
@@ -40,6 +42,19 @@ Get-Content "$out/phone.json"
 ```
 
 1. 脚本只选一个 USB 目标，拒绝常见模拟器、非 ARM64、已有同名包或不明确的安装状态。设备属性只能辅助判断，操作者须确认是实体设备。
-2. 安装并比对设备端 base.apk 的 SHA-256。每轮传入新标识，从应用私有目录读取对应结果，每轮最多等 180 秒。必须匹配 Unity 版本、成功标记和 `player-startup` 的全部必需断言，涵盖版本回退、取消重试、登录会话、前台恢复与断线重连、积分补拉去重、重连中登出与退出、切场换号和最后一份持有释放。条数以当前提交的契约为准。
+2. 安装并比对设备端 base.apk 的 SHA-256。每轮传入新标识，从应用私有目录读取对应结果，每轮最多等 180 秒。核对 Unity 版本、成功标记、`player-startup` 全部断言以及 `player-smoke` 中的回环 Bundle、Hot update 和 Release 断言。手机通过回环 HTTP 读取包内样本，在独立 VM 中执行 [Lua 切换与回退](hot-release.md)。条数以当前提交的契约为准。
 3. 每轮结束执行强制停止，第二轮保留应用数据。两轮冷启动不覆盖自然退出、系统低内存杀进程或真实切后台恢复。安装成功后即使断言失败也会尝试卸载。断线或安装超时应先人工核对并清理本轮测试包，再换新报告路径复测。
 4. 两轮和清理都成功才写新报告。复核提交、APK 摘要、设备型号、Android API、时间和两轮断言后再登记真机证据。不要把模拟测试、离线校验或别的 APK 结果填入真机统计。
+
+## I3-03 真机切后台与切网
+
+2026-12-23 · 本轮通过 ADB 检查时未发现已连接设备。以下两项独立于 Windows 回归和 APK 构建检查。运行自动启动套件也不能代替这两项真机操作。
+
+| 真机场景 | 本次状态 | 复验方法与通过条件 |
+| --- | --- | --- |
+| 系统切后台再回前台 | 未执行（待真机） | 正常打开开发包，联机进入大厅，记下账号、订阅和序号。按系统 Home 键，等超过重试间隔后从最近任务返回。核对实际暂停与恢复日志、会话校验次数和积分。健康连接不重复订阅，恢复后只保留一份有效订阅。 |
+| Wi-Fi 与蜂窝网络切换 | 未执行（待真机和可切换的网络端点） | 使用经过授权的非回环测试服务，记录网络变化与实际连接断开时间。确认进入重连等待后，分别执行退出、登出、切换账号。等超过重试间隔，旧连接不能重新订阅或改写新账号的积分。 |
+
+当前 Demo 使用本机回环地址。切换 Wi-Fi 与蜂窝网络不保证断开回环连接，面板强制断线只验证应用的恢复逻辑。复验时分别登记提交号、APK 摘要、机型、Android 版本、操作时间和脱敏日志。未观察到实际断线时将切网结果保留为待验。
+
+[返回桌面验收记录](showcase-verification.md#i3-03-重连等待与旧回调隔离)

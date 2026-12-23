@@ -32,7 +32,7 @@ ClientStartup 运行阶段、管理交接资源并隔离旧尝试。Demo 提供�
 | 联机进入后让下一次资料请求返回 503 | 回环服务先返回一次 503，ClientRecovery 按配置重试，只读资料请求在第二次恢复。支付和登录不自动重放。 |
 | 模拟过期并刷新，再模拟刷新被拒 | GGUser 负责刷新。需要重新登录时停止恢复，使用“重新登录游戏服”继续。 |
 | 退出账号并留在大厅 | 释放旧账号、场景与页面，回到本地会话的主页。全局共享徽标继续可用。 |
-| 切换账号并返回启动 | 尝试登出游戏服，结束当前会话、连接与练习场景，然后回到启动页。可重新选择离线或联机。回环示例使用单个模拟账号。 |
+| 切换账号并返回启动 | 尝试登出游戏服，结束当前会话、连接与练习场景，然后回到启动页。可重新选择离线或联机。返回启动页后联机默认使用 `local-player`。 |
 | 演练初始化失败、退出重开与旧回调隔离 | 独立运行时注入初始化异常，再启动、重启并交付旧回调。下方逐项报告结果，当前大厅不受影响。 |
 
 大厅按 Resources、Lobby、Network 的顺序注册模块，退出时逆序释放。启动数据和游戏服会话由同一个 `StartupHandoff` 持有，通过 `runtime.Session.Own(handoff)` 交给当前会话。ClientFlow 的每个练习场景使用独立作用域。资料读取和联机恢复分别使用独立的 ClientRecovery，共用启动配置中的重试策略。
@@ -78,7 +78,7 @@ sequenceDiagram
 ```
 
 - [恢复协调](../unity_project/Assets/FrameworkShowcase/WebSocket/FrameworkShowcase.OnlineRecovery.cs)由当前账号的子作用域持有。前台事件与断线通知共用一个 `ClientRecovery`。单独读取资料的 503 重试使用另一个实例，避免把不同操作的结果互相复用。主动断开、登出、换账号和退出会使当前连接的回调失效。
-- [回环服务](../unity_project/Assets/FrameworkShowcase/WebSocket/ShowcaseWebSocketServer.cs)按连接记录订阅，保留最近 32 条积分变更。客户端用最后确认序号请求差量，跳过重复序号，发现缺口时重新同步。超出历史范围时服务端返回当前快照。回环示例只演示单账号接线，生产服务还需独立校验长连接身份与订阅权限。
+- [回环服务](../unity_project/Assets/FrameworkShowcase/WebSocket/ShowcaseWebSocketServer.cs)按连接记录订阅，保留最近 32 条积分变更。客户端用最后确认序号请求差量，跳过重复序号，发现缺口时重新同步。超出历史范围时服务端返回当前快照。回环示例每次只保留一个活动身份，生产服务还需独立校验长连接身份与订阅权限。
 - 开启 `pauseOnBackground` 时，模拟后台按钮和系统事件走同一入口。离线启动、直接打开模块大厅时不创建联机恢复任务，可继续单独操作 [WebSocket 示例](websocket-showcase.md)。完整 Demo 仍安装联机包，纯离线项目的最小依赖保持为 Core 和 ClientStartup。
 
 ### 联机故障注入
@@ -97,6 +97,18 @@ sequenceDiagram
 **重放边界**　[请求规则](../unity_project/Assets/FrameworkShowcase/Auth/ShowcaseRecoveryRequests.cs)只允许资料读取 `/ggaccount/profile` 进入 GGUser 的 401 刷新与重发流程。刷新成功后每个原请求最多重发一次。503 由 ClientRecovery 按 `maxRecoveryRetries` 限制，重复断线不会重置本轮预算。长连接只自动恢复 `score.subscribe` 和 `score.changes`。发放积分、登录、模拟支付及未知请求都不进入自动重放路径。更低的重试上限可能让双断线演示提前停止，可手动恢复。
 
 [双端验收与请求次数](showcase-verification.md#i3-02-联机故障注入) · [HTTP 故障注入](../unity_project/Assets/FrameworkShowcase/Auth/ShowcaseAuthFixture.cs) · [WebSocket 断线与订阅](../unity_project/Assets/FrameworkShowcase/WebSocket/ShowcaseWebSocketServer.cs)
+
+### 重连等待时退出或换号
+
+从 **Start online · sign in** 进入大厅，在 **联机恢复** 面板找到 **重连等待**。先点一次 **推送积分 +1**，记住当前账号和积分。以下三个按钮都先让回环服务断开 WebSocket，再令资料校验返回一次 503，自动在第一次重试前执行所选操作。使用默认的 650 毫秒间隔即可，无需抢点。重试次数或间隔为 0 时没有等待窗口，按钮禁用。
+
+| 操作 | 检查结果 |
+| --- | --- |
+| 等待时登出 | 旧连接关闭，服务端撤销会话。等超过一个重试间隔，仍需主动登录。重新登录后积分从 0 开始，推送一次只加 1。 |
+| 等待时切换账号 | 留在大厅，在 `local-player` 和 `local-player-b` 间切换。旧账号与所属场景释放，新账号重新登录并建立一份订阅。再次推送，确认新账号只收到自己的积分。 |
+| 等待时退出大厅 | 回到启动页。等超过一个重试间隔，不会自动进入旧大厅。可重新选择离线或联机。 |
+
+[中断演练](../unity_project/Assets/FrameworkShowcase/WebSocket/FrameworkShowcase.ReconnectInterruption.cs)复用真实登出、账号作用域替换和大厅退出路径。两次连接的服务端编号可能相同，客户端按连接代次和当前作用域派发消息。自动化还会延后投递旧连接的真实积分推送，并注入迟到的连接和断线通知。[桌面检查明细](showcase-verification.md#i3-03-重连等待与旧回调隔离) · [Android 真机记录](android-regression.md#i3-03-真机切后台与切网)
 
 ### 四类资源作用域
 
@@ -174,7 +186,7 @@ sequenceDiagram
 
 启动阶段仍由 `StartupFlow` 编排。回退要求先成功安装 v1，因此该示例需要能访问更新服务以取得基线。配置错误会在启动页显示。自定义 Player 构建是否允许明文 HTTP 由 Unity 的 Player Settings 决定，远程服务可使用 HTTPS。
 
-自动验证使用随仓库提供的配置。运行菜单 **Run Startup Smoke Tests**，或执行 `GGFrameworkDemo.exe --showcase-startup --showcase-output <目录>`。Editor 与 Windows Player 均验证 ClientStartup 为首场景、选择前大厅尚未创建、离线跳过认证、联机会话交接，以及切换为活动大厅后卸载启动场景。联机恢复专项还会检查事件合并、刷新、重订阅、差量与快照恢复。[联机恢复实测](showcase-verification.md#i3-01-联机恢复) · [故障注入实测](showcase-verification.md#i3-02-联机故障注入)
+自动验证使用随仓库提供的配置。运行菜单 **Run Startup Smoke Tests**，或执行 `GGFrameworkDemo.exe --showcase-startup --showcase-output <目录>`。Editor 与 Windows Player 均验证 ClientStartup 为首场景、选择前大厅尚未创建、离线跳过认证、联机会话交接，以及切换为活动大厅后卸载启动场景。联机恢复专项还会检查事件合并、刷新、重订阅、差量与快照恢复。[联机恢复实测](showcase-verification.md#i3-01-联机恢复) · [故障注入实测](showcase-verification.md#i3-02-联机故障注入) · [重连等待与旧回调](showcase-verification.md#i3-03-重连等待与旧回调隔离)
 
 还会检查大厅卸载释放、初始化失败清理、热更回退与迟到结果隔离。[本地资源交接验收](showcase-verification.md#clientstartup-资源交接独立克隆验收) · [上一版远端验收](showcase-verification.md#clientstartup-接入的远端-unity-regression)
 

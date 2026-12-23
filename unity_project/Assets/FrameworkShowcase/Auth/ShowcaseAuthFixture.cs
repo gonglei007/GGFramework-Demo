@@ -3,11 +3,13 @@ using Newtonsoft.Json.Linq;
 
 namespace GGFramework.Demo
 {
-    // Single test account and in-memory credentials for the loopback fixture.
+    // Two test identities, one active set of in-memory credentials for the loopback fixture.
     internal sealed class ShowcaseAuthFixture
     {
         internal const string Channel = "showcase";
         internal const string ChannelUid = "local-player";
+        internal const string OtherUid = "local-player-b";
+        private string activeUid;
         internal const string ChannelTicket = "showcase-local-ticket";
         internal const string Login = "/ggaccount/token";
         internal const string Profile = "/ggaccount/profile";
@@ -72,8 +74,10 @@ namespace GGFramework.Demo
                             nextLoginFailure = 0;
                             return failure == 401 ? Rejected("mock login denied") : Unavailable();
                         }
-                        if (Value(request, "channel") != Channel || Value(request, "channelUid") != ChannelUid ||
+                        string uid = Value(request, "channelUid");
+                        if (Value(request, "channel") != Channel || (uid != ChannelUid && uid != OtherUid) ||
                             Value(request, "channelToken") != ChannelTicket) return Rejected("invalid login ticket");
+                        activeUid = uid;
                         previousRefresh = null;
                         return IssueTokens();
                     case Profile:
@@ -89,7 +93,7 @@ namespace GGFramework.Demo
                             unavailableReplies++;
                             return Unavailable();
                         }
-                        return ("200 OK", new JObject { ["platformUid"] = ChannelUid, ["coins"] = 128, ["sessionGeneration"] = generation });
+                        return ("200 OK", new JObject { ["platformUid"] = activeUid, ["coins"] = 128, ["sessionGeneration"] = generation });
                     case Refresh:
                         if (refresh == null || Value(request, "refreshToken") != refresh)
                         {
@@ -126,7 +130,7 @@ namespace GGFramework.Demo
             refreshRevoked = false;
             return ("200 OK", new JObject
             {
-                ["platformUid"] = ChannelUid,
+                ["platformUid"] = activeUid,
                 ["platformToken"] = access,
                 ["refreshToken"] = refresh,
                 ["sessionGeneration"] = ++generation
@@ -136,7 +140,7 @@ namespace GGFramework.Demo
         private void Clear()
         {
             unavailableProfiles = 0;
-            access = refresh = previousRefresh = null;
+            activeUid = access = refresh = previousRefresh = null;
             expires = DateTime.MinValue;
             refreshRevoked = false;
         }

@@ -21,6 +21,27 @@ class EvidenceTests(unittest.TestCase):
         p.write_text('<test-run ' + ' '.join(f'{k}="{v}"' for k, v in attrs.items()) + '><test-case fullname="Release" result="Passed"/></test-run>', encoding='utf-8')
         return p
 
+    def test_paired_evidence_requires_both_sides_and_named_cases(self):
+        from verify_results import check_controls, CONTROL_NAMES
+        contract = json.loads((Path(__file__).resolve().parents[2] / 'ci/unity-regression.json').read_text())
+        stage, = [s for s in contract['stages'] if s['name'] == 'core-editmode']
+        tests = [{'name': 'GGFramework.Demo.Tests.FailureControlTests.' + name} for name in CONTROL_NAMES]
+        reports = [{'cases': tests}]
+        for spec in stage['reports']:
+            reports.append(dict(requiredEvidence=spec['required'],
+                                assertions=['PASS: ' + s for s in spec['required']]))
+        timing = self.root / 'core-editmode-4.txt'
+        timing.write_text('SUCCESS\nx\ny\nHz 1000\nbefore 8,8,8,8,8,8,8,8\nafter 1,1,1,1,1,1,1,1\n')
+        check_controls(dict(reports=reports), self.root)
+        for index in range(len(reports)):
+            bad = copy.deepcopy(reports)
+            bad[index]['assertions' if index else 'cases'].pop()
+            with self.assertRaises(ValueError):
+                check_controls(dict(reports=bad), self.root)
+        timing.write_text('SUCCESS\nx\ny\nHz 1000\nbefore 8\nafter 1\n')
+        with self.assertRaises(ValueError):
+            check_controls(dict(reports=reports), self.root)
+
     def test_real_case_required(self):
         self.assertEqual(nunit_result(self.xml(), 1)['passed'], 1)
         with self.assertRaises(ValueError):

@@ -76,6 +76,9 @@ namespace GGFramework.Demo
             await WaitUntil(() => current.Cursor == 4, "push after replay");
             Verify(current.Score == 7 && current.Replayed == 2 && current.Pushes == 2 && current.Subscriptions == 2,
                 "Online recovery avoids duplicate credit and keeps the new subscription live");
+            Verify(ReferenceEquals(current, online) && ReferenceEquals(current.Auth, StartupSession) &&
+                CurrentPage.Name == "Home" && current.Cursor == 4 && socketServer.ActiveSubscriptions == 1 &&
+                SharedBadge.refCount == 3 && AuthSignedIn, "Journey Resume keeps the same lobby and session at cursor four");
             DropShowcaseSocketFromServer();
             await WaitUntil(() => current.Connections == 3 && !Restoring, "foreground disconnect");
             Verify(LiveReady && current.Subscriptions == 3 && current.Cursor == 6 &&

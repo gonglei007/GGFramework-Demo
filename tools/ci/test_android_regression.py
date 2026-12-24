@@ -10,12 +10,22 @@ from zipfile import ZipFile
 import android_regression as android
 
 
-def startup(nonce):
+def startup(nonce, pid="101"):
     rows = ["PASS: " + item for item in android.STARTUP["required"] + android.HOT_UPDATE]
-    return "\n".join([nonce, android.CONTRACT["unityVersion"], "SUCCESS", *rows])
+    return "\n".join([nonce, pid, android.CONTRACT["unityVersion"], "SUCCESS", *rows])
 
 
 class AndroidTests(unittest.TestCase):
+    def test_business_guide_matches_contract(self):
+        root = android.ROOT / "documents"
+        guide = (root / "android-regression.md").read_text(encoding="utf-8")
+        self.assertIn(f"{len(android.STARTUP['required'])} 条启动断言和 {len(android.HOT_UPDATE)} 条热更", guide)
+        flow = (root / "cross-module-regression.md").read_text(encoding="utf-8")
+        for stage in android.CONTRACT["stages"]:
+            if stage["name"] in ("player-smoke", "editor-smoke"):
+                count = sum(s.startswith("Release ") for s in stage["reports"][0]["required"])
+                self.assertIn(f"各包含 {count} 条以 `Release ` 开头", flow)
+
     def test_missing_native_lua_binding(self):
         stream = io.BytesIO()
         with ZipFile(stream, "w") as z:
@@ -87,7 +97,9 @@ class AndroidTests(unittest.TestCase):
 
     def test_stale_failed_truncated_duplicate_or_substituted(self):
         fresh = startup("current")
-        rows = android.verify_round(fresh, "current")["assertions"]
+        rows = android.verify_round(fresh, "current", "101")["assertions"]
+        with self.assertRaises(ValueError):
+            android.verify_round(fresh, "current", "102")
         self.assertGreaterEqual(len(rows), android.STARTUP["minimum"])
         self.assertEqual(rows, ["PASS: " + item for item in android.STARTUP["required"] + android.HOT_UPDATE])
         for witness in ("Release set rolls back table Bundle and Lua together offline",
@@ -117,15 +129,17 @@ class AndroidTests(unittest.TestCase):
                         "Release reloads installed Lua v2 in a fresh VM"):
             self.assertIn(witness, android.HOT_UPDATE)
             with self.assertRaisesRegex(ValueError, "hot update assertions"):
-                android.verify_round(fresh.replace("PASS: " + witness, "PASS: placeholder"), "current")
+                android.verify_round(fresh.replace("PASS: " + witness, "PASS: placeholder"), "current", "101")
         for invalid in (startup("previous"), fresh.replace("SUCCESS", "FAILURE"),
                         fresh.rsplit("\n", 1)[0], fresh + "\n" + fresh.splitlines()[3],
                         fresh.rsplit("\n", 1)[0] + "\nPASS: placeholder"):
             with self.assertRaises(ValueError):
-                android.verify_round(invalid, "current")
+                android.verify_round(invalid, "current", "101")
 
     def setUp(self):
         self.commands = []
+        self.pids = iter(["101", "102"])
+        self.stopped = "code:1"
         self.target = {"ro.product.cpu.abilist": android.ABI, "ro.product.model": "phone",
                        "ro.hardware": "arm", "ro.build.version.sdk": "35"}
         self.packages = "package:android"
@@ -140,12 +154,17 @@ class AndroidTests(unittest.TestCase):
         self.assertTrue(cmd.startswith("adb -s test "))
         if "getprop" in cmd:
             return self.target.get(command[-1], "")
+        if "pidof" in cmd:
+            if "echo code:" in cmd:
+                return self.stopped
+            self.report_pid = next(self.pids)
+            return self.report_pid
         if "am start" in cmd:
             self.nonce = command[-1]
             return "Status: ok"
         if "run-as" in cmd:
             self.assertEqual(command[-1], f"files/{self.nonce}.txt")
-            return startup(self.nonce)
+            return startup(self.nonce, self.report_pid)
         for key, value in (("get-state", "device"), ("pm list packages", self.packages),
                            ("pm list users", "UserInfo{0:Owner:13}"), ("get-current-user", "0"),
                            ("install", "Success"), ("pm path", "package:/data/app/test/base.apk"),
@@ -178,6 +197,14 @@ class AndroidTests(unittest.TestCase):
         self.assertNotEqual(first["nonce"], second["nonce"])
         self.assertEqual(sum("force-stop" in cmd for cmd in self.commands), 2)
         self.assertIn("uninstall", self.commands[-1])
+
+    def test_process_reuse_restart_and_unconfirmed_stop_are_rejected(self):
+        for pids, stop in [(["3", "3"], "code:1"),
+                           (["3", "3"], ""), (["3", "3"], "code:127")]:
+            self.pids, self.stopped = iter(pids), stop
+            with self.assertRaises(ValueError):
+                self.usb()
+            self.assertIn("uninstall", self.commands[-1])
 
     def test_ci_only_collects_build_report(self):
         workflow = (android.ROOT / ".github/workflows/unity-regression.yml").read_text(encoding="utf-8")

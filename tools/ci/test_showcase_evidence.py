@@ -26,6 +26,18 @@ class ShowcaseEvidenceTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     check_startup([r for r in rows if r != row] + replacement, required)
 
+    def test_both_clients_require_three_ordered_rounds(self):
+        stages = json.loads((ROOT / 'ci/unity-regression.json').read_text(encoding='utf-8'))['stages']
+        for stage in ('editor-startup', 'player-startup'):
+            required = next(s for s in stages if s['name'] == stage)['reports'][0]['required']
+            rounds = [f'Journey Battle {i} ends once and returns all round resources' for i in range(1, 4)]
+            self.assertEqual([r for r in required if r.startswith('Journey Battle')], rounds)
+            rows = ['PASS: ' + r for r in required]
+            i, j = (required.index(r) for r in rounds[:2])
+            rows[i], rows[j] = rows[j], rows[i]
+            with self.assertRaises(ValueError):
+                check_startup(rows, required)
+
     def test_editor_play_count(self):
         contract = json.loads((ROOT / 'ci/unity-regression.json').read_text(encoding='utf-8'))
         stage = next(s for s in contract['stages'] if s['name'] == 'editor-lifecycle')

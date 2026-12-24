@@ -9,7 +9,11 @@
 | `android.json`，`deviceRun.result = NotRun` | 指定提交成功生成可调试的 ARM64 IL2CPP APK，签名和包内容通过校验 | 手机上能安装、渲染、运行或释放资源 |
 | 本机另存的 `phone.json`，`deviceRun.result = Passed` | 同一 APK 在一台真机上两次冷启动，分别通过启动套件和热更新套件，包含 ToLua 实际调用 | 其他机型、生产签名、商店 AAB、真支付、完整 Lua 业务绑定、长时间内存表现 |
 
-Windows 的 11 个阶段由 `results.json` 单独记录。Android 构建是同一 Unity 作业的后续必过步骤，CI 不连接手机，只上传两个 JSON。真机结果以对应版本的 `phone.json` 为准。旧版报告只覆盖启动套件，不能作为 Lua 热更新证据。
+Windows 的 11 个阶段由 `results.json` 单独记录。Android 构建是同一 Unity 作业的后续必过步骤，CI 不连接手机，归档 results.json、performance.json 与 android.json。真机结果以对应版本的 `phone.json` 为准。旧版报告只覆盖启动套件，不能作为 Lua 热更新证据。
+
+## 真机记录边界
+
+当前每轮要求 90 条启动断言和 61 条热更相关断言。请保留本地同次构建的 `public/android.json` 与 `phone.json`。后者包含已安装 APK 摘要、进程号、停止标志与卸载结果。仅限授权测试机，不上传序列号或私有日志。详见[证据登记和待测项](https://github.com/gonglei007/GameDevMind/blob/main/docs/工程专题/GGFramework完整业务流程与真机验证.md#真机复测)。
 
 从 GGHotUpdate preview.4 起，Android 回环服务的资源索引包含增量 ZIP。APK 检查器要求 table、bundle、asset 三个 v2 描述符都指向 v1 基线，并逐一比对包内 delta.zip 的长度与 SHA-256。运行时的断点、错误响应和限并发验证见[下载回归](hot-release.md)。
 
@@ -44,8 +48,8 @@ Get-Content "$out/phone.json"
 ```
 
 1. 脚本只选一个 USB 目标，拒绝常见模拟器、非 ARM64、已有同名包或不明确的安装状态。设备属性只能辅助判断，操作者须确认是实体设备。
-2. 安装并比对设备端 base.apk 的 SHA-256。每轮传入新标识，从应用私有目录读取对应结果，每轮最多等 180 秒。核对 Unity 版本、成功标记、`player-startup` 全部断言以及 `player-smoke` 中的回环 Bundle、Hot update 和 Release 断言。手机通过回环 HTTP 读取包内样本，在独立 VM 中执行 [Lua 切换与回退](hot-release.md)。条数以当前提交的契约为准。
-3. 每轮结束执行强制停止，第二轮保留应用数据。两轮冷启动不覆盖自然退出、系统低内存杀进程或真实切后台恢复。安装成功后即使断言失败也会尝试卸载。断线或安装超时应先人工核对并清理本轮测试包，再换新报告路径复测。
+2. 安装并比对设备端 base.apk 的 SHA-256。每轮传入新标识，核对 ADB 观测进程号与应用写入的进程号，从应用私有目录读取对应结果，每轮最多等 180 秒。核对 Unity 版本、成功标记、`player-startup` 全部断言以及 `player-smoke` 中的回环 Bundle、Hot update 和 Release 断言。手机通过回环 HTTP 读取包内样本，在独立 VM 中执行 [Lua 切换与回退](hot-release.md)。条数以当前提交的契约为准。
+3. 每轮结束执行强制停止，要求 pidof 明确返回进程不存在，第二轮保留应用数据并使用不同的进程号和标识。两轮冷启动不覆盖自然退出、系统低内存杀进程或真实切后台恢复。安装成功后即使断言失败也会尝试卸载。断线或安装超时应先人工核对并清理本轮测试包，再换新报告路径复测。
 4. 两轮和清理都成功才写新报告。复核提交、APK 摘要、设备型号、Android API、时间和两轮断言后再登记真机证据。不要把模拟测试、离线校验或别的 APK 结果填入真机统计。
 
 ## I3-03 真机切后台与切网

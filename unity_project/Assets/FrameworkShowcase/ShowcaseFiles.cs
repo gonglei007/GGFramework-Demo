@@ -55,7 +55,9 @@ namespace GGFramework.Demo
                 Debug.LogException(e);
                 result = "FAILURE\n" + e.GetType().Name;
             }
-            System.IO.File.WriteAllText(path + ".tmp", nonce + "\n" + Application.unityVersion + "\n" + result);
+            using var process = new AndroidJavaClass("android.os.Process");
+            int pid = process.CallStatic<int>("myPid");
+            System.IO.File.WriteAllText(path + ".tmp", nonce + "\n" + pid + "\n" + Application.unityVersion + "\n" + result);
             System.IO.File.Move(path + ".tmp", path);
             Application.Quit();
             return true;

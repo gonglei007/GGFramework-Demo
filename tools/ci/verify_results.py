@@ -45,7 +45,14 @@ def nunit_result(path: Path, minimum: int) -> dict:
     return {'kind': 'nunit', **counts, 'cases': [{'name': c.get('fullname'), 'result': c.get('result')} for c in cases]}
 
 
+def check_journey(assertions, required):
+    ordered = ['PASS: ' + name for name in required if name.startswith('Journey ')]
+    if [row for row in assertions if row.startswith('PASS: Journey ')] != ordered:
+        raise ValueError('Incomplete or reordered business journey')
+
+
 def check_startup(assertions, required):
+    check_journey(assertions, required)
     # Other stages can specify a sample of witnesses. Startup lists every assertion.
     expected = {'PASS: ' + name for name in required}
     if len(expected) != len(required) or len(assertions) != len(expected) or set(assertions) != expected:

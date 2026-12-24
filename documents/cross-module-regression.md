@@ -28,6 +28,14 @@ Player 由 **Build Windows Showcase** 构建。每次追加 `--showcase-output` 
 
 Demo 验证 WebSocket 之上的会话与业务恢复，后台断线由样例主动触发。UDP 对照另行启动，在回环链路注入丢包和乱序。两组实验没有共用传输层，不能据此认定 GGNetwork 提供移动预测或已经验证真实无线网络。
 
+## 结算结果未知时
+
+在 Editor 和 Windows Player 的启动报告中搜索 `Recovery faults Payment 401 and 503 each reach the server once without refresh or replay`。模拟支付两种错误各送达一次。再看上一节的积分推送断言。两项可以排查客户端擅自重发和重复应用，无法判断服务端有没有提交。
+
+若结算确认丢失，保留原帐号与结算键，界面显示待确认。重连后按原键查询，换号后丢弃旧回调。查到已入账就刷新余额，仍待处理则交给服务端核对，避免换个请求号再领一次。这是接入建议，Demo 未实现结算查单。
+
+在独立的[服务端多进程与故障恢复实测](https://github.com/gonglei007/GameDevMind/blob/main/docs/工程专题/服务端多进程与故障恢复实测.md)中，分别在提交前和提交后中断结算进程。重启后核对同一业务键的流水数和余额增量。该实验使用游戏奖励，不覆盖支付渠道验单，Unity 也不连接实验服务。
+
 ## I3-03 重连中结束会话
 
 [ab1a179 远端验收](showcase-verification.md#ab1a179-远端验收)两端各 82/82。[首次重试前的 10 项](showcase-verification.md#ab1a179-重连等待-10-项)和[重新订阅后的 8 项](showcase-verification.md#ab1a179-补拉交接-8-项)均在每端各通过一次。

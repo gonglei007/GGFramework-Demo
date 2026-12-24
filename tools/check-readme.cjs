@@ -19,6 +19,18 @@ async function audit(page, url) {
   const link = name => article.getByRole('link', { name, exact: true });
   await heading('GGFramework-Demo').waitFor({ timeout: 45000 });
   const body = await article.innerText();
+  const recovery = await link('弱网与恢复对照').getAttribute('href');
+  assert.ok(decodeURIComponent(recovery).endsWith('/documents/cross-module-regression.md#弱网与恢复对照'));
+  const guide = fs.readFileSync('documents/cross-module-regression.md', 'utf8');
+  assert.ok(guide.includes('## 弱网与恢复对照') && guide.includes('https://github.com/gonglei007/GameDevMind/blob/main/docs/工程专题/多人游戏弱网、预测与状态恢复.md'));
+  const stages = require('../ci/unity-regression.json').stages;
+  for (const id of ['editor-startup', 'player-startup']) {
+    const checks = stages.find(s => s.name === id).reports[0].required;
+    for (const prefix of ['Online recovery uses a snapshot', 'Recovery faults One live push']) {
+      const witness = checks.find(text => text.startsWith(prefix));
+      assert.ok(witness && guide.includes(witness), id + ' missing ' + prefix);
+    }
+  }
   let offset = 0;
   for (const text of ['Unity ' + version, 'Core ' + core, 'git clone https://github.com/gonglei007/GGFramework-Demo.git',
     'GGFramework-Demo/unity_project', 'Play Showcase', 'Start offline · activate v2',

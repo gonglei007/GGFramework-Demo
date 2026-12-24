@@ -10,7 +10,23 @@
 | 并发刷新和支付请求的重放边界 | 同一次启动回归 | 同一次启动回归 |
 | 热更新候选失败后还有哪些内容可用 | Run Smoke Tests · `Logs/showcase-smoke-results.txt` | `--showcase-smoke` |
 
-Player 由 **Build Windows Showcase** 构建。每次追加 `--showcase-output` 和独立输出目录。CI 中对应 `editor-startup`、`player-startup`、`editor-smoke`、`player-smoke`。前两项在该版本各要求 82 条完整启动断言，后两项各包含 14 条以 `Release ` 开头的断言。多个场景共用同一轮，不能累加阶段总数。
+Player 由 **Build Windows Showcase** 构建。每次追加 `--showcase-output` 和独立输出目录。CI 中对应 `editor-startup`、`player-startup`、`editor-smoke`、`player-smoke`。前两项在该版本各要求 82 条完整启动断言，后两项各包含 25 条以 `Release ` 开头的断言。多个场景共用同一轮，不能累加阶段总数。
+
+## 弱网与恢复对照
+
+两个角色位置对不上和积分多加了一次，都可能发生在重连后。先确认要恢复的对象，再选实验。
+
+| 现象 | 应保留的编号 | 去哪里复现 |
+|---|---|---|
+| 自己移动时回弹 | 输入号、连续确认号、快照号 | [多人游戏弱网、预测与状态恢复](https://github.com/gonglei007/GameDevMind/blob/main/docs/工程专题/多人游戏弱网、预测与状态恢复.md)的独立 UDP 客户端、代理和服务端 |
+| 回到前台积分没追上 | 已应用的事件序号、当前订阅数 | [联机恢复](client-startup-showcase.md#联机恢复)的本地 Pomelo 服务 |
+| 换号后收到旧补拉 | 会话代次、补拉请求所属帐号 | 下方重连中结束会话的启动回归 |
+
+按联机恢复页面顺序从全新登录开始。推送一次后模拟后台断线，等服务端序号到 3，再回前台。应补回两条，积分为 6，有效订阅只有一个。重复同步不加分。继续按原步骤推送、模拟在线断线，再积压 33 条，越过服务端保留的 32 条，检查快照计数增加一次。若跳过中间操作，只核对游标与增量，不能照抄最终积分。
+
+在两端启动报告中分别搜索 `Online recovery uses a snapshot when the cursor predates retained changes` 和 `Recovery faults One live push follows the interrupted catch-up without duplicate credit`。前者检查历史不足时切到快照，后者检查补拉后推送只生效一次。
+
+Demo 验证 WebSocket 之上的会话与业务恢复，后台断线由样例主动触发。UDP 对照另行启动，在回环链路注入丢包和乱序。两组实验没有共用传输层，不能据此认定 GGNetwork 提供移动预测或已经验证真实无线网络。
 
 ## I3-03 重连中结束会话
 

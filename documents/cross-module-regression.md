@@ -62,6 +62,14 @@ Demo 验证 WebSocket 之上的会话与业务恢复，后台断线由样例主�
 
 在联机大厅可按[故障面板](client-startup-showcase.md)分别观察。自动化使用回环服务，未连接支付渠道，无法证明订单验单、扣款或发货正确。
 
+## 样例打包时的提交点
+
+若日志出现 `ReleasePublisher.ReplaceCurrent`，先区分版本目录已经落盘和当前指针已经切换。Windows 曾在两者之间报告文件替换失败，表现为样例归档或 Player 缺失。
+
+[编辑器构建](../unity_project/Assets/FrameworkShowcase/Editor/BuildHotReleases.cs)仅在每轮新建的私有工作目录中恢复。版本还没写入时重试发布，已写入则通过原发布器的 Rollback 或 RollbackSet 校验并选中同一版本，最后逐字比对当前指针。普通 I/O 异常最多重试四次。已有同名版本、内容不一致或持续失败会终止构建。不要把这个单写者假设用于生产发布目录。
+
+[EditMode 回归](../unity_project/Assets/FrameworkShowcase/Tests/Editor/HotReleaseTests.cs)分别注入落盘前后失败、持续占用、重复版本和描述不匹配。实际构建还需通过样例文件、Windows Player 和 Android 包检查。
+
 ## 热更新中的旧版本可用性
 
 [发布练习](../unity_project/Assets/FrameworkShowcase/HotUpdate/ReleaseExercise.cs)先从损坏的表格压缩包回退到差异下载，激活 v2，随后验证错误 Lua 摘要、语法错误保留旧 VM、重新打开已安装的补丁、表结构拒绝和激活前取消。最终从两组当前目录重新核对表格和资源指针，读取 `items.csv` 中的 `1,20`，并在重新打开后保留的 ToLua 实例中调用 `Grant(7)` 得到 14。只检查版本号会漏掉文件不可读或实例已失效的问题。

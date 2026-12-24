@@ -9,6 +9,40 @@ namespace GGFramework.Demo.Editor
 {
     internal static class BuildHotReleases
     {
+        // A fresh, single-writer fixture tree. The publisher may commit an immutable
+        // version before Windows allows it to replace current.json.
+        private static string PublishFixture(string root, string descriptor, Action publish, Action select)
+        {
+            string current = Path.Combine(root, "current.json");
+            if (File.Exists(descriptor)) throw new IOException("Duplicate fixture: " + descriptor);
+            for (int attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    if (File.Exists(descriptor))
+                        select(); // Rollback / RollbackSet revalidates the immutable files.
+                    else
+                        publish();
+                    if (File.ReadAllText(descriptor) != File.ReadAllText(current))
+                        throw new InvalidDataException("Fixture selection mismatch: " + descriptor);
+                    return current;
+                }
+                catch (IOException error) when (attempt < 4 && error.GetType() == typeof(IOException))
+                {
+                    Debug.LogWarning($"Retry fixture selection {attempt + 1}: {error.Message}");
+                    System.Threading.Thread.Sleep(100 << attempt);
+                }
+            }
+        }
+
+        private static string PublishGroup(ReleaseBuild build)
+        {
+            string root = Path.Combine(build.output, build.group);
+            return PublishFixture(root, Path.Combine(root, build.version, "release.json"),
+                () => ReleasePublisher.Publish(build),
+                () => ReleasePublisher.Rollback(build.output, build.group, build.version));
+        }
+
         internal static void Build(string bundles)
         {
             string work = Path.GetFullPath("Library/HotRelease-" + Guid.NewGuid().ToString("N"));
@@ -37,7 +71,7 @@ namespace GGFramework.Demo.Editor
                             if (i == 1) File.WriteAllText(obsolete, "v1 only");
                             else if (File.Exists(obsolete)) File.Delete(obsolete);
                         }
-                        string selected = ReleasePublisher.Publish(new ReleaseBuild
+                        string selected = PublishGroup(new ReleaseBuild
                         {
                             source = input, output = output, version = version, group = group,
                             clients = new[] { "1.2.*" }, zip = group == "table"
@@ -53,14 +87,20 @@ namespace GGFramework.Demo.Editor
                     string manifest = Loxodon.Framework.Bundles.BundleSetting.ManifestFilename;
                     File.Copy(Path.Combine(bundles, name), Path.Combine(input, name));
                     File.Copy(Path.Combine(bundles, "HotUpdate", version, manifest), Path.Combine(input, manifest));
-                    ReleasePublisher.Publish(new ReleaseBuild { source = input, output = output, group = "bundle",
+                    PublishGroup(new ReleaseBuild { source = input, output = output, group = "bundle",
                         version = version, clients = new[] { "1.2.*" } });
                 }
-                void Set(string id, string tableVersion, string bundleVersion, string scriptVersion) =>
-                    ReleasePublisher.PublishSet(output, id, new Dictionary<string, string>
+                void Set(string id, string tableVersion, string bundleVersion, string scriptVersion)
+                {
+                    string root = Path.Combine(output, "release-sets");
+                    var groups = new Dictionary<string, string>
                     {
                         ["table"] = tableVersion, ["bundle"] = bundleVersion, ["asset"] = scriptVersion
-                    });
+                    };
+                    PublishFixture(root, Path.Combine(root, id + ".json"),
+                        () => ReleasePublisher.PublishSet(output, id, groups),
+                        () => ReleasePublisher.RollbackSet(output, id));
+                }
                 Set("v1", "v1", "v1", "v1");
                 Set("bad-table", "v4", "v1", "v1");
                 Set("bad-bundle", "v1", "v3", "v1");

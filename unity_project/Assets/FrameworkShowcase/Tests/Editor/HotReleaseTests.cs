@@ -25,6 +25,55 @@ namespace GGFramework.Demo.Tests
         [TearDown]
         public void TearDown() => Directory.Delete(root, true);
 
+        // Editor scripts live in the predefined editor assembly, which asmdefs cannot reference directly.
+        private static Func<string, string, Action, Action, string> FixturePublisher()
+        {
+            var type = Type.GetType("GGFramework.Demo.Editor.BuildHotReleases, Assembly-CSharp-Editor", true);
+            var method = type.GetMethod("PublishFixture",
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+            return (Func<string, string, Action, Action, string>)Delegate.CreateDelegate(
+                typeof(Func<string, string, Action, Action, string>), method);
+        }
+
+        [Test]
+        public void FixtureResumesSelectionWithoutPublishingCommittedVersionAgain()
+        {
+            string descriptor = Path.Combine(root, "release.json");
+            string current = Path.Combine(root, "current.json");
+            int publishes = 0, selections = 0;
+            string path = FixturePublisher()(root, descriptor, () =>
+            {
+                publishes++;
+                if (publishes == 1) throw new IOException("before move");
+                File.WriteAllText(descriptor, "v2");
+                throw new IOException("after move");
+            }, () =>
+            {
+                selections++;
+                File.Copy(descriptor, current);
+            });
+            Assert.AreEqual(2, publishes);
+            Assert.AreEqual(1, selections);
+            Assert.AreEqual("v2", File.ReadAllText(path));
+            Assert.Throws<IOException>(() => FixturePublisher()(root, descriptor,
+                () => Assert.Fail("duplicate"), () => Assert.Fail("unexpected overwrite")));
+        }
+
+        [Test]
+        public void FixtureRejectsMismatchedSelectionAndPermanentIOFailure()
+        {
+            string descriptor = Path.Combine(root, "release.json");
+            int attempts = 0;
+            Assert.Throws<IOException>(() => FixturePublisher()(root, descriptor,
+                () => { attempts++; throw new IOException("busy"); }, () => Assert.Fail()));
+            Assert.AreEqual(5, attempts);
+            Assert.Throws<InvalidDataException>(() => FixturePublisher()(root, descriptor, () =>
+            {
+                File.WriteAllText(descriptor, "v2");
+                File.WriteAllText(Path.Combine(root, "current.json"), "v1");
+            }, () => Assert.Fail()));
+        }
+
         [TestCase("1.2.5", true)]
         [TestCase("1.3.5", false)]
         [TestCase("1.2.", false)]

@@ -74,6 +74,8 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 ### 网络与用户
 
+[从登录到连续重玩](documents/cross-module-regression.md#从登录到连续重玩) · 看换号、断线恢复和三局训练的资源归还。
+
 [弱网与恢复对照](documents/cross-module-regression.md#弱网与恢复对照) · 角色回弹看输入确认，重连后积分不对看补拉游标。
 
 [结算结果未知时](documents/cross-module-regression.md#结算结果未知时) · 对照客户端请求次数和服务端到账记录。

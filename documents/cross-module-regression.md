@@ -10,7 +10,23 @@
 | 并发刷新和支付请求的重放边界 | 同一次启动回归 | 同一次启动回归 |
 | 热更新候选失败后还有哪些内容可用 | Run Smoke Tests · `Logs/showcase-smoke-results.txt` | `--showcase-smoke` |
 
-Player 由 **Build Windows Showcase** 构建。每次追加 `--showcase-output` 和独立输出目录。CI 中对应 `editor-startup`、`player-startup`、`editor-smoke`、`player-smoke`。前两项在该版本各要求 82 条完整启动断言，后两项各包含 25 条以 `Release ` 开头的断言。多个场景共用同一轮，不能累加阶段总数。
+Player 由 **Build Windows Showcase** 构建。每次追加 `--showcase-output` 和独立输出目录。CI 中对应 `editor-startup`、`player-startup`、`editor-smoke`、`player-smoke`。前两项在当前契约各要求 90 条完整启动断言，后两项各包含 25 条以 `Release ` 开头的断言。多个场景共用同一轮，不能累加阶段总数。
+
+## 从登录到连续重玩
+
+[知识库实测与证据边界](https://github.com/gonglei007/GameDevMind/blob/main/docs/工程专题/GGFramework完整业务流程与真机验证.md) · [Android 两次冷启动](android-regression.md)
+
+先按上表运行启动回归。分别在 Editor 和 Windows Player 的 `startup-results.txt` 中按顺序筛选 `PASS: Journey`，应各得 8 行。它们已计入 90 项。不同故障会重建大厅，保留整份报告，避免拼接几个进程的成功片段。
+
+| 操作 | 观察与否决条件 |
+|---|---|
+| 拒绝损坏更新 | 内置样本保留 v1。大厅可读，退出后数据释放。另跑冒烟核对表、Bundle 与 Lua 离线回退 |
+| 在线启动 | 登录后读取受保护资料，v2 交给主页。帐号、页面和全局各持一份徽标 |
+| 模拟后台断开 | 回到前台补拉后游标为 4、积分为 7。重复订阅或切走主页均失败 |
+| 在重试等待期间切换帐号 | A 留下训练房、背包窗口和迟到推送。B 从主页收第一条新推送，不能继承旧房间和窗口 |
+| 在 B 的同一大厅连续挑战三局 | 每局两次有效命中，重复末击不再请求积分。退场归还对象、关闭窗口、卸载命中特效场景。三局后游标为 4，仍只有一个订阅 |
+
+这是自动驱动的训练用例。命中使用池对象和实际特效，战斗规则仅有两点生命值。回环积分不验证服务端发奖。后台事件由测试触发，实际系统切后台、低内存和长时间运行另测。
 
 ## 弱网与恢复对照
 

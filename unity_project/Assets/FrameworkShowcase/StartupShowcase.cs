@@ -421,7 +421,11 @@ namespace GGFramework.Demo
                     fallback.Published.Text == "GGFramework hot update payload v1")),
                 "Startup rejects corrupt v3 and reads retained v1", rows);
             (scene, lobby) = await LoadLobbyAsync(fallback, fallbackResult);
+            bool retained = ReferenceEquals(lobby.StartupData, fallback.Published) &&
+                !fallback.Published.IsDisposed && lobby.CurrentPage.Name == "Home" &&
+                lobby.StartupData.Text == "GGFramework hot update payload v1";
             await SceneManager.UnloadSceneAsync(scene);
+            Require(retained && fallback.Published.IsDisposed, "Journey Fallback v1 remains readable in the lobby and releases on exit", rows);
             Require(true, "Fallback startup enters the lobby", rows);
 
             var failed = new Request(Mode.FailInitialization);
@@ -535,6 +539,10 @@ namespace GGFramework.Demo
                 lobby.AuthProfileReads == 1 && lobby.StartupSession.UserId == ShowcaseAuthFixture.ChannelUid,
                 "Online lobby reads a protected profile with the handed-off session", rows);
             void Passed(string message) => rows.Add("PASS: " + message);
+            Require(ReferenceEquals(lobby.StartupData, online.Published) && !online.Published.IsDisposed &&
+                online.Published.Version == "v2" && lobby.CurrentPage.Name == "Home" &&
+                lobby.SharedBadge.refCount == 3 && lobby.VisiblePageCard.refCount == 1,
+                "Journey Online handoff owns v2 data account and home", rows);
             await lobby.VerifyOnlineRecoveryAsync(Passed);
             await lobby.VerifyRetryLogoutAsync(Passed);
             await lobby.VerifyRecoveryLogoutAsync(Passed);

@@ -123,6 +123,11 @@ namespace GGFramework.Demo
             var root = runtime.Root.Token;
             var session = authSession;
             var service = AuthServer.Auth;
+            var room = await SwitchRoomAsync("训练场");
+            var card = ActiveRoomCard;
+            OpenInventory();
+            ShowDetails();
+            if (!WindowShowing || card.refCount != 1) throw new InvalidOperationException("Missing account A room");
             var deliverLate = await CaptureRetryAsync("Reconnect isolation Account replacement starts during the first retry delay after a real disconnect and profile 503", passed);
             int requests = service.ProfileRequests;
             await SwitchOnlineAccountAsync();
@@ -132,6 +137,12 @@ namespace GGFramework.Demo
                 service.ProfileRequests == requests && StartupSession == null,
                 "Reconnect isolation Account replacement retires the original session but keeps client services", passed);
             await VerifyFreshSubscriptionAsync(ShowcaseAuthFixture.OtherUid, "Reconnect isolation The new account ignores the old connection callbacks and score push", "Reconnect isolation Only the new account receives its first live score update", passed);
+            await WaitForRoomExit(room);
+            await UnityEngine.Awaitable.NextFrameAsync();
+            CheckIsolation(card.refCount == 0 && !card.assetObject && roomCards.Count == 0 &&
+                !WindowShowing && CurrentPage.Name == "Home" && authSession.UserId == ShowcaseAuthFixture.OtherUid,
+                "Journey Account B enters home without the retired room or window", passed);
+            await VerifyTrainingRoundsAsync(passed);
         }
     }
 }

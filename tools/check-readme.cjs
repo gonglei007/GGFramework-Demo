@@ -26,9 +26,14 @@ async function audit(page, url) {
   const settlement = await link('结算结果未知时').getAttribute('href');
   assert.ok(decodeURIComponent(settlement).endsWith('/documents/cross-module-regression.md#结算结果未知时'));
   assert.ok(guide.includes('## 结算结果未知时') && guide.includes('https://github.com/gonglei007/GameDevMind/blob/main/docs/工程专题/服务端多进程与故障恢复实测.md'));
+  const journey = await link('从登录到连续重玩').getAttribute('href');
+  assert.ok(decodeURIComponent(journey).endsWith('/documents/cross-module-regression.md#从登录到连续重玩'));
+  assert.ok(guide.includes('## 从登录到连续重玩') && guide.includes('https://github.com/gonglei007/GameDevMind/blob/main/docs/工程专题/GGFramework完整业务流程与真机验证.md'));
   const stages = require('../ci/unity-regression.json').stages;
   for (const id of ['editor-startup', 'player-startup']) {
     const checks = stages.find(s => s.name === id).reports[0].required;
+    assert.equal(checks.filter(s => s.startsWith('Journey ')).length, 8);
+    assert.ok(guide.includes('各要求 ' + checks.length + ' 条完整启动断言'));
     for (const prefix of ['Online recovery uses a snapshot', 'Recovery faults One live push',
       'Recovery faults Payment 401 and 503 each reach the server once without refresh or replay']) {
       const witness = checks.find(text => text.startsWith(prefix));

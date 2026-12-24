@@ -299,7 +299,7 @@
       "reports": [
         {
           "source": "Logs/startup-results.txt",
-          "minimum": 82,
+          "minimum": 90,
           "required": [
             "Default entry opens ClientStartup alone before choosing a mode",
             "Startup activates and reads v2",
@@ -382,7 +382,15 @@
             "Recovery boundary Shutdown cancels the waiter and discards the held catch-up",
             "Recovery boundary Repeated shutdown releases startup data and the last shared badge",
             "Recovery boundary Account switch cancels the waiter and discards the held catch-up",
-            "Recovery boundary Account switch leaves the local replacement offline"
+            "Recovery boundary Account switch leaves the local replacement offline",
+            "Journey Fallback v1 remains readable in the lobby and releases on exit",
+            "Journey Online handoff owns v2 data account and home",
+            "Journey Resume keeps the same lobby and session at cursor four",
+            "Journey Account B enters home without the retired room or window",
+            "Journey Battle 1 ends once and returns all round resources",
+            "Journey Battle 2 ends once and returns all round resources",
+            "Journey Battle 3 ends once and returns all round resources",
+            "Journey Three rounds keep one live subscription and the lobby baseline"
           ],
           "successHeader": true
         }
@@ -621,7 +629,7 @@
       "reports": [
         {
           "source": "startup-results.txt",
-          "minimum": 82,
+          "minimum": 90,
           "required": [
             "Default entry opens ClientStartup alone before choosing a mode",
             "Startup activates and reads v2",
@@ -704,7 +712,15 @@
             "Recovery boundary Shutdown cancels the waiter and discards the held catch-up",
             "Recovery boundary Repeated shutdown releases startup data and the last shared badge",
             "Recovery boundary Account switch cancels the waiter and discards the held catch-up",
-            "Recovery boundary Account switch leaves the local replacement offline"
+            "Recovery boundary Account switch leaves the local replacement offline",
+            "Journey Fallback v1 remains readable in the lobby and releases on exit",
+            "Journey Online handoff owns v2 data account and home",
+            "Journey Resume keeps the same lobby and session at cursor four",
+            "Journey Account B enters home without the retired room or window",
+            "Journey Battle 1 ends once and returns all round resources",
+            "Journey Battle 2 ends once and returns all round resources",
+            "Journey Battle 3 ends once and returns all round resources",
+            "Journey Three rounds keep one live subscription and the lobby baseline"
           ],
           "successHeader": true
         }

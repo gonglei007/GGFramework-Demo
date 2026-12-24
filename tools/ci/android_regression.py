@@ -12,6 +12,8 @@ import time
 import uuid
 import zipfile
 
+from verify_results import check_journey
+
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = "com.gonglei.ggframework.demo.regression"
 ABI = "arm64-v8a"
@@ -116,15 +118,16 @@ def inspect_apk(apk, android):
             "apkSha256": sha256(apk), "bytes": apk.stat().st_size, "signatureVerified": True}
 
 
-def verify_round(content, nonce):
+def verify_round(content, nonce, pid):
     lines = content.splitlines()
-    require(lines[:3] == [nonce, CONTRACT["unityVersion"], "SUCCESS"], "Stale or failed device report")
-    rows = lines[3:]
+    require(lines[:4] == [nonce, pid, CONTRACT["unityVersion"], "SUCCESS"], "Stale or failed device report")
+    rows = lines[4:]
     expected = STARTUP["required"] + HOT_UPDATE
     require(len(STARTUP["required"]) >= STARTUP["minimum"] and len(HOT_UPDATE) >= 19,
             "Incomplete startup or hot update contract")
     require(len(set(rows)) == len(rows) == len(expected) and set(rows) == {"PASS: " + item for item in expected},
             "Incomplete startup or hot update assertions")
+    check_journey(rows, STARTUP["required"])
     return {"nonce": nonce, "assertions": rows}
 
 
@@ -168,21 +171,29 @@ def usb_test(adb, apk, info, timeout):
             output = shell("am", "start", "-W", "-n", PACKAGE + "/" + info["launcher"],
                            "--es", "ggf_run", nonce)
             require("Status: ok" in output, "Launch did not complete")
+            pid = shell("pidof", PACKAGE)
+            require(re.fullmatch(r"[1-9][0-9]*", pid) and
+                    all(r["pid"] != int(pid) for r in rounds), "Independent process required")
+            require(all(r["nonce"] != nonce for r in rounds), "Reused launch nonce")
             end = time.monotonic() + timeout
             while time.monotonic() < end:
                 result = shell("run-as", PACKAGE, "cat", f"files/{nonce}.txt", check=False)
                 if result:
-                    rounds.append(verify_round(result, nonce))
+                    # Unity exits after publishing the file. Match the PID written by the producer.
+                    rounds.append(dict(verify_round(result, nonce, pid), pid=int(pid)))
                     break
                 time.sleep(1)
             else:
                 raise TimeoutError("No fresh device report")
             # Android can retain the Activity process. Force a cold process for the next launch.
             shell("am", "force-stop", PACKAGE)
-            require(not shell("pidof", PACKAGE, check=False), "Test process still running")
+            # An empty stdout from a lost transport is not proof of a cold stop.
+            require(shell(f"pidof {PACKAGE}; echo code:$?") == "code:1", "Cold stop not confirmed")
+            rounds[-1]["stopped"] = True
     finally:
         require("Success" in execute([*device, "uninstall", PACKAGE]), "Remove test package manually")
-    return {"device": target, "rounds": rounds, "result": "Passed"}
+    return {"device": target, "rounds": rounds, "result": "Passed",
+            "installedSha256": info["apkSha256"], "uninstalled": True}
 
 
 def main():

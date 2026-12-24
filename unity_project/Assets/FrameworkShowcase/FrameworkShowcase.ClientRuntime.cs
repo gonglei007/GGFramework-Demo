@@ -340,6 +340,84 @@ namespace GGFramework.Demo
                 "Scope new account reuses the live global badge with fresh private cards");
         }
 
+        // A training encounter uses the real lobby pool, page and additive hit scene.
+        // RequestScore is a loopback push fixture, not an authoritative award endpoint.
+        private async Task VerifyTrainingRoundsAsync(Action<string> passed)
+        {
+            var badge = SharedBadge;
+            var connection = online;
+            int coins = Coins;
+            int baseline = active.Count;
+            Action staleHit = null;
+            for (int round = 1; round <= 3; round++)
+            {
+                var owner = runtime.Session.CreateChild("Training/" + round);
+                var token = owner.Token;
+                var hits = OpenHitScene();
+                var target = SpawnToken();
+                int hp = 2;
+                void Hit()
+                {
+                    if (!token.IsCurrent || hp == 0) return;
+                    target.transform.localScale = Vector3.one * (--hp * .5f);
+                    if (hp == 0) RequestScore();
+                }
+
+                var initialScale = target.transform.localScale;
+                Func<bool> playing = null;
+                try
+                {
+                    var playback = await hits.PlayAsync(30);
+                    playing = () => playback.IsPlaying;
+                    PublishCoin();
+                    if (!ChangeFlow(Flow.Running) || !hits.Scene.isLoaded || !playback.IsPlaying ||
+                        hits.Leases != 1 || hits.PrefabHolds(ShowcaseHitScope.Hit) != 1)
+                        throw new InvalidOperationException("Training entry failed");
+                    staleHit?.Invoke();
+                    if (target.transform.localScale != initialScale || hp != 2)
+                        throw new InvalidOperationException("Retired attack changed a reused target");
+                    Hit();
+                    if (hp != 1) throw new InvalidOperationException("Unexpected training damage");
+                    Hit();
+                    Hit(); // Duplicate terminal callback must not send another request.
+                    await WaitUntil(() => connection.Cursor >= round + 1, "training score");
+                    if (hp != 0 || connection.Cursor != round + 1 || connection.Pushes != round + 1)
+                        throw new InvalidOperationException("Incorrect round credit");
+                    OpenInventory();
+                    ShowDetails();
+                    if (!WindowShowing || CurrentPage.Name != "Inventory" || !ReferenceEquals(window.Parent, CurrentPage))
+                        throw new InvalidOperationException("Training window lost its page");
+                    staleHit = () =>
+                    {
+                        if (!token.IsCurrent) return;
+                        target.transform.localScale = Vector3.zero;
+                        RequestScore();
+                    };
+                }
+                finally
+                {
+                    owner.Dispose();
+                    target.transform.localScale = initialScale;
+                    ReleaseToken();
+                    HideDetails();
+                    Back();
+                    ChangeFlow(Flow.Idle);
+                    await CloseHitScene();
+                }
+                await Awaitable.NextFrameAsync();
+                if (token.IsCurrent || hits.Scene.isLoaded || playing() || hits.Leases != 0 ||
+                    hits.PrefabHolds(ShowcaseHitScope.Hit) != 0 || active.Count != baseline ||
+                    WindowShowing || CurrentPage.Name != "Home" || badge.refCount != 3)
+                    throw new InvalidOperationException("Training exit leaked a round owner");
+                passed($"Journey Battle {round} ends once and returns all round resources");
+            }
+            if (!ReferenceEquals(connection, online) || !LiveReady || socketServer.ActiveSubscriptions != 1 ||
+                online.Cursor != 4 || online.Pushes != 4 || socketServer.Revision != 4 || Coins != coins + 3 ||
+                !ReferenceEquals(badge, SharedBadge) || accountCard.refCount != 1 || pageCard.refCount != 1)
+                throw new InvalidOperationException("Training changed the lobby baseline");
+            passed("Journey Three rounds keep one live subscription and the lobby baseline");
+        }
+
         private static async Task WaitForRoomExit(Scene room)
         {
             double deadline = Time.realtimeSinceStartupAsDouble + 5;

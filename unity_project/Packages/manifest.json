@@ -15,8 +15,8 @@
     "com.gonglei.ggframework.gguser.startup"
   ],
   "dependencies": {
-    "com.gonglei.ggframework.gghotupdate": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/HotUpdate#hotupdate-v0.1.0-preview.2",
-    "com.gonglei.ggframework.gghotupdate.editor": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/HotUpdate.Editor#hotupdate-editor-v0.1.0-preview.2",
+    "com.gonglei.ggframework.gghotupdate": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/HotUpdate#hotupdate-v0.1.0-preview.4",
+    "com.gonglei.ggframework.gghotupdate.editor": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/HotUpdate.Editor#hotupdate-editor-v0.1.0-preview.4",
     "com.gonglei.ggframework.gglua": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/Lua#lua-v0.1.0-preview.1",
     "com.gonglei.ggframework.ggdata.config": "https://github.com/gonglei007/GGFramework-GGData.git?path=/Config#config-v0.1.0-preview.1",
     "com.gonglei.ggframework.ggclient.runtime": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientRuntime#runtime-v0.1.0-preview.1",
@@ -28,7 +28,7 @@
     "com.gonglei.ggframework.core.audio": "https://github.com/gonglei007/GGFramework-GGAudio.git#v0.1.0-preview.2",
     "com.gonglei.ggframework.core.persistence": "https://github.com/gonglei007/GGFramework-GGData.git?path=/Persistence#persistence-v0.1.0-preview.2",
     "com.gonglei.ggframework.ggnetwork.httpdns": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/HttpDNS#35d90b2221ff6f0fc2bf077672cc417347040cf1",
-    "com.gonglei.ggframework.ggnetwork.transport": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/Transport#c9883069717586a478aa5c21b57b15553da566f1",
+    "com.gonglei.ggframework.ggnetwork.transport": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/Transport#transport-v0.1.0-preview.6",
     "com.gonglei.ggframework.ggnetwork.websocket": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/GGNetwork/Packages/com.gonglei.ggframework.ggnetwork.websocket#faaf563ac508046e2b88c02e8c33be65392bfa4e",
     "com.gonglei.ggframework.ggresource.groups": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/GGResource/Packages/com.gonglei.ggframework.ggresource.groups#groups-v0.1.0-preview.2",
     "com.gonglei.ggframework.ggresource.nativebundles": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/GGResource/Packages/com.gonglei.ggframework.ggresource.nativebundles#666856737c5a4653ebd8dcea181aae4edcd69c79",

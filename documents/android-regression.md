@@ -11,6 +11,8 @@
 
 Windows 的 11 个阶段由 `results.json` 单独记录。Android 构建是同一 Unity 作业的后续必过步骤，CI 不连接手机，只上传两个 JSON。真机结果以对应版本的 `phone.json` 为准。旧版报告只覆盖启动套件，不能作为 Lua 热更新证据。
 
+从 GGHotUpdate preview.4 起，Android 回环服务的资源索引包含增量 ZIP。APK 检查器要求 table、bundle、asset 三个 v2 描述符都指向 v1 基线，并逐一比对包内 delta.zip 的长度与 SHA-256。运行时的断点、错误响应和限并发验证见[下载回归](hot-release.md)。
+
 ## 在 Windows 生成开发包
 
 用 PowerShell 7.2+、Git、Python 3.10+、已激活的 Unity 6000.7.0f1，安装 Android Build Support 及其 SDK、NDK、OpenJDK，含 SDK Build Tools 36.0.0。首次导入需要能拉取锁定的 Git 包和 Gradle 依赖。切到要测的已提交版本，在仓库根目录运行以下命令，按本机修改编辑器路径。

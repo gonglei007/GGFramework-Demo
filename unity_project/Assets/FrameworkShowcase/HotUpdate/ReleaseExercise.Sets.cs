@@ -129,7 +129,7 @@ namespace GGFramework.Demo
                 });
                 var live = manager.Active;
                 ShowcaseSmoke.Check(second == UpdateStatus.Installed && initial.Runtime.Closed && Matches(live, 2) &&
-                    ready["table"].ArchiveFailed && ready["table"].Reused == 1 && ready["bundle"].Downloaded == 2 &&
+                    !ready["table"].UsedArchive && !ready["table"].ArchiveFailed && ready["table"].Reused == 1 && (ready["bundle"].UsedDelta || ready["bundle"].Downloaded == 2) &&
                     ready["asset"].Reused == 1 && ready["asset"].Downloaded == 1, "Release set switches all groups to v2 after incremental transfer", passed);
                 ShowcaseSmoke.Check(await manager.UpdateAsync(Url("v2"), options, token) == UpdateStatus.Current &&
                     manager.Active == live && Matches(live, 2), "Release set skips an unchanged verified runtime", passed);
@@ -157,7 +157,7 @@ namespace GGFramework.Demo
                 cancelPrepared = null;
                 token.ThrowIfCancellationRequested();
                 ShowcaseSmoke.Check(cancelled && candidate.Closed && manager.Active == live && Matches(live, 2) &&
-                    manager.LastCleanupError == null && Directory.GetDirectories(root).Length == 2, "Release set cancellation disposes the candidate and preserves v2", passed);
+                    manager.LastCleanupError == null && Directory.GetDirectories(root).Count(path => Guid.TryParseExact(Path.GetFileName(path), "N", out _)) == 2, "Release set cancellation disposes the candidate and preserves v2", passed);
             }
 
             string damage;
@@ -170,6 +170,7 @@ namespace GGFramework.Demo
                 if (!await reopened.RollbackAsync(token) || !Matches(reopened.Active, 2)) throw new InvalidDataException();
                 damage = Path.Combine(reopened.Active.Files.DirectoryFor("table"), "items.csv");
             }
+            await ExerciseRecovery(server, root, passed, token);
             File.WriteAllText(damage, "id,coins\n1,99\n");
             using var recovered = Open();
             ShowcaseSmoke.Check(await recovered.RestoreAsync(token) && recovered.RecoveryError is InvalidDataException &&

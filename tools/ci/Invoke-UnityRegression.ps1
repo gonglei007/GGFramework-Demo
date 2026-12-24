@@ -46,21 +46,34 @@ if ($LASTEXITCODE -ne 0) {throw 'Repository revision unavailable'}
 if ($env:GITHUB_SHA -and $env:GITHUB_SHA -ne $commit) {throw 'Checkout differs from the exact CI commit'}
 $record=[ordered]@{schemaVersion=1;repository=$config.repository;commit=$commit;unityVersion=$config.unityVersion;environment=@{os=[Runtime.InteropServices.RuntimeInformation]::OSDescription;architecture=[Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString();editorProductVersion=$editorVersion;batchmode=$true};stages=@()}
 $failure=$null
-function Complete-EditorChildren([int]$EditorPid,[DateTimeOffset]$Started,[DateTimeOffset]$Finished) {
+function Complete-EditorChildren([int]$EditorPid,[DateTimeOffset]$Started,[DateTimeOffset]$Finished,[string]$EditorLog) {
     # A root process can exit before ILPP/UPM children. Reusing the project immediately
     # can make Unity's Mono KillLingeringILPPRunner race an already-exiting child.
     $editorDirectory=(Get-Item -LiteralPath $UnityEditor).Directory.FullName+[IO.Path]::DirectorySeparatorChar
     $children=@(Get-CimInstance Win32_Process -Filter "ParentProcessId=$EditorPid" | Where-Object {
-        $_.Name -in @('Unity.ILPP.Runner.exe','Unity.ILPP.Trigger.exe','UnityAutoQuitter.exe','UnityPackageManager.exe','bee_backend.exe') -and
+        ($_.Name -in @('Unity.ILPP.Runner.exe','Unity.ILPP.Trigger.exe','UnityAutoQuitter.exe','UnityPackageManager.exe','bee_backend.exe','Unity.DataStore.exe') -or
+            ($_.Name -eq 'Unity.exe' -and $_.CommandLine -match 'AssetImportWorker')) -and
         $_.ExecutablePath -and $_.ExecutablePath.StartsWith($editorDirectory,[StringComparison]::OrdinalIgnoreCase) -and
         $_.CreationDate.ToUniversalTime() -ge $Started.UtcDateTime.AddSeconds(-1) -and $_.CreationDate.ToUniversalTime() -le $Finished.UtcDateTime.AddSeconds(1)
     })
     foreach ($child in $children) {
         $owned=Get-Process -Id $child.ProcessId -ErrorAction SilentlyContinue
+        # Import workers can keep the old Unity Data Store alive after their editor exits.
+        # Wait for our own children only. Never kill an editor or a data store.
+        if ($child.Name -in @('Unity.exe','Unity.DataStore.exe')) {
+            if ($owned -and !$owned.WaitForExit(90000)) {throw "Unity child still holding the project: $($child.Name)"}
+            continue
+        }
         if ($owned -and !$owned.WaitForExit(10000)) {
             $owned.Kill($true)
             if (!$owned.WaitForExit(10000)) {throw 'Owned Unity helper did not finish teardown'}
         }
+    }
+    # A late worker can already be gone from CIM while shared state is being released.
+    if ((Test-Path -LiteralPath $EditorLog) -and
+        (Select-String -LiteralPath $EditorLog -Quiet -Pattern 'Worker process still running after shutdown timeout|Lingering sessions upon destruction of worker manager')) {
+        Write-Output 'Waiting for Unity to release shared project state after a slow import worker shutdown.'
+        Start-Sleep -Seconds 10
     }
 }
 Push-Location $repo
@@ -106,7 +119,7 @@ try {
         $timedOut=!$process.WaitForExit($ProcessTimeoutSeconds*1000)
         if ($timedOut) {$process.Kill($true);$process.WaitForExit()}
         $finished=[DateTimeOffset]::UtcNow
-        if ($stage.kind -ne 'player') {Complete-EditorChildren $process.Id $started $finished}
+        if ($stage.kind -ne 'player') {Complete-EditorChildren $process.Id $started $finished $log}
         $entry=[ordered]@{name=$name;startedUtc=$started.ToString('o');finishedUtc=$finished.ToString('o');exitCode=$process.ExitCode;timedOut=$timedOut;producedFiles=@()}
         foreach ($file in $stage.producedFiles) {
             $path=Join-Path $project $file

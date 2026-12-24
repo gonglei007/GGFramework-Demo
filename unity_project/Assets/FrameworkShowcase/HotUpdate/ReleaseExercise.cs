@@ -23,7 +23,7 @@ namespace GGFramework.Demo
         {
             var tables = new UpdateClient(root, "table");
             var assets = new UpdateClient(root, "asset");
-            var options = new UpdateOptions { Retries = 0 };
+            var options = new UpdateOptions { Retries = 0, CacheBytes = 0, PreferFullArchive = true };
             Uri Endpoint(string name) => new Uri(server + "hot-update/releases/" + name + ".json");
             Task<UpdateResult> Install(UpdateClient client, string name, string version = "1.2.3") =>
                 client.UpdateAsync(Endpoint(name), version, options, token);
@@ -42,6 +42,7 @@ namespace GGFramework.Demo
                 File.ReadAllText(Path.Combine(second.Directory, "items.csv")).Contains("1,20"),
                 "Release falls back from corrupt ZIP to one changed table", passed);
 
+            options.PreferFullArchive = false;
             using var lua = new LuaPatchSession<RewardVm>();
             void Activate(string directory) => lua.Activate(() => new RewardVm(directory), p =>
             {
@@ -119,6 +120,7 @@ namespace GGFramework.Demo
                 File.ReadAllText(Path.Combine(migrated.Directory, "items.csv")).Contains("1,5"),
                 "Release migrates legacy MD5 list to SHA-256 installation", passed);
             await ExerciseSets(server, Path.Combine(root, "sets"), passed, token);
+            await ExerciseDownloads(Path.Combine(root, "downloads"), passed, token);
         }
 
         // Minimal numeric sample. No standard libraries or Unity bindings are opened in this isolated VM.

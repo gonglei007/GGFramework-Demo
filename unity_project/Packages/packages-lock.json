@@ -69,25 +69,26 @@
       "hash": "594e914e028749bb8a80cf11234a88ebeee1644b"
     },
     "com.gonglei.ggframework.gghotupdate": {
-      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/HotUpdate#hotupdate-v0.1.0-preview.2",
+      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/HotUpdate#hotupdate-v0.1.0-preview.4",
       "depth": 0,
       "source": "git",
       "dependencies": {
         "com.gonglei.ggframework.ggresource.versioning": "0.1.0-preview.1",
-        "com.gonglei.ggframework.ggnetwork.transport": "0.1.0-preview.5",
+        "com.gonglei.ggframework.ggnetwork.transport": "0.1.0-preview.6",
+        "com.unity.modules.androidjni": "1.0.0",
         "com.unity.modules.jsonserialize": "1.0.0",
         "com.unity.modules.unitywebrequest": "1.0.0"
       },
-      "hash": "9c9706162f67120bb43974de5874d8323a509e0d"
+      "hash": "fa3d84e15a7e73b4feae09644a33c80b7956eb86"
     },
     "com.gonglei.ggframework.gghotupdate.editor": {
-      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/HotUpdate.Editor#hotupdate-editor-v0.1.0-preview.2",
+      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/HotUpdate.Editor#hotupdate-editor-v0.1.0-preview.4",
       "depth": 0,
       "source": "git",
       "dependencies": {
-        "com.gonglei.ggframework.gghotupdate": "0.1.0-preview.2"
+        "com.gonglei.ggframework.gghotupdate": "0.1.0-preview.4"
       },
-      "hash": "9c9706162f67120bb43974de5874d8323a509e0d"
+      "hash": "fa3d84e15a7e73b4feae09644a33c80b7956eb86"
     },
     "com.gonglei.ggframework.gglua": {
       "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/Lua#lua-v0.1.0-preview.1",
@@ -107,13 +108,13 @@
       "hash": "35d90b2221ff6f0fc2bf077672cc417347040cf1"
     },
     "com.gonglei.ggframework.ggnetwork.transport": {
-      "version": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/Transport#c9883069717586a478aa5c21b57b15553da566f1",
+      "version": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/Transport#transport-v0.1.0-preview.6",
       "depth": 0,
       "source": "git",
       "dependencies": {
         "com.unity.modules.unitywebrequest": "1.0.0"
       },
-      "hash": "c9883069717586a478aa5c21b57b15553da566f1"
+      "hash": "87067bb990c117f3ac656421df4d5353e82c03c8"
     },
     "com.gonglei.ggframework.ggnetwork.websocket": {
       "version": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/GGNetwork/Packages/com.gonglei.ggframework.ggnetwork.websocket#faaf563ac508046e2b88c02e8c33be65392bfa4e",

@@ -51,6 +51,8 @@ namespace GGFramework.Demo.Editor
             string target = Path.Combine(bundles, "Releases");
             try
             {
+                // Only v2 remains compatible after a 1.2 -> 1.3 client upgrade.
+                string[] Clients(string id) => id == "v2" ? new[] { "1.2.*", "1.3.*" } : new[] { "1.2.*" };
                 foreach (string group in new[] { "table", "asset" })
                 {
                     string input = Path.Combine(source, group);
@@ -74,7 +76,7 @@ namespace GGFramework.Demo.Editor
                         string selected = PublishGroup(new ReleaseBuild
                         {
                             source = input, output = output, version = version, group = group,
-                            clients = new[] { "1.2.*" }, zip = group == "table"
+                            clients = Clients(version), zip = group == "table"
                         });
                         File.Copy(selected, Path.Combine(output, group, version + ".json"));
                     }
@@ -88,7 +90,7 @@ namespace GGFramework.Demo.Editor
                     File.Copy(Path.Combine(bundles, name), Path.Combine(input, name));
                     File.Copy(Path.Combine(bundles, "HotUpdate", version, manifest), Path.Combine(input, manifest));
                     PublishGroup(new ReleaseBuild { source = input, output = output, group = "bundle",
-                        version = version, clients = new[] { "1.2.*" } });
+                        version = version, clients = Clients(version) });
                 }
                 void Set(string id, string tableVersion, string bundleVersion, string scriptVersion)
                 {
@@ -101,6 +103,7 @@ namespace GGFramework.Demo.Editor
                         () => ReleasePublisher.PublishSet(output, id, groups),
                         () => ReleasePublisher.RollbackSet(output, id));
                 }
+                Set("baseline", "v1", "v1", "v1");
                 Set("v1", "v1", "v1", "v1");
                 Set("bad-table", "v4", "v1", "v1");
                 Set("bad-bundle", "v1", "v3", "v1");

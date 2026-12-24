@@ -169,6 +169,16 @@ namespace GGFramework.Demo.Tests
             string current = Path.Combine(output, "release-sets", "current.json");
             ReleasePublisher.RollbackSet(output, "spring");
             Assert.AreEqual(File.ReadAllText(first), File.ReadAllText(current));
+            var info = JsonUtility.FromJson<ReleaseSet>(File.ReadAllText(second)).groups.Single(g => g.group == "table");
+            string delta = Path.Combine(output, "table", "v2", "delta.zip");
+            var original = File.ReadAllBytes(delta);
+            Assert.AreEqual("v1", info.deltaFrom);
+            Assert.AreEqual(original.Length, info.deltaBytes);
+            Assert.AreEqual(ContentFile.Digest(delta), info.deltaSha256);
+            File.WriteAllBytes(delta, new byte[original.Length]);
+            Assert.Throws<InvalidDataException>(() => ReleasePublisher.RollbackSet(output, "summer"));
+            Assert.AreEqual(File.ReadAllText(first), File.ReadAllText(current));
+            File.WriteAllBytes(delta, original);
             File.WriteAllText(Path.Combine(output, "table", "v2", "data"), "damaged");
             Assert.Throws<InvalidDataException>(() => ReleasePublisher.RollbackSet(output, "summer"));
             Assert.AreNotEqual(File.ReadAllText(second), File.ReadAllText(current));

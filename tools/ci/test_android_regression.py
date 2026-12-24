@@ -1,5 +1,7 @@
 """Offline negative controls. These fixtures never constitute physical device evidence."""
+import hashlib
 import io
+import json
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -34,13 +36,22 @@ class AndroidTests(unittest.TestCase):
                 files.append(f"Releases/{group}/v{i}.json")
                 files.extend(f"Releases/{group}/v{i}/{name}" for name in ["shared.txt", "files.txt"] + names)
         files.extend(f"Releases/release-sets/{name}.json" for name in
-                     ("v1", "v2", "bad-table", "bad-bundle", "bad-digest", "bad-lua"))
+                     ("baseline", "v1", "v2", "bad-table", "bad-bundle", "bad-digest", "bad-lua"))
         for i in (1, 2, 3):
             files.extend(f"Releases/bundle/v{i}/{name}" for name in
                          ("files.txt", "manifest.dat", f"showcasehotfix-v{min(i, 2)}"))
+        files.extend(f"Releases/{g}/v2/delta.zip" for g in ("table", "bundle", "asset"))
         elf = b"\x7fELF\x02\x01" + bytes(12) + b"\xb7\x00"
         libs = "lib/arm64-v8a/"
         entries = {android.BUNDLE + name: b"x" for name in files}
+        for name in ("baseline", "v1", "v2"):
+            clients = ["1.2.*", "1.3.*"] if name == "v2" else ["1.2.*"]
+            groups = [{"group": g, "enableClientVersions": clients} for g in ("asset", "bundle", "table")]
+            if name == "v2":
+                for g in groups:
+                    g.update(deltaFrom="v1", deltaBytes=1, deltaSha256=hashlib.sha256(b"x").hexdigest())
+            entries[android.BUNDLE + f"Releases/release-sets/{name}.json"] = json.dumps(
+                {"version": name, "groups": groups}).encode()
         entries[android.BUNDLE + "android-index.txt"] = "\n".join(files).encode()
         entries[libs + "libil2cpp.so"] = entries[libs + "libunity.so"] = elf
         entries["assets/Metadata/global-metadata.dat"] = b"\xaf\x1b\xb1\xfa"
@@ -56,6 +67,11 @@ class AndroidTests(unittest.TestCase):
             check({})
         entries[libs + "libtolua.so"] = elf
         self.assertEqual(check({})["fixtureCount"], len(files))
+        upgrade = android.BUNDLE + "Releases/release-sets/v2.json"
+        with self.assertRaisesRegex(ValueError, "Invalid client upgrade fixture"):
+            check({upgrade: entries[upgrade].replace(b"1.3.*", b"1.2.*")})
+        with self.assertRaisesRegex(ValueError, "Invalid delta fixture"):
+            check({android.BUNDLE + "Releases/table/v2/delta.zip": b"y"})
         without_set = [name for name in files if name != "Releases/release-sets/v2.json"]
         with self.assertRaisesRegex(ValueError, "Incomplete fixture index"):
             check({android.BUNDLE + "android-index.txt": "\n".join(without_set).encode()})
@@ -76,6 +92,24 @@ class AndroidTests(unittest.TestCase):
         self.assertEqual(rows, ["PASS: " + item for item in android.STARTUP["required"] + android.HOT_UPDATE])
         for witness in ("Release set rolls back table Bundle and Lua together offline",
                         "Release set recovers all v1 groups after same-size v2 corruption",
+                        "Release download resumes a partial file across owners with exact byte progress",
+                        "Release download restarts safely when the origin ignores Range",
+                        "Release download discards a mismatched Content-Range before a fresh request",
+                        "Release download asks once for the full set and never activates a failed group",
+                        "Release download reuses verified objects after another group fails",
+                        "Release download checks disk space before requesting payloads",
+                        "Release download bounds concurrent transfers and deduplicates identical digests",
+                        "Release download trims its cache without removing live content",
+                        "Release download shares the retry budget between status and digest errors",
+                        "Release download stops on authorization failure without trying another mirror",
+                        "Release download rejects an oversized response and uses a healthy mirror",
+                        "Release download changes mirrors immediately on 404",
+                        "Release download selects a smaller delta only for the matching base",
+                        "Release download fetches a small changed file instead of the full archive",
+                        "Release download prunes old installations and retains a working rollback",
+                        "Release set upgrades the client with two incompatible cached sets",
+                        "Release set serves a verified offline fallback when selector repair cannot be written",
+                        "Release set applies update authorization before any cached or remote factory",
                         "Release executes the first Lua patch in ToLua",
                         "Release updates Lua from 7 to 14 and removes obsolete content",
                         "Release rejects bad Lua digest and keeps active VM",

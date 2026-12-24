@@ -28,3 +28,7 @@ unity_project/UserSettings/
 .ci-tools/
 .ci-output/
 tools/ci/__pycache__/
+
+# Optional locally packed hot-update previews
+unity_project/Packages/Previews/com.gonglei.ggframework.gghotupdate*.tgz
+unity_project/Packages/Previews/com.gonglei.ggframework.ggnetwork.transport.tgz

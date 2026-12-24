@@ -4,13 +4,45 @@
 
 ## UPM 安装来源
 
-[manifest](../unity_project/Packages/manifest.json) 通过 UPM 直接引用已发布的 Git 标签。[锁文件](../unity_project/Packages/packages-lock.json) 将两个新版包固定到同一份提交 [9c97061](https://github.com/gonglei007/GGFramework-GGResource/commit/9c9706162f67120bb43974de5874d8323a509e0d)。独立检出 Demo 后可直接用 Unity 6000.7.0f1 打开，首次解析需要 Git 和网络连接。无需同级框架仓库或手工导入附件。
+[manifest](../unity_project/Packages/manifest.json) 直接引用三个已发布的 UPM Git 标签，[锁文件](../unity_project/Packages/packages-lock.json) 固定标签对应的提交。克隆 Demo 后可直接由 Unity 解析，无需预先下载附件或检出同级框架仓库。若要离线复现开发版，可同级检出 GGFramework-GGResource、GGFramework-GGNetwork，在 Demo 根目录用 Python 3 和 Node.js 运行 `python tools/pack-hot-update.py`。该命令只生成本地归档，不改动清单。
 
-| 包 | GitHub 预发布 | 用途 |
+| 包 | UPM 来源 | 用途 |
 | --- | --- | --- |
-| GGHotUpdate | [hotupdate-v0.1.0-preview.2](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.2) | 准备、统一激活、离线恢复和整套回滚 |
-| GGHotUpdate.Editor | [hotupdate-editor-v0.1.0-preview.2](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.2) | 版本集构建及发布端回滚 |
+| GGHotUpdate | [preview.4 运行时](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.4) | 统一激活、启动修复、授权及整套回滚 |
+| GGHotUpdate.Editor | [preview.4 发布工具](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.4) | 发布版本集并依赖同版运行时 |
+| GGNetwork Transport | [preview.6 传输层](https://github.com/gonglei007/GGFramework-GGNetwork/releases/tag/transport-v0.1.0-preview.6) | 流式写盘、分段请求与响应限制 |
 | GGLua | [lua-v0.1.0-preview.1](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/lua-v0.1.0-preview.1) | 由 Demo 的 ToLua 插件提供解释器 |
+
+## preview.4 下载回归
+
+[回环源站](../unity_project/Assets/FrameworkShowcase/HotUpdate/TransferOrigin.cs) 在本机随机端口提供真实 HTTP 响应。[下载用例](../unity_project/Assets/FrameworkShowcase/HotUpdate/ReleaseExercise.Downloads.cs) 用固定随机种子生成数据。Editor 与 Windows Player 的回归契约都要求以下 15 项见证通过。每次运行使用独立目录，断点和重试测试在该目录内重建管理器。
+
+| 场景 | 回归判据 |
+| --- | --- |
+| 传输中断与分段 | 256 KiB 在中点断开，重开后只请求后 128 KiB。检查确认量、进度、速度、剩余量与最终字节。忽略 Range 时从头覆盖，错误 Content-Range 时清除前缀后重新请求 |
+| 跨组失败 | 一次确认，后一组失败不激活。重开后只请求缺失的 1 KiB 脚本，先前成功的 Bundle 不再请求 |
+| 空间、并发和缓存 | 模拟可用空间为 0 时无载荷请求。8 个不同文件加 1 个别名，服务端并发峰值为 2，相同摘要仅请求一次。缓存裁剪到 8 KiB 后仍可读取激活内容 |
+| 请求分类 | 503 和摘要错误共用一个追加请求名额。404 或超长响应切到健康镜像。403 立即终止，不访问下一镜像 |
+| 包选择与回滚 | 使用匹配基线的较小增量 ZIP。下一次只变更 1 KiB 时走散文件。连续安装三套后保留两套，并可回滚 |
+
+从下方体验步骤的 **Run Smoke Tests** 运行。搜索报告中的 `Release download`、`Release set` 和 `Release`。单组测试主动指定完整 ZIP 来覆盖损坏回退路径，跨组流程使用自动选择。Edit Mode 还会篡改同长度的增量 ZIP，验证发布工具拒绝切换入口。Android 的资源索引必须列出 v2 三组的 delta.zip，静态检查会读取包内原始字节并核对基线、长度和摘要。
+
+### 下载实测
+
+Unity 6000.7.0f1 Windows Editor Play Mode，前后两版均使用回环 HTTP、相同的合成文件和空业务工厂。每个联网场景各测一轮。以下载荷仅统计文件响应体，不计协议头和清单。新版断线场景让源站支持 Range，另有专门用例验证不支持 Range 的回退。
+
+| 场景 | preview.3 | preview.4 |
+| --- | ---: | ---: |
+| 2 MiB 文件传至一半断开，含首轮流量 | 3,145,728 B | 2,097,152 B |
+| 脚本 503 后再次更新，仅计第二轮 | 2,102,272 B | 1,024 B |
+| 4 MiB 文件未变、仅改 1 KiB，旧描述符未提供归档大小 | 4,195,790 B | 1,024 B |
+| 首镜像 404，包含成功请求 | 4 次 | 2 次 |
+| 503 后返回错误内容，Retries 为 1 | 共 4 次，第四次成功 | 共 2 次，达到预算后停止，未激活 |
+| 32 个 8 KiB 文件，每个响应延迟 35 ms，首末请求到达时间差 | 1.531 s | 0.704 s |
+| 已激活的 16 MiB 同版本检查，最大 Update 间隔 | 1,059.6 ms | 0.4 ms |
+| 离线恢复 16 MiB，最大 Update 间隔 | 2,056.1 ms | 3.5 ms |
+
+首末请求间隔不含最后一次响应与本地安装。Update 间隔用于观察主线程停顿，不能用来推算整体耗时。此次离线恢复的总耗时从 2,056 ms 变为 2,205 ms，完整校验的 CPU 成本仍在。未测量公网 CDN 或移动设备性能。
 
 ## 跨分组验收
 
@@ -27,7 +59,21 @@
 | 显式回滚 | 不请求服务器即可切回整套 v1，再切回 v2 |
 | 同尺寸损坏 | 将 v2 配置的 20 改成 99，重开时校验失败，三组共同恢复到 v1 |
 
-编辑器和 Windows Player 的冒烟报告需同时满足 [CI 合约](../ci/unity-regression.json) 中的 11 条 `Release set` 断言。Android APK 检查验证版本集和分组文件已打包。设备运行是单独步骤。
+### preview.3 恢复故障回归
+
+[故障用例](../unity_project/Assets/FrameworkShowcase/HotUpdate/ReleaseExercise.Recovery.cs) 基于提交过的真实版本目录制造故障。每个目录独立使用。Editor 和 Windows Player 的冒烟报告各需满足 [CI 合约](../ci/unity-regression.json) 中全部 26 条 `Release set` 断言，其中 15 条覆盖新增场景。
+
+| 故障或操作 | 预期结果 |
+| --- | --- |
+| 单套或双套表文件等长损坏 | 从回环 HTTP 重新安装，旧坏版本不再可回滚 |
+| 保留 1.2.3 客户端写入的 baseline、v1，换成 1.3.0 打开同一目录 | 旧两套只允许 1.2.*，不进入工厂。新 v2 允许 1.3.*，安装后离线重开，金币为 20、资源版本为 v2、Lua 返回 14 |
+| 截断主记录、两份选择记录同时损坏 | 前者离线修复且仍可回滚，后者需要重新获取入口并准备内容，不使用未选择的目录 |
+| 只有 preview.2 格式的主记录 | 离线重开补建备份，删除主记录后仍能恢复 |
+| 候选工厂第一次读取 v2 抛出 IO 异常 | 暂用 v1，不修改原选择，重启再次使用 v2 |
+| 在选择文件位置创建同名目录，模拟提交失败 | 自动回退可使用只读 v1，写入恢复后下次启动修复。显式回滚须失败且原 v2 继续工作 |
+| 撤销 Lua 组授权或更新时拒绝所有组 | 工厂调用次数证明被拒绝的版本未加载，手动回滚同样遵守授权 |
+
+Android APK 静态检查还要求 baseline、v1、v2 三份描述符均有完整的三个组和正确的客户端范围。此处通过切换管理器的客户端版本模拟 APK 升级，未执行手机覆盖安装。设备运行是独立步骤。
 
 ## 体验步骤
 
@@ -52,6 +98,32 @@
 | 迁移 | 读取带前导斜线的旧两列 MD5 清单，本地登记 SHA-256 |
 
 [Android 真机验证](android-regression.md) · [构建样例](../unity_project/Assets/FrameworkShowcase/Editor/BuildHotReleases.cs) · [执行更新](../unity_project/Assets/FrameworkShowcase/HotUpdate/ReleaseExercise.cs) · [旧版 LuaInject 适配器](../unity_project/Assets/ggsource/Scripts/Hotfix/LuaInject.cs) · [EditMode 专项](../unity_project/Assets/FrameworkShowcase/Tests/Editor/HotReleaseTests.cs)
+
+## 2026-12-24 preview.4 本地验收
+
+Unity 6000.7.0f1。桌面与 APK 使用同一个隔离项目快照，Git 树为 `5a697aa3a497407a987b0e8ce59fe7fc07055135`。三个本地 UPM 包逐文件对照两个平台的 PackageCache。Android 冷导入使用本机 Git 仓库中与锁文件一致的 20 个依赖提交，未改变锁文件。该快照仅用于验证，未发布版本标签。
+
+| 范围 | 验收结果 |
+| --- | --- |
+| 发布和 CI | 25 项 CI 工具测试通过。用本轮资源执行 `verify_origin.py`，验证增量包长度与摘要、上传中断、幂等重发、跨组单入口切换与回滚 |
+| Android ARM64 IL2CPP | 开发 APK 签名、元数据、libtolua.so 及 11 个 Lua 导出、96 项资源索引通过。逐一核验 7 套总清单引用的分组清单、文件与归档。APK SHA-256 为 `bd296940f81dbdfc96d0c4ece20a2d2abf73d1c059e6684c327535063b7f3812`。未执行真机测试 |
+| Windows 完整回归 | 11/11 阶段通过，Edit Mode 280/280，Play Mode 15/15 |
+| Editor / Windows x64 | 冒烟分别通过 195 项和 194 项，各含 15 项下载和 26 项跨组检查。两端启动各 82 项，生命周期各 44 项，Player UGUI 14 项 |
+
+前两轮在生命周期测试完成后遇到 Unity Data Store 共享状态未释放，导致下一阶段初始化失败。最终使用工作区的 [Windows 回归脚本](../tools/ci/Invoke-UnityRegression.ps1) 等待所属导入进程退出，再从头执行所有阶段。此脚本在隔离项目快照之外，验证时文件 SHA-256 为 `ac6343e04b4d99a3e84dd7b05b5322d6d09f66dfc82481e780629e2c4327aaa0`。未通过跳过阶段或重放旧报告获得结果。
+
+## 2026-12-24 preview.3 本地验收
+
+Unity 6000.7.0f1 从 Demo 的独立快照执行。代码、UPM 和测试契约对应 Git 树 `cd84616247b6021c1ae7d85e753fdaf6bd7337f8`。已逐文件核对两个压缩包、两端 Unity PackageCache 与 GGResource 工作区源码。测试使用本地候选包，未发布新标签。
+
+| 范围 | 验收结果 |
+| --- | --- |
+| 发布与 CI | 24 项 CI 工具测试全部通过。对本轮示例资源运行 `verify_origin.py`，上传中断、续传、重复发布、单入口切换和回滚通过 |
+| Unity 桌面回归 | 11/11 阶段通过，Edit Mode 280/280，Play Mode 15/15 |
+| Editor / Windows x64 | 冒烟分别通过 180 项和 179 项，各包含 26 条跨组检查。两端启动各 82 项，生命周期各 44 项，Player UGUI 14 项 |
+| Android ARM64 IL2CPP | APK 签名、元数据、libtolua.so、11 个 Lua 导出和 85 个资源索引条目通过检查。逐个复验包内 7 套总清单引用的分组清单摘要、文件长度及 SHA-256。APK SHA-256 为 `05f5960656fb9eeb969b65f4eb018cd92ddc2557285fb9b1e6284400908c2a38`。未执行真机测试 |
+
+早期并行构建时 Editor 粒子特效检查超时。错开 Android 编译后该项通过。新增恢复用例使整个热更序列可能超过原有的 40 秒总时限。[冒烟执行器](../unity_project/Assets/FrameworkShowcase/ShowcaseSmoke.cs) 现按已经通过的断言计时，连续 40 秒没有新断言或总计超过 240 秒就报错，并输出最后一项。原断言和其他模块的超时未变。以上结果来自修改后的完整重跑。
 
 ## 2026-12-23 跨组本地验收
 

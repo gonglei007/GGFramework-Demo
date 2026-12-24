@@ -4,6 +4,10 @@
 
 统一契约位于各仓 `ci/unity-regression.json`；本目录是共享执行器的唯一维护来源。其他模块在工作流中按完整 Demo 提交 SHA 检出本目录，不改变模块自己的 Core 运行时依赖。
 
+## 编辑器阶段交接
+
+Windows 回归启动下一个编辑器前，等待本阶段创建的 AssetImportWorker 与 Unity.DataStore 退出。只检查父进程、创建时间和安装路径均匹配的子进程。日志出现导入进程关闭超时或残留会话时，额外等待 10 秒释放共享状态。等待超时会报告错误，不会强制关闭其他编辑器或跳过用例。
+
 ## 执行范围
 
 Demo 的 Windows 端 11 个阶段通过后，同一作业还需完成 [Android ARM64 IL2CPP 开发包构建与检查](../../documents/android-regression.md)。工作机须额外安装 Unity Android 模块和 SDK、NDK、OpenJDK。公开产物包含桌面 `results.json` 和构建 `android.json`，不含 APK、设备标识或原始日志。仅本地显式选择 USB 测试才会操作手机。

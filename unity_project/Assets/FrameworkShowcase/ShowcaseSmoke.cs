@@ -116,6 +116,30 @@ namespace GGFramework.Demo
             }
         }
 
+        // Count only completed checks as progress. A stalled transfer still fails after 40s.
+        private static IEnumerator WaitForHotUpdate(FrameworkShowcase demo)
+        {
+            float deadline = Time.realtimeSinceStartup + 240;
+            float stalled = Time.realtimeSinceStartup + 40;
+            int completed = 0;
+            while (demo.HotUpdateBusy)
+            {
+                var checks = demo.HotUpdateChecks;
+                float now = Time.realtimeSinceStartup;
+                if (checks.Count > completed)
+                {
+                    completed = checks.Count;
+                    stalled = now + 40;
+                }
+                if (now > deadline || now > stalled)
+                {
+                    string last = completed == 0 ? "none" : checks[completed - 1];
+                    throw new TimeoutException($"Hot update timed out after {completed} checks. Last passed: {last}");
+                }
+                yield return null;
+            }
+        }
+
         private static IEnumerator Exercise(FrameworkShowcase demo, List<string> passed)
         {
             Check(!demo.ChangeFlow(FrameworkShowcase.Flow.Running), "FSM guard rejects without coins", passed);
@@ -209,7 +233,7 @@ namespace GGFramework.Demo
             yield return ExerciseLegacyPackageDownloads(System.IO.Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles"), passed);
 
             demo.RunHotUpdate();
-            yield return Until(() => !demo.HotUpdateBusy, "Hot update end-to-end", 40);
+            yield return WaitForHotUpdate(demo);
             if (!demo.HotUpdateSucceeded) throw new Exception(demo.HotUpdateReport);
             passed.AddRange(demo.HotUpdateChecks);
 

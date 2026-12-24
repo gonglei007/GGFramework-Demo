@@ -1,0 +1,166 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using GGFramework.GGHotUpdate;
+
+namespace GGFramework.Demo
+{
+    internal static partial class ReleaseExercise
+    {
+        private sealed class DownloadRuntime : IDisposable { public void Dispose() { } }
+
+        private static async Task ExerciseDownloads(string root, List<string> passed, CancellationToken token)
+        {
+            var random = new Random(400);
+            byte[] Bytes(int size)
+            {
+                var bytes = new byte[size];
+                random.NextBytes(bytes);
+                return bytes;
+            }
+            byte[] big = Bytes(256 * 1024);
+            string Dir(string name) => Path.Combine(root, name);
+            HotUpdateManager<DownloadRuntime> Open(string name, params string[] groups) =>
+                new HotUpdateManager<DownloadRuntime>(Dir(name), "1.2.3", groups,
+                    (_, __) => Task.FromResult(new DownloadRuntime()));
+            var noRetry = new UpdateOptions { Retries = 0 };
+            async Task<bool> Fails(Task<UpdateStatus> update)
+            {
+                try { await update; return false; } catch (IOException) { return true; }
+            }
+            foreach (string mode in new[] { "drop", "ignore", "invalid-range" })
+            {
+                using var server = new TransferOrigin { Mode = "drop" };
+                server.Publish("v1", server.Group("bundle", "v1", new Dictionary<string, byte[]> { ["main"] = big }));
+                using (var interrupted = Open(mode, "bundle"))
+                    if (!await Fails(interrupted.UpdateAsync(server.Endpoint, noRetry, token)) || interrupted.Active != null)
+                        throw new InvalidDataException("Truncated body installed");
+                server.Mode = mode;
+                using var resume = Open(mode, "bundle");
+                long confirmed = 0;
+                DownloadProgress progress = null;
+                var options = new UpdateOptions
+                {
+                    Retries = mode == "invalid-range" ? 1 : 0,
+                    Confirm = (n, bytes, _) => { confirmed = bytes; return Task.FromResult(true); },
+                    TransferProgress = value => progress = value
+                };
+                var status = await resume.UpdateAsync(server.Endpoint, options, token);
+                bool verified = status == UpdateStatus.Installed && confirmed == big.Length / 2 &&
+                    File.ReadAllBytes(Path.Combine(resume.Active.Files.DirectoryFor("bundle"), "main")).SequenceEqual(big);
+                if (mode == "drop")
+                    ShowcaseSmoke.Check(verified && server.LastRange == "bytes=131072-" &&
+                        progress.ReceivedBytes == big.Length / 2 && progress.RemainingBytes == 0 &&
+                        progress.SecondsRemaining == 0 && progress.BytesPerSecond > 0,
+                        "Release download resumes a partial file across owners with exact byte progress", passed);
+                if (mode == "ignore")
+                    ShowcaseSmoke.Check(verified && progress.ReceivedBytes == big.Length && server.Count("/bundle/main") == 2,
+                        "Release download restarts safely when the origin ignores Range", passed);
+                if (mode == "invalid-range")
+                    ShowcaseSmoke.Check(verified && server.Count("/bundle/main") == 3 && server.LastRange == null,
+                        "Release download discards a mismatched Content-Range before a fresh request", passed);
+            }
+            using (var server = new TransferOrigin { Mode = "unavailable" })
+            {
+                server.Publish("v1", server.Group("bundle", "v1", new Dictionary<string, byte[]> { ["main"] = big }),
+                    server.Group("asset", "v1", new Dictionary<string, byte[]> { ["code"] = Bytes(1024) }));
+                int confirmations = 0;
+                long bytes = 0;
+                var options = new UpdateOptions { Retries = 0, Confirm = (n, b, _) =>
+                {
+                    confirmations++; bytes = b; return Task.FromResult(true);
+                }};
+                using (var m = Open("reuse", "bundle", "asset"))
+                    ShowcaseSmoke.Check(await Fails(m.UpdateAsync(server.Endpoint, options, token)) &&
+                        confirmations == 1 && bytes == big.Length + 1024 && m.Active == null,
+                        "Release download asks once for the full set and never activates a failed group", passed);
+                server.Mode = "";
+                using var next = Open("reuse", "bundle", "asset");
+                options.CacheBytes = big.Length + 1024;
+                await next.UpdateAsync(server.Endpoint, options, token);
+                ShowcaseSmoke.Check(next.Active != null && confirmations == 2 && bytes == 1024 &&
+                    server.Count("/bundle/main") == 1 && server.Count("/asset/code") == 2,
+                    "Release download reuses verified objects after another group fails", passed);
+            }
+
+            using (var server = new TransferOrigin { Mode = "parallel" })
+            using (var manager = Open("parallel", "bundle"))
+            {
+                var files = Enumerable.Range(0, 8).ToDictionary(i => "item" + i, _ => Bytes(4096));
+                files["alias"] = files["item0"];
+                server.Publish("v1", server.Group("bundle", "v1", files));
+                var low = new UpdateOptions { AvailableBytes = _ => 0 };
+                ShowcaseSmoke.Check(await Fails(manager.UpdateAsync(server.Endpoint, low, token)) && server.Peak == 0,
+                    "Release download checks disk space before requesting payloads", passed);
+                var options = new UpdateOptions { Concurrency = 2, CacheBytes = 8192 };
+                await manager.UpdateAsync(server.Endpoint, options, token);
+                ShowcaseSmoke.Check(server.Peak == 2 && server.Count("/bundle/alias") + server.Count("/bundle/item0") == 1,
+                    "Release download bounds concurrent transfers and deduplicates identical digests", passed);
+                ShowcaseSmoke.Check(Directory.GetFiles(Path.Combine(Dir("parallel"), ".downloads"))
+                    .Sum(f => new FileInfo(f).Length) <= 8192 && manager.Active != null,
+                    "Release download trims its cache without removing live content", passed);
+            }
+
+            using (var server = new TransferOrigin { Mode = "budget" })
+            using (var manager = Open("budget", "asset"))
+            {
+                server.Publish("v1", server.Group("asset", "v1", new Dictionary<string, byte[]> { ["code"] = big }));
+                var options = new UpdateOptions { Retries = 5, RetryBudget = 1 };
+                ShowcaseSmoke.Check(await Fails(manager.UpdateAsync(server.Endpoint, options, token)) &&
+                    server.Count("/asset/code") == 2 && manager.Active == null,
+                    "Release download shares the retry budget between status and digest errors", passed);
+            }
+            foreach (string mode in new[] { "missing", "huge", "auth" })
+            {
+                using var server = new TransferOrigin { Mode = mode };
+                using var manager = Open(mode, "asset");
+                server.Publish("v1", server.Group("asset", "v1", new Dictionary<string, byte[]> { ["code"] = Bytes(1024) }, true));
+                var options = new UpdateOptions { MaxBytes = 2048 };
+                bool denied = false;
+                try { await manager.UpdateAsync(server.Endpoint, options, token); }
+                catch (UnauthorizedAccessException) { denied = true; }
+                bool switched = server.Count("/first/asset/code") == 1 && server.Count("/asset/code") == 1 &&
+                    manager.Active != null;
+                if (mode == "auth")
+                    ShowcaseSmoke.Check(denied && manager.Active == null && server.Count("/asset/code") == 0,
+                        "Release download stops on authorization failure without trying another mirror", passed);
+                if (mode == "huge")
+                    ShowcaseSmoke.Check(switched, "Release download rejects an oversized response and uses a healthy mirror", passed);
+                if (mode == "missing")
+                    ShowcaseSmoke.Check(switched, "Release download changes mirrors immediately on 404", passed);
+            }
+
+            using (var server = new TransferOrigin())
+            using (var manager = Open("archives", "table"))
+            {
+                var files = new Dictionary<string, byte[]> { ["base"] = big, ["small"] = new byte[16384] };
+                server.Publish("v1", server.Group("table", "v1", files));
+                await manager.UpdateAsync(server.Endpoint, noRetry, token);
+                files["small"][0] = 1;
+                var group = server.Group("table", "v2", files);
+                server.Archive(group, null, "base", "small");
+                server.Archive(group, "v1", "small");
+                server.Publish("v2", group);
+                UpdateResult result = null;
+                await manager.UpdateAsync(server.Endpoint, noRetry, token, (_, r) => result = r);
+                ShowcaseSmoke.Check(result.UsedDelta && server.Count("/table/delta.zip") == 1 &&
+                    server.Count("/table/achieve.zip") == 0,
+                    "Release download selects a smaller delta only for the matching base", passed);
+                files["small"] = Bytes(1024);
+                group = server.Group("table", "v3", files);
+                server.Archive(group, null, "base", "small");
+                server.Publish("v3", group);
+                await manager.UpdateAsync(server.Endpoint, noRetry, token, (_, r) => result = r);
+                ShowcaseSmoke.Check(!result.UsedArchive && result.Downloaded == 1 && server.Count("/table/achieve.zip") == 0,
+                    "Release download fetches a small changed file instead of the full archive", passed);
+                ShowcaseSmoke.Check(Directory.GetDirectories(Dir("archives")).Count(x =>
+                    Guid.TryParseExact(Path.GetFileName(x), "N", out _)) == 2 &&
+                    await manager.RollbackAsync(token) && manager.Active.Files.Version == "v2",
+                    "Release download prunes old installations and retains a working rollback", passed);
+            }
+        }
+    }
+}

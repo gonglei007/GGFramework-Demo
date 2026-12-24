@@ -38,8 +38,8 @@ namespace GGFramework.Demo.Editor
             var root = Path.Combine(Application.streamingAssetsPath, "ShowcaseBundles");
             var files = Directory.GetFiles(root, "*", SearchOption.AllDirectories)
                 .Where(f => !f.EndsWith(".meta") && !f.EndsWith(".manifest") && !f.EndsWith("android-index.txt"))
-                // Publishing artifacts are never requested by the runtime. removed.txt can be empty.
-                .Where(f => Path.GetFileName(f) != "removed.txt" && Path.GetFileName(f) != "delta.zip")
+                // Serve incremental ZIPs too. Only the publisher uses the (possibly empty) deletion list.
+                .Where(f => Path.GetFileName(f) != "removed.txt")
                 .Select(f => Path.GetRelativePath(root, f).Replace('\\', '/')).OrderBy(f => f, StringComparer.Ordinal);
             File.WriteAllLines(Path.Combine(root, "android-index.txt"), files);
             File.WriteAllText(Path.Combine(Application.streamingAssetsPath, "ggf-revision.txt"), revision);

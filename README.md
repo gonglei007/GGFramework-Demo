@@ -2,6 +2,8 @@
 
 **Unity 游戏客户端开发者体验大厅**
 
+[热更新 preview.4 验证](documents/hot-release.md) 通过 UPM 直接引用 GGHotUpdate、GGHotUpdate.Editor preview.4 和 Transport preview.6 的发布标签，涵盖断点续传、跨组下载复用、增量 ZIP、整体激活和离线回滚。
+
 [![Demo 公开体验](https://img.shields.io/badge/Demo-%E5%85%AC%E5%BC%80%E4%BD%93%E9%AA%8C-2563eb)](https://github.com/gonglei007/GGFramework-Docs/blob/main/roadmap/package-status.md) [![Unity 6000.7.0f1](https://img.shields.io/badge/Unity-6000.7.0f1-334155)](unity_project/ProjectSettings/ProjectVersion.txt) [![Core v0.4.0-preview.3](https://img.shields.io/badge/Core-v0.4.0--preview.3-2563eb)](https://github.com/gonglei007/GGFramework-Core/tree/v0.4.0-preview.3)
 
 在 Unity 工程里追踪资源释放、断线重连和切场失败回退。从左侧选择模块，按右侧提示操作，在底部「操作记录」查看实际回调。
@@ -69,7 +71,7 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 - **Core 基础**　金币为零时点「进入 Running」，再发布金币并重试。取出、归还、再取出对象，核对实例 ID。[操作与 API](documents/showcase-guide.md#操作与预期结果)
 - **资源管理**　先做[引用计数验证](#第一次验证)，再试[双组隔离](documents/resource-groups-showcase.md)。点「验证热更切换与回退」，观察 v3 校验失败及 v2 缺失后的 [v1 回退](documents/showcase-guide.md#windows-player-实拍热更回退)。
-- **统一热更新**　同一按钮还会验证配置表、AssetBundle 和 Lua 的整套激活、失败保护与离线回滚。[示例与验收](documents/hot-release.md)
+- **统一热更新**　同一按钮还会验证配置表、AssetBundle 和 Lua 的整套激活、离线回滚、客户端升级、选择文件损坏修复及授权检查。[示例与验收](documents/hot-release.md)
 - **资源预算 / 队列**　加载 A、B 后 Trim，结束旧范围后再看哪些资源被驱逐。[缓存与排队](documents/resource-budget-guide.md)
 
 ### 网络与用户
@@ -194,7 +196,7 @@ Windows 11 / Unity 6000.3.13f1 下，Core 66/66、Editor 冒烟 28/28、Windows 
 - 在 **GGFramework → Demo → Modules** 选择 **Play Feature Lobby** 或 **Play UGUI Sample** 可跳过启动流程。验证启动与资源交接请使用 **Play Showcase**。
 - 用 **Build Windows Showcase** 构建后运行 `unity_project/output/showcase/GGFrameworkDemo.exe`。默认进入启动页，参数 `--showcase-lobby` 或 `--ugui` 可直达对应示例。
 - [依赖清单](unity_project/Packages/manifest.json) 指定版本，[锁文件](unity_project/Packages/packages-lock.json) 记录实际提交。ClientStartup 固定开发提交，ClientRuntime、ClientFlow 和 ClientRecovery 使用 [预览标签](documents/client-startup-showcase.md#运行期包版本)。
-- 热更示例使用 [Bundle Version Store](https://github.com/gonglei007/GGFramework-GGResource/tree/versioning-v0.1.0-preview.1/GGResource/Packages/com.gonglei.ggframework.ggresource.versioning) 和 [FileDownloadClient](https://github.com/gonglei007/GGFramework-GGNetwork/blob/transport-v0.1.0-preview.5/Transport/README.md#streaming-file-downloads)，通过本机 HTTP 下载安装真实 Bundle，校验发布端 SHA-256。生产发布与渠道接入需单独验证。
+- 旧版单独 Bundle 示例使用 [Bundle Version Store](https://github.com/gonglei007/GGFramework-GGResource/tree/versioning-v0.1.0-preview.1/GGResource/Packages/com.gonglei.ggframework.ggresource.versioning) 和 [FileDownloadClient](https://github.com/gonglei007/GGFramework-GGNetwork/blob/transport-v0.1.0-preview.5/Transport/README.md#streaming-file-downloads)，通过本机 HTTP 下载安装真实 Bundle，校验发布端 SHA-256。生产发布与渠道接入需单独验证。
 
 ### 工程组成（`unity_project/Assets/ggsource/`）
 

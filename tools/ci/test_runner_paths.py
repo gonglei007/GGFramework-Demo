@@ -45,6 +45,51 @@ class RunnerPaths(unittest.TestCase):
         self.assertEqual(data['UnityProbeLength'], 213)
         return Path(data['RunnerRoot']), Path(data['UpmCacheRoot'])
 
+    def test_editor_teardown_waits_for_owned_workers_and_lingering_state(self):
+        runner = LAUNCHER.with_name('Invoke-UnityRegression.ps1')
+        # Load just the teardown function. No Unity instance or real process is touched.
+        command = r"""
+        $ErrorActionPreference = 'Stop'
+        $tree = [System.Management.Automation.Language.Parser]::ParseFile($env:RUNNER, [ref]$null, [ref]$null)
+        $fn = $tree.Find({param($a) $a -is [System.Management.Automation.Language.FunctionDefinitionAst] -and
+            $a.Name -eq 'Complete-EditorChildren'}, $true)
+        . ([scriptblock]::Create($fn.Extent.Text))
+        $UnityEditor = $env:RUNNER
+        $now = [DateTimeOffset]::UtcNow
+        function Get-CimInstance($Filter) {
+            if ($Filter -ne 'ParentProcessId=73') { throw 'Expected an editor-scoped query' }
+            foreach ($id in 1..4) {
+                [pscustomobject]@{
+                    Name = if ($id -eq 2) { 'Unity.DataStore.exe' } else { 'Unity.exe' }
+                    CommandLine = if ($id -eq 3) { 'OtherEditor' } else { '-name AssetImportWorkerHW0' }
+                    ProcessId = $id
+                    ExecutablePath = $UnityEditor
+                    CreationDate = if ($id -eq 4) { $now.UtcDateTime.AddHours(-1) } else { $now.UtcDateTime }
+                }
+            }
+        }
+        $script:events = @()
+        function Get-Process($Id) {
+            $p = [pscustomobject]@{Child=$Id}
+            $p | Add-Member -MemberType ScriptMethod -Name WaitForExit -Value {
+                param($ms)
+                $script:events += "wait-$($this.Child)"
+                return $true
+            }
+            return $p
+        }
+        function Start-Sleep($Seconds) { $script:events += 'settle' }
+        Set-Content -LiteralPath 'editor.log' -Value 'Editor closed'
+        Complete-EditorChildren 73 $now $now 'editor.log' | Out-Null
+        Set-Content -LiteralPath 'editor.log' -Value 'Worker process still running after shutdown timeout'
+        Complete-EditorChildren 73 $now $now 'editor.log' | Out-Null
+        if (($script:events -join ',') -ne 'wait-1,wait-2,wait-1,wait-2,settle') { throw "Unexpected teardown $script:events" }
+        """
+        check = subprocess.run(['pwsh', '-NoProfile', '-NonInteractive', '-Command', command],
+                               env={**os.environ, 'RUNNER': str(runner)}, cwd=self.base,
+                               capture_output=True, text=True, errors='replace', timeout=30)
+        self.assertEqual(check.returncode, 0, check.stderr)
+
     def test_ssd_defaults_and_preview_does_not_create_directories(self):
         root = self.base / '.ggci'
         self.assertEqual(self.preview(), (root, root / 'upm-cache'))

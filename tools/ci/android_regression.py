@@ -71,14 +71,27 @@ def check_payload(apk):
             required.add(f"Releases/asset/v{i}/Hotfix/Reward_HF.lua")
         required.add("Releases/asset/v1/obsolete.txt")
         required.update(f"Releases/release-sets/{name}.json" for name in
-                        ("v1", "v2", "bad-table", "bad-bundle", "bad-digest", "bad-lua"))
+                        ("baseline", "v1", "v2", "bad-table", "bad-bundle", "bad-digest", "bad-lua"))
         for i in (1, 2, 3):
             required.update(f"Releases/bundle/v{i}/{name}" for name in
                             ("files.txt", "manifest.dat", f"showcasehotfix-v{min(i, 2)}"))
         required.update(f"Releases/{group}/v4/{name}" for group, items in (
             ("table", ("items.csv", "achieve.zip")), ("asset", ("Hotfix/Reward_HF.lua",)))
                         for name in ("files.txt", "shared.txt", *items))
+        required.update(f"Releases/{g}/v2/delta.zip" for g in ("table", "bundle", "asset"))
         require(required.issubset(entries), "Incomplete fixture index")
+        for name in ("baseline", "v1", "v2"):
+            release = json.loads(z.read(BUNDLE + f"Releases/release-sets/{name}.json").decode("utf-8-sig"))
+            groups = release["groups"]
+            clients = ["1.2.*", "1.3.*"] if name == "v2" else ["1.2.*"]
+            require(release["version"] == name and len(groups) == 3 and
+                    {g["group"] for g in groups} == {"asset", "bundle", "table"} and
+                    all(g["enableClientVersions"] == clients for g in groups), "Invalid client upgrade fixture")
+            if name == "v2":
+                for g in groups:
+                    delta = z.read(BUNDLE + f"Releases/{g['group']}/v2/delta.zip")
+                    require(g.get("deltaFrom") == "v1" and g.get("deltaBytes") == len(delta) and
+                            g.get("deltaSha256") == hashlib.sha256(delta).hexdigest(), "Invalid delta fixture")
         return {"abi": ABI, "backend": "IL2CPP", "metadata": meta, "fixtureCount": len(entries)}
 
 

@@ -72,6 +72,37 @@ def text_result(path: Path, minimum: int, required: list[str], success_header: b
     return {'kind': 'text', 'passedAssertions': len(assertions), 'assertions': assertions, 'requiredEvidence': required}
 
 
+CONTROL_NAMES = ('EventAfterExit', 'PoolReuse', 'ClosedPage', 'MixedRelease', 'UiBatch')
+
+
+def check_controls(entry, private):
+    nunit, *pairs = entry['reports']
+    if len(pairs) != len(CONTROL_NAMES):
+        raise ValueError('Missing paired controls')
+    names = [c['name'] for c in nunit['cases']]
+    for name, report in zip(CONTROL_NAMES, pairs):
+        full = 'GGFramework.Demo.Tests.FailureControlTests.' + name
+        rows = report['requiredEvidence']
+        if (names.count(full) != 1 or len(rows) != 2 or
+                not rows[0].startswith(name + ' rejected ') or
+                not rows[1].startswith(name + ' accepted ') or
+                rows[0].split(' ', 2)[2] == rows[1].split(' ', 2)[2] or
+                report['assertions'] != ['PASS: ' + v for v in rows]):
+            raise ValueError('Missing or incorrect failure control: ' + name)
+    source = private / 'core-editmode-4.txt'
+    extra = source.read_text(encoding='utf-8-sig').splitlines()[3:]
+    if len(extra) != 3:
+        raise ValueError('Missing UI timing')
+    timing = {}
+    for line, label, count in zip(extra, ('Hz', 'before', 'after'), (1, 8, 8)):
+        key, _, raw = line.partition(' ')
+        values = [int(tick) for tick in raw.split(',')]
+        if key != label or len(values) != count or min(values) <= 0:
+            raise ValueError('Invalid UI timing')
+        timing[key] = values[0] if count == 1 else values
+    pairs[-1]['timing'] = timing
+
+
 def verify(contract: dict, record: dict, private: Path) -> dict:
     validate_contract(contract)
     expected = contract['stages']
@@ -112,6 +143,8 @@ def verify(contract: dict, record: dict, private: Path) -> dict:
                 check_startup(result['assertions'], report['required'])
             result['rawReportSha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
             entry['reports'].append(result)
+        if spec['name'] == 'core-editmode':
+            check_controls(entry, private)
         summary['stages'].append(entry)
     return summary
 

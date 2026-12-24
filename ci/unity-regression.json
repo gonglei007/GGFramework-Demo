@@ -27,7 +27,49 @@
       "kind": "nunit",
       "platform": "EditMode",
       "minimum": 250,
-      "graphics": false
+      "graphics": false,
+      "reports": [
+        {
+          "source": "Logs/EventAfterExit.txt",
+          "minimum": 2,
+          "required": [
+            "EventAfterExit rejected lateCalls=1",
+            "EventAfterExit accepted lateCalls=0"
+          ]
+        },
+        {
+          "source": "Logs/PoolReuse.txt",
+          "minimum": 2,
+          "required": [
+            "PoolReuse rejected scale=3",
+            "PoolReuse accepted scale=1"
+          ]
+        },
+        {
+          "source": "Logs/ClosedPage.txt",
+          "minimum": 2,
+          "required": [
+            "ClosedPage rejected writes=1 holds=1",
+            "ClosedPage accepted writes=0 holds=0"
+          ]
+        },
+        {
+          "source": "Logs/MixedRelease.txt",
+          "minimum": 2,
+          "required": [
+            "MixedRelease rejected table=2 script=1",
+            "MixedRelease accepted table=1 script=1"
+          ]
+        },
+        {
+          "source": "Logs/UiBatch.txt",
+          "minimum": 2,
+          "required": [
+            "UiBatch rejected writes=4096",
+            "UiBatch accepted writes=64"
+          ]
+        }
+      ]
     },
     {
       "name": "optional-audio-playmode",

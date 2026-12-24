@@ -23,6 +23,9 @@ async function audit(page, url) {
   assert.ok(decodeURIComponent(recovery).endsWith('/documents/cross-module-regression.md#弱网与恢复对照'));
   const guide = fs.readFileSync('documents/cross-module-regression.md', 'utf8');
   assert.ok(guide.includes('## 弱网与恢复对照') && guide.includes('https://github.com/gonglei007/GameDevMind/blob/main/docs/工程专题/多人游戏弱网、预测与状态恢复.md'));
+  const controls = await link('五组失败对照').getAttribute('href');
+  assert.ok(decodeURIComponent(controls).endsWith('/documents/cross-module-regression.md#先证明错误能被发现'));
+  assert.ok(guide.includes('## 先证明错误能被发现') && guide.includes('https://github.com/gonglei007/GameDevMind/blob/main/docs/工程专题/失败案例与反向验证.md'));
   const settlement = await link('结算结果未知时').getAttribute('href');
   assert.ok(decodeURIComponent(settlement).endsWith('/documents/cross-module-regression.md#结算结果未知时'));
   assert.ok(guide.includes('## 结算结果未知时') && guide.includes('https://github.com/gonglei007/GameDevMind/blob/main/docs/工程专题/服务端多进程与故障恢复实测.md'));

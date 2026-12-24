@@ -76,6 +76,8 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 [弱网与恢复对照](documents/cross-module-regression.md#弱网与恢复对照) · 角色回弹看输入确认，重连后积分不对看补拉游标。
 
+[结算结果未知时](documents/cross-module-regression.md#结算结果未知时) · 对照客户端请求次数和服务端到账记录。
+
 - **HTTP 网络**　点「服务不可用 503」，手动重试仍返回 503。取消后点「成功 200」发起新请求。[HTTP 结果](documents/showcase-guide.md#http-与-sdk-的边界)
 - **HTTP 网络**　连接本地 WebSocket，模拟服务端断线后检查新会话和回显。同页还可试 DNS 缓存命中和失败回退。[长连接](documents/websocket-showcase.md) · [HttpDNS](documents/showcase-guide.md#httpdns-回环体验)
 - **用户 / SDK**　注入一次登录失败后重试，查看[游戏服会话](documents/game-server-auth-showcase.md)与[模拟支付](documents/showcase-guide.md#http-与-sdk-的边界)。支付只产生本地事件，不调用真实渠道或提供生产验单。

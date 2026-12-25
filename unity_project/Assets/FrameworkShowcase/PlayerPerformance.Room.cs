@@ -16,7 +16,7 @@ namespace GGFramework.Demo
             public int round, objects, quads, litPixels, textureAfterExit, liveAfterCleanup;
             public string variant, pixels;
             public double loadMs, readyMs, unloadMs;
-            public long textureBytes, retainedBytes;
+            public long uploadBytes, textureBytes, retainedBytes;
             public double[] sliceMs, renderMs = new double[Frames];
             public long[] draws = new long[Frames];
         }
@@ -59,7 +59,7 @@ namespace GGFramework.Demo
             Array.Fill(white, new Color32(255, 255, 255, 255));
             icon.SetPixels32(white);
             icon.Apply(false, true);
-            row.textureBytes = Profiler.GetRuntimeMemorySizeLong(icon);
+            row.uploadBytes = Profiler.GetRuntimeMemorySizeLong(icon);
             PrepareLayers(row, split ? 1 : 4);
             for (int i = 0; i < Warmup; ++i) { view.Render(); yield return null; }
             for (int i = 0; i < Frames; ++i)
@@ -71,6 +71,8 @@ namespace GGFramework.Demo
                 row.draws[i] = draws.LastValue;
             }
             ReadLayers(row);
+            // Apply may still include transient upload allocations. Sample again after rendering.
+            row.textureBytes = Profiler.GetRuntimeMemorySizeLong(icon);
 
             Check(SceneManager.SetActiveScene(gameObject.scene), "Cannot restore scene");
             start = Timer.GetTimestamp();

@@ -7,7 +7,7 @@ from verify_performance import p95, validate
 def rooms():
     return [dict(round=r, variant=v, objects=512, quads=512 if v == "A" else 128,
                  sliceMs=[1] * (1 if v == "A" else 8), loadMs=3, readyMs=15, unloadMs=2,
-                 textureBytes=4096, retainedBytes=4096 if v == "A" else 0,
+                 uploadBytes=8389400, textureBytes=4194992, retainedBytes=4194992 if v == "A" else 0,
                  textureAfterExit=int(v == "A"), liveAfterCleanup=0, litPixels=131072,
                  pixels="c" * 32, renderMs=[.12] * 100, draws=[512 if v == "A" else 128] * 100)
             for r in range(4) for v in ("AB" if r % 2 == 0 else "BA")]
@@ -47,7 +47,7 @@ class PlayerPerformanceTests(unittest.TestCase):
                               (1, "sliceMs", [1]), (0, "readyMs", 3), (0, "loadMs", float("nan")),
                               (0, "unloadMs", 0), (0, "renderMs", [1]), (1, "quads", 512),
                               (1, "draws", [512] * 100), (2, "pixels", "e" * 32), (4, "litPixels", 0),
-                              (0, "textureBytes", 0), (1, "retainedBytes", 4096),
+                              (2, "uploadBytes", 0), (0, "retainedBytes", 1), (0, "textureBytes", 0), (1, "retainedBytes", 4096),
                               (3, "textureAfterExit", False), (7, "liveAfterCleanup", 1)):
             data = sample()
             data["transitions"][i][key] = value

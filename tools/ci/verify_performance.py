@@ -29,10 +29,13 @@ def validate_transitions(rows):
                         litPixels=131072, textureAfterExit=int(base), liveAfterCleanup=0)
         if row["variant"] != side or any(type(row[k]) is not int or row[k] != v for k, v in expected.items()):
             raise ValueError("room order, workload or lifetime")
-        for k in ("textureBytes", "retainedBytes"):
+        for k in ("uploadBytes", "textureBytes", "retainedBytes"):
             if type(row[k]) is not int or row[k] < 0:
                 raise ValueError("invalid texture size")
-        if row["textureBytes"] <= 0 or row["retainedBytes"] != (row["textureBytes"] if base else 0):
+        # Object size can change after upload. Check payload and ownership, not allocator overhead.
+        payload = 1024 * 1024 * 4
+        if (min(row["uploadBytes"], row["textureBytes"]) < payload
+                or (row["retainedBytes"] < payload if base else row["retainedBytes"] != 0)):
             raise ValueError("texture ownership")
         if not re.fullmatch("[0-9a-f]{32}", row["pixels"]):
             raise ValueError("room readback")

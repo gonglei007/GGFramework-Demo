@@ -18,7 +18,45 @@ def p95(values):
     return sorted(values)[math.ceil(.95 * len(values)) - 1]
 
 
+def validate_transitions(rows):
+    order = [(r, v) for r in range(4) for v in ("AB" if r % 2 == 0 else "BA")]
+    if not isinstance(rows, list) or len(rows) != len(order):
+        raise ValueError("missing additive loads")
+    hashes = set()
+    for row, (rnd, side) in zip(rows, order):
+        base = side == "A"
+        expected = dict(round=rnd, objects=512, quads=512 if base else 128,
+                        litPixels=131072, textureAfterExit=int(base), liveAfterCleanup=0)
+        if row["variant"] != side or any(type(row[k]) is not int or row[k] != v for k, v in expected.items()):
+            raise ValueError("room order, workload or lifetime")
+        for k in ("uploadBytes", "textureBytes", "retainedBytes"):
+            if type(row[k]) is not int or row[k] < 0:
+                raise ValueError("invalid texture size")
+        # Object size can change after upload. Check payload and ownership, not allocator overhead.
+        payload = 1024 * 1024 * 4
+        if (min(row["uploadBytes"], row["textureBytes"]) < payload
+                or (row["retainedBytes"] < payload if base else row["retainedBytes"] != 0)):
+            raise ValueError("texture ownership")
+        if not re.fullmatch("[0-9a-f]{32}", row["pixels"]):
+            raise ValueError("room readback")
+        hashes.add(row["pixels"])
+        for k, count in (("sliceMs", 1 if base else 8), ("renderMs", 100), ("draws", 100)):
+            if not isinstance(row[k], list) or len(row[k]) != count:
+                raise ValueError("incomplete " + k)
+        times = [row[k] for k in ("loadMs", "readyMs", "unloadMs")] + row["sliceMs"] + row["renderMs"]
+        if not all(type(x) in (float, int) and math.isfinite(x) and x > 0 for x in times):
+            raise ValueError("room clock")
+        if row["readyMs"] < row["loadMs"] + sum(row["sliceMs"]):
+            raise ValueError("ready before spawn")
+        if not all(type(x) is int and x >= 0 for x in row["draws"]) or median(row["draws"]) < row["quads"]:
+            raise ValueError("layer draws")
+    draws = {v: [median(row["draws"]) for row in rows if row["variant"] == v] for v in "AB"}
+    if len(hashes) != 1 or not all(a > b for a, b in zip(draws["A"], draws["B"])):
+        raise ValueError("layer equivalence or draw reduction")
+
+
 def validate(data, revision):
+    validate_transitions(data.get("transitions"))
     require(data["revision"] == revision and re.fullmatch("[0-9a-f]{40}", revision), "wrong commit")
     require(data["unity"] == "6000.7.0f1" and data["backend"] == "Windows x64 Mono Development"
             and "Windows" in data["os"] and "Direct3D 11" in data["driver"] and data["gpu"].strip()
@@ -73,6 +111,9 @@ def main():
     args = parser.parse_args()
     data = json.loads(args.path.read_text(encoding="utf-8-sig"))
     groups = validate(data, args.revision)
+    for row in data["transitions"]:
+        print("room", row["round"], row["variant"], "ready/max spawn slice ms", row["readyMs"],
+              max(row["sliceMs"]), "draws", median(row["draws"]), "retained B", row["retainedBytes"])
     print(data["unity"], data["cpu"], data["gpu"], data["driver"])
     for key, group in groups.items():
         cpu = series(group, "cpuMs")

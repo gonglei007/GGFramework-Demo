@@ -137,7 +137,7 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 ## 性能实测
 
-[Windows Player 性能与渲染对照](documents/player-performance.md) · 同一构建对照对象池、UI 局部刷新、图标引用和静态网格合并，逐帧核对工作量与输出。
+[Windows Player 性能与渲染对照](documents/player-performance.md) · 同一构建对照对象池、UI 局部刷新、图标引用和静态网格合并，另测场景分帧初始化、透明层绘制与退场贴图释放。
 
 ## 验证记录
 

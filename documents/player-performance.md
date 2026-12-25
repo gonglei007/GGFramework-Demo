@@ -17,6 +17,22 @@
 
 网格绘制调用中位数从 384 降至 1。对象复用前后整帧托管分配中位数为 6,144 B 和 0 B。专门分配 65,536 B 时，线程接口读数仍为 0，整帧计数为 65,568 B。因此本次放弃线程接口数据。隐藏窗口中的 UI 实验只解释主线程刷新与最终组件属性，不推断 GPU 合成成本。
 
+## 进场、透明特效与退场
+
+[房间采集脚本](../unity_project/Assets/FrameworkShowcase/PlayerPerformance.Room.cs) 在原来四组对照之后执行。Windows Showcase 构建单独追加 [PerformanceRoom](../unity_project/Assets/FrameworkShowcase/Scenes/PerformanceRoom.unity)，不改启动顺序和 Android 场景清单。只有带 `--performance-output` 启动时才进入实验。
+
+在 `performance.json` 中按 `transitions` 顺序读四对 AB、BA、AB、BA。每行包含一次独立加法加载和卸载。三个阶段分别对照，不用整轮总耗时归因。
+
+| 问题 | A | B | 验收 |
+|---|---|---|---|
+| 进场集中创建是否占住主线程 | 一次创建 512 个空对象 | 每次 64 个，跨 8 帧 | 对比每轮最长 `sliceMs` 和从请求到创建完成的 `readyMs`，后者含 `loadMs` 与让帧等待 |
+| 叠加亮斑能否少画几次 | 每格 4 层 | 每格 1 层，强度乘 4 | 预热 16 帧后各采 100 帧。每对实际绘制中位数须下降，640×360 线性目标有 131,072 个蓝色像素，八次回读摘要一致 |
+| 场景消失是否代表贴图已释放 | 持有到退场采样后再销毁 | 卸载后立即请求销毁 | 两侧均等一帧，检查贴图存活和 Profiler 对该对象的字节计数。再清理并等一帧，检查场景数及所跟踪对象 |
+
+纹理有三次读数。一次本地预跑中，上传后立即查询得到 8,389,400 或 12,583,808 B，退场仍持有时为 4,194,992 B。两者不宜直接相减来估计泄漏。现保留上传后的 `uploadBytes`，绘制及回读后另取 `textureBytes`，退场等一帧再取 `retainedBytes`。存活时至少应有一份 RGBA32 像素负载，释放后须同时满足对象失效和计数归零。
+
+房间只有一个根节点。创建阶段不包含真实地图解压、寻路和首帧呈现。特效使用 [加法混合](../unity_project/Assets/FrameworkShowcase/Resources/PerformanceLayers.shader)，128 个位置的四层完全重合，颜色没有饱和。不能套用到不同运动轨迹或普通 Alpha 混合。绘制调用和 `Camera.Render` 墙钟都不能代替 GPU 计时。纹理由脚本创建，`retainedBytes` 不代表进程或显存总量。共享资源应遵循各自的引用契约。
+
 ## 复现
 
 使用 Unity 6000.7.0f1、Windows x64、可用的 D3D11 图形会话、Python 3.11+ 与 PowerShell 7.2+。在干净检出中，按[回归说明](../tools/ci/README.md)导入锁定依赖，用菜单 **GGFramework → Demo → Build Windows Showcase** 重建当前提交。关闭其他高负载任务，保留相同的电源与显示设置。以下命令从仓库根目录运行，每次指定空的新目录。

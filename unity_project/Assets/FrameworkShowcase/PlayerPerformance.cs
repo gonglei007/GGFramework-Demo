@@ -12,7 +12,7 @@ using Timer = System.Diagnostics.Stopwatch;
 namespace GGFramework.Demo
 {
     // Isolated from the normal startup, smoke and lifecycle flows.
-    public sealed class PlayerPerformance : MonoBehaviour
+    public sealed partial class PlayerPerformance : MonoBehaviour
     {
         const int Warmup = 16, Frames = 100, Count = 128, Cells = 24 * 16;
         const string Asset = "FrameworkShowcase/Shop/Crystal";
@@ -34,6 +34,7 @@ namespace GGFramework.Demo
             public string revision, unity, cpu, gpu, driver, os, backend, startedUtc, finishedUtc;
             public long threadProbe, frameProbe;
             public int width, height, warmup = Warmup, frames = Frames, vSync, targetFps;
+            public Transition[] transitions = new Transition[8];
             public Block[] blocks = new Block[Cases.Length * 8];
         }
 
@@ -129,6 +130,14 @@ namespace GGFramework.Demo
                     yield return Sample(block);
                     Debug.Log($"Performance: {scenario} {block.variant} round {round} done, draws={block.draws[99]}");
                 }
+            }
+            for (int i = 0; i < report.transitions.Length; ++i)
+            {
+                int round = i / 2;
+                var row = new Transition { round = round, variant = ((i ^ round) & 1) == 0 ? "A" : "B" };
+                report.transitions[i] = row;
+                Debug.Log($"Performance: additive room {row.variant} round {round}");
+                yield return TransitionRun(row);
             }
             draws.Dispose();
             frameGc.Dispose();

@@ -54,7 +54,7 @@ namespace GGFramework.Demo
             GGFramework.GGUser.Auth.GameServerSession session, ShowcaseServer authServer)
         {
             if (StartupData != null || data.IsDisposed || !ready) throw new InvalidOperationException("Invalid lobby handoff.");
-            runtime.Session.Own(handoff);
+            runtime.SessionContext.Own(handoff);
             Log($"ClientStartup 交接 {data.Version}：{data.Text}");
             if (session != null)
             {

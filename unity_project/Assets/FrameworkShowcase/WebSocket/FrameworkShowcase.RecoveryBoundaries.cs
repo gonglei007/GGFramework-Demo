@@ -97,8 +97,8 @@ namespace GGFramework.Demo
 
         internal async Task VerifyRecoveryShutdownAsync(Action<string> passed)
         {
-            var root = runtime.Root.Token;
-            var session = runtime.Session.Token;
+            var root = runtime.RootContext.Token;
+            var session = runtime.SessionContext.Token;
             var data = StartupData;
             var badge = SharedBadge;
             var service = socketServer;

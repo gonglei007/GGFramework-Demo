@@ -23,7 +23,7 @@ namespace GGFramework.Demo
         {
             string previousPage = CurrentPage.Name;
             GenerationToken oldToken = pageGeneration.Capture();
-            var session = runtime.Session.Token;
+            var session = runtime.SessionContext.Token;
             var oldLoad = StartPageLoad(previousPage);
             PageLoadedContent = $"正在加载 {previousPage} 的资料…";
             yield return null;

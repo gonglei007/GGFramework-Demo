@@ -121,6 +121,7 @@ namespace GGFramework.Demo
                 "Release migrates legacy MD5 list to SHA-256 installation", passed);
             await ExerciseSets(server, Path.Combine(root, "sets"), passed, token);
             await ExerciseDownloads(Path.Combine(root, "downloads"), passed, token);
+            await ExerciseProtection(server, Path.Combine(root, "protected"), passed, token);
         }
 
         // Minimal numeric sample. No standard libraries or Unity bindings are opened in this isolated VM.

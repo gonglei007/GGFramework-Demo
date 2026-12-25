@@ -66,6 +66,11 @@ namespace GGFramework.Demo
             }
         }
 
+        internal void PublishDescriptor(string descriptor)
+        {
+            lock (hits) payloads["/current.json"] = Encoding.UTF8.GetBytes(descriptor);
+        }
+
         internal void Publish(string id, params ReleaseInfo[] groups)
         {
             var set = new ReleaseSet { version = id, groups = groups };
@@ -159,6 +164,7 @@ namespace GGFramework.Demo
                             if (request == 1) status = 403;
                             else Thread.Sleep(600);
                         }
+                        if (Mode == "missing-first" && request == 1) status = 404;
                         if (Mode == "alias" && key == "/bundle/primary") status = 404;
                         if (Mode == "parallel") Thread.Sleep(100);
                         if (Mode == "drop" && n == 1) send /= 2;

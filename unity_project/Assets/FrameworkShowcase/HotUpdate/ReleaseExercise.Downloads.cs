@@ -45,6 +45,7 @@ namespace GGFramework.Demo
                 var options = new UpdateOptions
                 {
                     Retries = mode == "invalid-range" ? 1 : 0,
+                    ReserveBytes = 0, AvailableBytes = _ => big.Length + big.Length / 2,
                     Confirm = (n, bytes, _) => { confirmed = bytes; return Task.FromResult(true); },
                     TransferProgress = value => progress = value
                 };
@@ -56,6 +57,9 @@ namespace GGFramework.Demo
                         progress.ReceivedBytes == big.Length / 2 && progress.RemainingBytes == 0 &&
                         progress.SecondsRemaining == 0 && progress.BytesPerSecond > 0,
                         "Release download resumes a partial file across owners with exact byte progress", passed);
+                if (mode == "drop")
+                    ShowcaseSmoke.Check(verified && confirmed == big.Length / 2,
+                        "Release download reserves only the remaining prefix growth and installation copy", passed);
                 if (mode == "ignore")
                     ShowcaseSmoke.Check(verified && progress.ReceivedBytes == big.Length && server.Count("/bundle/main") == 2,
                         "Release download restarts safely when the origin ignores Range", passed);
@@ -84,6 +88,16 @@ namespace GGFramework.Demo
                 ShowcaseSmoke.Check(next.Active != null && confirmations == 2 && bytes == 1024 &&
                     server.Count("/bundle/main") == 1 && server.Count("/asset/code") == 2,
                     "Release download reuses verified objects after another group fails", passed);
+            }
+
+            using (var server = new TransferOrigin { Mode = "missing-first" })
+            using (var manager = Open("missing-first", "asset"))
+            {
+                server.Publish("v1", server.Group("asset", "v1",
+                    Enumerable.Range(0, 15).ToDictionary(i => "piece" + i, _ => Bytes(128))));
+                ShowcaseSmoke.Check(await Fails(manager.UpdateAsync(server.Endpoint, new UpdateOptions { Concurrency = 1 }, token))
+                    && server.Bodies == 1 && manager.Active == null,
+                    "Release download stops dispatch when all sources of a required file fail", passed);
             }
 
             using (var server = new TransferOrigin { Mode = "deny-batch" })

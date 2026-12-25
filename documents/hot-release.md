@@ -20,11 +20,48 @@
 
 要复现临时回退，请按[体验步骤](#体验步骤)运行 **Run Smoke Tests**，对照 [preview.5 可靠性回归](#preview5-可靠性回归)中的「在线确认内存回退」。[主记录失败](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html#persist-write)时业务运行 v1，磁盘仍首选 v2。存储恢复并成功提交后，连续两次离线重开都选择 v1。
 
+## preview.6 生产保护验证
+
+Demo 通过 UPM 直接引用 0.1.0-preview.6 的 Git 标签。打开 Unity 6000.7.0f1，先运行 Build Sample Bundles，再执行 Run Smoke Tests。原有交互图展示 preview.5，以下保护流程与契约对应 preview.6。
+
+### 本地回归
+
+[受保护启动用例](../unity_project/Assets/FrameworkShowcase/HotUpdate/ReleaseExercise.Protection.cs)在回环服务中使用临时测试密钥，加载实际配置、Bundle 和 ToLua。正式路径只需要公钥。运行器分别检查 Editor 和 Windows Player，两个报告均要求 78 条 Release 断言，较 preview.5 新增 13 条。
+
+| 场景 | 验收结果要求 |
+| --- | --- |
+| 发布信任 | 错误签名、缺失授权、过期、错误平台或渠道在激活前失败。正确签名可加载三组内容 |
+| 灰度和重放 | 未命中用户保留本地内容。拒绝同序号不同载荷和更旧序号，重启后仍有效 |
+| 紧急撤回 | v1 → v2 → 新序号授权 v1 并撤回 v2。模拟 v1 表损坏，离线、手动回滚或更高序号重新指向 v2 均不得激活 v2 |
+| 启动保护 | v1 确认健康，v2 连续两次未确认，第三次打开隔离 v2 并恢复 v1。确认、隔离、下载和撤回均产生事件 |
+| 持久化 | 通过外部入口使用的加载函数执行首次 Lua 调用，在业务确认后重新打开同一根目录 |
+| 空间和下载 | 断点只计算剩余增长，散文件所有来源耗尽后不再派发，主备修复后回收过期安装且保留可回滚内容 |
+
+### 预发入口
+
+保留 StartupSettings.json 的场景、超时、重试等其他字段，仅将下列片段合并到配置。用实际预发地址和随应用分发的可信公钥参数替换占位值。示例的固定 bucket 用来复现灰度边界，实际接入应由宿主为安装实例分配稳定分桶。示例客户端版本为 1.2.3，发布分组固定为 table、bundle、asset。
+
+```json
+{
+  "environment": "protected",
+  "updateBaseUrl": "https://cdn.example.invalid/qa/Android",
+  "protection": {
+    "channel": "qa", "platform": "Android", "bucket": 40,
+    "minimumSequence": 1, "failureLimit": 2,
+    "keys": [{ "id": "qa-2026", "modulus": "<Base64 public modulus>", "exponent": "AQAB" }]
+  }
+}
+```
+
+启动场景请求 updateBaseUrl 下的 release-sets/protected.json。使用 Application.persistentDataPath/GGFrameworkProtected/渠道/平台，完成配置读取、Bundle 加载、Lua 首次调用和大厅数据初始化后才确认健康。受保护模式只接受 HTTPS。http 模式仍演示原 Bundle 接口，loopback 模式使用内置固定场景。自动化基线保持 loopback，不要携带生产凭据。真实 CDN 演练在独立预发构建中使用 protected 模式。
+
+逐轮记录授权序号、版本、关键业务返回值、transfer 统计、healthy / quarantined / withdrawn 事件。用预发站演练 0%、小流量、100% 和更高序号紧急撤回，断网重启后核对选择与安全日志状态。在 Android 额外复验网络切换、空间不足、就绪前终止、包覆盖安装。测试中重新打开管理器、构建 APK 和实际设备重启分别登记。
+
 ## UPM 安装来源
 
-Demo 通过 Git 标签直接安装两个 preview.5 包。UPM 锁文件将它们固定到同一提交 `0bdfa6a34eec211c335ad8d1f3a677c0b143608b`。首次打开项目时，Unity 会自动解析依赖。
+两个预发布包均使用不可变 Git 标签，UPM 锁定到同一[提交 3091cf2](https://github.com/gonglei007/GGFramework-GGResource/commit/3091cf224bcad650d037f66b597d26902e54a070)。正常使用不需要生成本地包。
 
-如需在本地联调未发布的改动，可在同级目录检出 GGFramework-GGResource，然后在 Demo 根目录执行下列命令。它会生成本地归档，并将清单与锁文件中的两个包改为本地来源。提交前请将这两项恢复为已发布的 Git 引用。
+若需联调未发布的改动，可在同级目录检出 GGFramework-GGResource，在 Demo 根目录执行以下命令。它会将两个包切换为本地归档，提交前请恢复 Git 引用。
 
 ```shell
 python tools/pack-hot-update.py --use-local-hot-update
@@ -34,8 +71,8 @@ python tools/pack-hot-update.py --use-local-hot-update
 
 | 包 | UPM 来源 | 用途 |
 | --- | --- | --- |
-| GGHotUpdate | [hotupdate-v0.1.0-preview.5](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.5) | 统一激活、启动恢复与整套回滚 |
-| GGHotUpdate.Editor | [hotupdate-editor-v0.1.0-preview.5](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.5) | 发布版本集并依赖同版运行时 |
+| GGHotUpdate | [hotupdate-v0.1.0-preview.6](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.6) | 受保护激活、启动恢复与整套回滚 |
+| GGHotUpdate.Editor | [hotupdate-editor-v0.1.0-preview.6](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.6) | 版本集构建与兼容范围预检 |
 | GGNetwork Transport | [preview.6 传输层](https://github.com/gonglei007/GGFramework-GGNetwork/releases/tag/transport-v0.1.0-preview.6) | 流式写盘、分段请求与响应限制 |
 | GGLua | [lua-v0.1.0-preview.1](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/lua-v0.1.0-preview.1) | 由 Demo 的 ToLua 插件提供解释器 |
 
@@ -139,6 +176,21 @@ Android APK 静态检查还要求 baseline、v1、v2 三份描述符均有完整
 | 迁移 | 读取带前导斜线的旧两列 MD5 清单，本地登记 SHA-256 |
 
 [Android 真机验证](android-regression.md) · [构建样例](../unity_project/Assets/FrameworkShowcase/Editor/BuildHotReleases.cs) · [执行更新](../unity_project/Assets/FrameworkShowcase/HotUpdate/ReleaseExercise.cs) · [旧版 LuaInject 适配器](../unity_project/Assets/ggsource/Scripts/Hotfix/LuaInject.cs) · [EditMode 专项](../unity_project/Assets/FrameworkShowcase/Tests/Editor/HotReleaseTests.cs)
+
+## 2026-12-25 preview.6 本地验收
+
+Unity 6000.7.0f1 使用本地隔离快照 `4c84a2c8e4a73c3fc2dff017dc37ee598f77afa9`。这是测试副本的标识，只用于对应本地报告。Windows 和 Android 同一份锁文件，逐字节核对了运行时 22 个文件和编辑器 6 个文件。
+
+| 验收项目 | 结果 |
+| --- | --- |
+| Unity 主回归 | 11 阶段通过。EditMode 288/288、PlayMode 15/15，均无跳过 |
+| Editor / Windows Player | 冒烟 218 / 217 项，两端相同的 78 条 Release 断言均通过，启动各 90 条，生命周期各 44 条 |
+| 独立播放器 | UGUI 14 条，D3D11 性能采集完成 |
+| Android | ARM64 IL2CPP 开发 APK，签名、libtolua.so 导出及 96 份资源通过。未执行真机 |
+| 自动化 | Demo CI 工具 32 项，GGResource 发布与进程恢复 9 项 |
+| 本地源站 | 使用实际 Demo 制品演练 v1 全量、v2 灰度 10%、v2 全量、停止新增、撤回 v2 并回 v1。每轮验证 206 分段与清单 |
+
+APK SHA-256 为 `0ae3bff4b7e547a78b096c5dd6d73b95cc016833c979604c74a23cbd7f74ea03`。首轮发现下载提前中止会遗漏已完成分组回调，修复后保留原断言重跑通过。签名测试使用临时密钥，CDN 检查使用本机回环服务。实际预发边缘、Android 弱网、系统回收及正式监控告警仍需单独验收。
 
 ## 2026-12-25 preview.5 本地验收
 

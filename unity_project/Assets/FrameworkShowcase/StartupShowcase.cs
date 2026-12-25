@@ -55,6 +55,7 @@ namespace GGFramework.Demo
             }
 
             public Mode Mode { get; }
+            public Action ConfirmHealthy { get; set; }
             public IDisposable ExtraResource { get; set; }
             public bool IsOnline => Mode == Mode.Online || Mode == Mode.RejectAuthentication ||
                 Mode == Mode.OnlineFailInitialization || Mode == Mode.OnlineHeld;
@@ -176,12 +177,13 @@ namespace GGFramework.Demo
                 throw new InvalidOperationException("Startup has no verified data version.");
             if (current.Mode == Mode.FailInitialization || current.Mode == Mode.OnlineFailInitialization)
                 throw new InvalidOperationException("Simulated lobby initialization failure.");
+            current.ConfirmHealthy?.Invoke();
             return Task.CompletedTask;
         }
 
         private async Task PrepareAsync(Request request, StartupContext context)
         {
-            var (version, text, coins, reward) = await LoadDataAsync(request.Mode, context);
+            var (version, text, coins, reward) = await LoadDataAsync(request, context);
             var data = new LobbyData(version, text, coins, reward);
             if (!context.TryOwn(data, transferOnSuccess: true)) return;
             request.Prepared = data;
@@ -199,8 +201,9 @@ namespace GGFramework.Demo
             request.Published = data;
         }
 
-        private async Task<(string Version, string Text, int Coins, int Reward)> LoadDataAsync(Mode mode, StartupContext context)
+        private async Task<(string Version, string Text, int Coins, int Reward)> LoadDataAsync(Request request, StartupContext context)
         {
+            Mode mode = request.Mode;
             using var server = settings.UpdateEndpoint == null ? new ShowcaseServer(BundleDirectory) : null;
             using var update = new ShowcaseHotUpdate(settings.UpdateEndpoint?.AbsoluteUri ?? server.Address,
                 settings.MaxDownloadRetries);
@@ -209,6 +212,17 @@ namespace GGFramework.Demo
             var token = deadline.Token;
             try
             {
+                if (settings.Environment == "protected")
+                {
+                    var policy = settings.Protection;
+                    var root = Path.Combine(Application.persistentDataPath, "GGFrameworkProtected", policy.channel, policy.platform);
+                    return await ReleaseExercise.LoadProtectedAsync(settings.UpdateEndpoint, root, policy,
+                        settings.AllowFallback, settings.MaxDownloadRetries, token, (ready, owner) =>
+                        {
+                            if (!context.TryOwn(owner)) throw new OperationCanceledException(token);
+                            request.ConfirmHealthy = ready;
+                        });
+                }
                 // Keep the existing external Bundle-only contract. The built-in server publishes complete release sets.
                 if (server != null)
                     return await ReleaseExercise.LoadStartupSetAsync(server.Address, update.ReleaseRoot,

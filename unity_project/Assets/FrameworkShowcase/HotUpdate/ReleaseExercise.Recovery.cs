@@ -213,6 +213,18 @@ namespace GGFramework.Demo
                     reopened.Active.Runtime.Matches(2) && await reopened.RollbackAsync(token) && reopened.Active.Runtime.Matches(1),
                     "Release set cleans interrupted candidates before download and protects both pointers", passed);
 
+            string repairedMirror = Copy("cleanup");
+            string retired = Guid.NewGuid().ToString("N");
+            string retiredDir = Path.Combine(repairedMirror, retired);
+            Directory.CreateDirectory(retiredDir);
+            File.WriteAllText(Path.Combine(retiredDir, ".gg-owned"), retired);
+            File.WriteAllText(Selector(repairedMirror) + ".bak", "truncated");
+            using (var cleaner = Open(repairedMirror))
+                ShowcaseSmoke.Check(await cleaner.RestoreAsync(token) && cleaner.PersistenceError == null &&
+                    !Directory.Exists(retiredDir) && cleaner.Active.Runtime.Matches(2) && await cleaner.RollbackAsync(token) &&
+                    cleaner.Active.Runtime.Matches(1),
+                    "Release set prunes retired installations after healing a stale mirror", passed);
+
             string policy = Copy("policy");
             prepared = 0;
             bool Allow(ReleaseInfo info) => info.group != "asset" || info.version != "v2";

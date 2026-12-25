@@ -12,6 +12,21 @@ namespace GGFramework.Demo.Tests
 {
     public sealed class HotReleaseTests
     {
+        [Test]
+        public void PublisherRequiresOneVersionAcceptedByAllGroups()
+        {
+            var release = new ReleaseSet { groups = new[]
+            {
+                new ReleaseInfo { enableClientVersions = new[] { "1.2.*", "2.*.*" } },
+                new ReleaseInfo { enableClientVersions = new[] { "1.3.*", "2.1.*" } },
+                new ReleaseInfo { enableClientVersions = new[] { "1.*.*" } }
+            }};
+            Assert.Throws<InvalidDataException>(() => ReleasePublisher.ValidateCompatibility(release));
+            release.groups[2].enableClientVersions = new[] { "*.*.*" };
+            ReleasePublisher.ValidateCompatibility(release, "2.1.3");
+            Assert.Throws<InvalidDataException>(() => ReleasePublisher.ValidateCompatibility(release, "1.2.1"));
+        }
+
         private string root, source, output;
         [SetUp]
         public void SetUp()

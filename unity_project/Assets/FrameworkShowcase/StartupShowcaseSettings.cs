@@ -19,6 +19,7 @@ namespace GGFramework.Demo
         [JsonProperty("maxRecoveryRetries")] public int MaxRecoveryRetries { get; private set; } = 3;
         [JsonProperty("recoveryDelayMs")] public int RecoveryDelayMs { get; private set; } = 650;
 
+        [JsonProperty("protection")] public GGFramework.GGHotUpdate.ReleaseProtection Protection { get; private set; }
         public Uri UpdateEndpoint { get; private set; }
 
         public static StartupShowcaseSettings Load()
@@ -47,13 +48,21 @@ namespace GGFramework.Demo
             {
                 case "loopback" when string.IsNullOrEmpty(settings.UpdateBaseUrl):
                     break;
+                case "protected" when Uri.TryCreate(settings.UpdateBaseUrl, UriKind.Absolute, out var secured) &&
+                    secured.Scheme == Uri.UriSchemeHttps && secured.UserInfo.Length == 0 &&
+                    secured.Fragment.Length == 0 && secured.Query.Length == 0 &&
+                    settings.Protection?.keys?.Length > 0:
+                    GGFramework.GGHotUpdate.ReleaseSet.Identifier(settings.Protection.channel);
+                    GGFramework.GGHotUpdate.ReleaseSet.Identifier(settings.Protection.platform);
+                    settings.UpdateEndpoint = new Uri(secured.AbsoluteUri.TrimEnd('/') + "/release-sets/protected.json");
+                    break;
                 case "http" when Uri.TryCreate(settings.UpdateBaseUrl, UriKind.Absolute, out var address) &&
                     (address.Scheme == Uri.UriSchemeHttps || address.Scheme == Uri.UriSchemeHttp) &&
                     address.UserInfo.Length == 0 && address.Query.Length == 0 && address.Fragment.Length == 0:
                     settings.UpdateEndpoint = new Uri(address.AbsoluteUri.TrimEnd('/') + "/");
                     break;
                 default:
-                    throw new InvalidDataException("Choose loopback or configure an HTTP(S) updateBaseUrl for the http environment.");
+                    throw new InvalidDataException("Choose loopback, http, or protected with an HTTPS base and pinned keys.");
             }
             return settings;
         }

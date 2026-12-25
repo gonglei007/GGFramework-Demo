@@ -2,7 +2,7 @@
 
 **Unity 游戏客户端开发者体验大厅**
 
-[热更新 preview.4 验证](documents/hot-release.md) 通过 UPM 直接引用 GGHotUpdate、GGHotUpdate.Editor preview.4 和 Transport preview.6 的发布标签，涵盖断点续传、跨组下载复用、增量 ZIP、整体激活和离线回滚。
+[热更新 preview.5 验证](documents/hot-release.md) 通过 UPM 直接引用 GGHotUpdate、GGHotUpdate.Editor 的 preview.5 标签和 Transport preview.6。
 
 [![Demo 公开体验](https://img.shields.io/badge/Demo-%E5%85%AC%E5%BC%80%E4%BD%93%E9%AA%8C-2563eb)](https://github.com/gonglei007/GGFramework-Docs/blob/main/roadmap/package-status.md) [![Unity 6000.7.0f1](https://img.shields.io/badge/Unity-6000.7.0f1-334155)](unity_project/ProjectSettings/ProjectVersion.txt) [![Core v0.4.0-preview.3](https://img.shields.io/badge/Core-v0.4.0--preview.3-2563eb)](https://github.com/gonglei007/GGFramework-Core/tree/v0.4.0-preview.3)
 

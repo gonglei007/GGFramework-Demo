@@ -4,14 +4,37 @@
 
 ## UPM 安装来源
 
-[manifest](../unity_project/Packages/manifest.json) 直接引用三个已发布的 UPM Git 标签，[锁文件](../unity_project/Packages/packages-lock.json) 固定标签对应的提交。克隆 Demo 后可直接由 Unity 解析，无需预先下载附件或检出同级框架仓库。若要离线复现开发版，可同级检出 GGFramework-GGResource、GGFramework-GGNetwork，在 Demo 根目录用 Python 3 和 Node.js 运行 `python tools/pack-hot-update.py`。该命令只生成本地归档，不改动清单。
+Demo 通过 Git 标签直接安装两个 preview.5 包。UPM 锁文件将它们固定到同一提交 `0bdfa6a34eec211c335ad8d1f3a677c0b143608b`。首次打开项目时，Unity 会自动解析依赖。
+
+如需在本地联调未发布的改动，可在同级目录检出 GGFramework-GGResource，然后在 Demo 根目录执行下列命令。它会生成本地归档，并将清单与锁文件中的两个包改为本地来源。提交前请将这两项恢复为已发布的 Git 引用。
+
+```shell
+python tools/pack-hot-update.py --use-local-hot-update
+```
+
+不带参数仍按原来的离线打包流程同时导出 Transport，需要 Node.js 与同级 GGFramework-GGNetwork。该模式不改 UPM 配置。
 
 | 包 | UPM 来源 | 用途 |
 | --- | --- | --- |
-| GGHotUpdate | [preview.4 运行时](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.4) | 统一激活、启动修复、授权及整套回滚 |
-| GGHotUpdate.Editor | [preview.4 发布工具](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.4) | 发布版本集并依赖同版运行时 |
+| GGHotUpdate | [hotupdate-v0.1.0-preview.5](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.5) | 统一激活、启动恢复与整套回滚 |
+| GGHotUpdate.Editor | [hotupdate-editor-v0.1.0-preview.5](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.5) | 发布版本集并依赖同版运行时 |
 | GGNetwork Transport | [preview.6 传输层](https://github.com/gonglei007/GGFramework-GGNetwork/releases/tag/transport-v0.1.0-preview.6) | 流式写盘、分段请求与响应限制 |
 | GGLua | [lua-v0.1.0-preview.1](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/lua-v0.1.0-preview.1) | 由 Demo 的 ToLua 插件提供解释器 |
+
+## preview.5 可靠性回归
+
+本轮在 Editor 和 Windows Player 各增加 10 条必过断言。Android 真机验证契约同步纳入这些断言，构建 APK 本身不代表运行过真机。
+
+| 测试 | 通过条件 |
+| --- | --- |
+| 在线确认内存回退 | 临时拒绝 v2 后运行 v1。阻塞写盘时不得返回成功，恢复写盘后保留原 VM，更新主备选择记录，连续两次离线重开仍为 v1 |
+| 安装中断 | 重启时清理有双标记的孤立候选，保留原版本、回滚版本和缺少所有权标记的目录 |
+| 403 | 18 个对象、并发上限 2。首个载荷被拒后不再派发新请求，保留授权异常 |
+| 同摘要多来源 | 两组引用同一载荷，首次请求 404，使用另一组路径，确认时只计一个对象 |
+| 慢流、停滞、总期限 | 持续有数据的慢流能超过 1 秒，完全停滞的响应触发空闲超时，持续有进度的响应仍受会话总期限约束 |
+| 断点预算 | 已验证缓存限额 1 KiB，仍能跨管理器续传 128 KiB 前缀 |
+
+[启动恢复测试](../unity_project/Assets/FrameworkShowcase/HotUpdate/ReleaseExercise.Recovery.cs)和[下载测试](../unity_project/Assets/FrameworkShowcase/HotUpdate/ReleaseExercise.Downloads.cs)由 Run Smoke Tests 执行。回环源站只在本机生成可控的状态码和数据流。正式渠道还需要验证线上 CDN、真机切网与进程回收、可信发布和连续启动异常。
 
 ## preview.4 下载回归
 
@@ -98,6 +121,21 @@ Android APK 静态检查还要求 baseline、v1、v2 三份描述符均有完整
 | 迁移 | 读取带前导斜线的旧两列 MD5 清单，本地登记 SHA-256 |
 
 [Android 真机验证](android-regression.md) · [构建样例](../unity_project/Assets/FrameworkShowcase/Editor/BuildHotReleases.cs) · [执行更新](../unity_project/Assets/FrameworkShowcase/HotUpdate/ReleaseExercise.cs) · [旧版 LuaInject 适配器](../unity_project/Assets/ggsource/Scripts/Hotfix/LuaInject.cs) · [EditMode 专项](../unity_project/Assets/FrameworkShowcase/Tests/Editor/HotReleaseTests.cs)
+
+## 2026-12-25 preview.5 本地验收
+
+Unity 6000.7.0f1，Demo 基线 `7214e18`。Windows 与 Android 使用同一隔离副本的 Git 树 `cd48b3cfd01476dcebbf8f8cafa49e5f387dce34`，仅用于本地验证。两个 PackageCache 均已逐文件比对运行时的 20 个文件和编辑器包的 6 个文件。Transport 使用锁文件指定的 preview.6。
+
+| 范围 | 实测结果 |
+| --- | --- |
+| 进程恢复与发布 | 5 项工具测试通过。覆盖复制、准备选择记录、替换主记录、镜像写入后退出，及旧版字段兼容和拒绝不一致的描述符 |
+| 发布源站 | 实际 Editor 产物通过增量包检查、上传中断、幂等重发、统一入口切换和回滚 |
+| Demo 工具 | Python 测试 32/32，包含缺失热更断言时拒绝真机报告 |
+| Unity | 11 个阶段全部通过。Edit Mode 287/287，Play Mode 15/15 |
+| Editor 与 Windows Player | 冒烟 205 / 204 项，各含 65 项 Release 断言，其中下载 21 项、版本集 30 项。启动各 90 项、生命周期各 44 项，Player UGUI 14 项。D3D11 通用性能契约通过 |
+| Android | ARM64 IL2CPP 开发 APK 签名、元数据、libtolua.so 和 11 个导出、96 项索引检查通过。额外核验 7 套清单的 21 个分组引用与归档内容。未运行真机 |
+
+APK SHA-256 为 `175a58ba959769b181766f0e9222a055a1e3cec0f7d93ea403062d5dc797a29e`。以上数据来自本地回环源站和开发构建。正式 CDN、发布签名、灰度策略、真实设备和连续启动崩溃恢复仍需单独验收。
 
 ## 2026-12-24 preview.4 本地验收
 

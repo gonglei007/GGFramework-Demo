@@ -162,6 +162,57 @@ namespace GGFramework.Demo
                     !reader.IsMemoryOnly && !await reader.RollbackAsync(token),
                     "Release set persists the healthy fallback once storage is writable", passed);
 
+            string withdrawn = Copy("withdrawn");
+            using (var fallback = Open(withdrawn, authorize: info => info.version != "v2"))
+            {
+                if (!await fallback.RestoreAsync(token) || !fallback.IsMemoryOnly)
+                    throw new InvalidDataException("Expected temporary v1");
+                var live = fallback.Active;
+                string record = Selector(withdrawn);
+                File.Move(record, record + ".saved");
+                Directory.CreateDirectory(record);
+                bool commitFailed = false;
+                try { await fallback.UpdateAsync(Url("v1"), options, token); }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { commitFailed = true; }
+                Directory.Delete(record);
+                File.Move(record + ".saved", record);
+                ShowcaseSmoke.Check(commitFailed && fallback.PersistenceError != null && fallback.IsMemoryOnly &&
+                    fallback.Active == live && live.Runtime.Matches(1) && File.ReadAllText(record) == committed,
+                    "Release set never acknowledges a server rollback when persistence is blocked", passed);
+                ShowcaseSmoke.Check(await fallback.UpdateAsync(Url("v1"), options, token) == UpdateStatus.Current &&
+                    fallback.Active == live && !fallback.IsMemoryOnly && fallback.PersistenceError == null &&
+                    File.ReadAllText(record) != committed && File.ReadAllText(record) == File.ReadAllText(record + ".bak"),
+                    "Release set commits an online match for a memory only fallback without replacing the VM", passed);
+            }
+            bool stable = true;
+            for (int i = 0; i < 2; ++i)
+            {
+                using var reopened = Open(withdrawn);
+                stable &= await reopened.RestoreAsync(token) && reopened.Active.Runtime.Matches(1);
+            }
+            ShowcaseSmoke.Check(stable, "Release set keeps the server rollback across two offline restarts", passed);
+
+            // Model process termination before Save and on either side of the primary rename.
+            string crash = Copy("pending");
+            string Pending(string id, bool owned)
+            {
+                string dir = Path.Combine(crash, id);
+                Directory.CreateDirectory(dir);
+                File.WriteAllText(Path.Combine(dir, ".gg-pending"), id);
+                if (owned) File.WriteAllText(Path.Combine(dir, ".gg-owned"), id);
+                return dir;
+            }
+            var pointers = JObject.Parse(File.ReadAllText(Selector(crash)));
+            string orphan = Pending(Guid.NewGuid().ToString("N"), true);
+            string foreign = Pending(Guid.NewGuid().ToString("N"), false);
+            string saved = Pending((string)pointers["active"]["id"], true);
+            string previous = Pending((string)pointers["previous"]["id"], true);
+            using (var reopened = Open(crash))
+                ShowcaseSmoke.Check(await reopened.RestoreAsync(token) && !Directory.Exists(orphan) &&
+                    Directory.Exists(foreign) && Directory.Exists(saved) && Directory.Exists(previous) &&
+                    reopened.Active.Runtime.Matches(2) && await reopened.RollbackAsync(token) && reopened.Active.Runtime.Matches(1),
+                    "Release set cleans interrupted candidates before download and protects both pointers", passed);
+
             string policy = Copy("policy");
             prepared = 0;
             bool Allow(ReleaseInfo info) => info.group != "asset" || info.version != "v2";

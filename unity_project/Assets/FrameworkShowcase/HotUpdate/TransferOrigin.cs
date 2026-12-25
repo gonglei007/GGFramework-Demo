@@ -22,7 +22,8 @@ namespace GGFramework.Demo
         private readonly Dictionary<string, int> hits = new Dictionary<string, int>();
         private readonly Thread worker;
         private volatile bool closed;
-        private int active;
+        private int active, bodies;
+        internal int Bodies => Volatile.Read(ref bodies);
         internal int Peak { get; private set; }
         internal string LastRange { get; private set; }
         internal Uri Endpoint { get; }
@@ -152,6 +153,13 @@ namespace GGFramework.Demo
                     int start = 0, length = data.Length, send = length;
                     if (body)
                     {
+                        int request = Interlocked.Increment(ref bodies);
+                        if (Mode == "deny-batch")
+                        {
+                            if (request == 1) status = 403;
+                            else Thread.Sleep(600);
+                        }
+                        if (Mode == "alias" && key == "/bundle/primary") status = 404;
                         if (Mode == "parallel") Thread.Sleep(100);
                         if (Mode == "drop" && n == 1) send /= 2;
                         else if (Mode == "drop" && range == "bytes=" + length / 2 + "-")
@@ -179,7 +187,20 @@ namespace GGFramework.Demo
                     if (status >= 400) length = send = 0;
                     byte[] headers = Encoding.ASCII.GetBytes($"HTTP/1.1 {status} Test\r\nContent-Length: {length}\r\n{extra}Connection: close\r\n\r\n");
                     stream.Write(headers, 0, headers.Length);
-                    stream.Write(data, start, send);
+                    if (body && (Mode == "slow" || Mode == "deadline"))
+                    {
+                        const int block = 32768;
+                        for (int pos = 0; pos < send; pos += block)
+                        {
+                            if (pos > 0) Thread.Sleep(250);
+                            stream.Write(data, start + pos, Math.Min(block, send - pos));
+                        }
+                    }
+                    else
+                    {
+                        if (body && Mode == "idle") Thread.Sleep(2300);
+                        stream.Write(data, start, send);
+                    }
                 }
                 finally { if (body) lock (hits) active--; }
             }

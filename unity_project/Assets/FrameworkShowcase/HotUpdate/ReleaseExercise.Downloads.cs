@@ -86,6 +86,71 @@ namespace GGFramework.Demo
                     "Release download reuses verified objects after another group fails", passed);
             }
 
+            using (var server = new TransferOrigin { Mode = "deny-batch" })
+            using (var manager = Open("deny-batch", "asset"))
+            {
+                var files = Enumerable.Range(0, 18).ToDictionary(i => "part" + i, _ => Bytes(512));
+                server.Publish("v1", server.Group("asset", "v1", files));
+                bool refused = false;
+                try { await manager.UpdateAsync(server.Endpoint, new UpdateOptions { Concurrency = 2 }, token); }
+                catch (UnauthorizedAccessException) { refused = true; }
+                ShowcaseSmoke.Check(refused && manager.Active == null && server.Bodies <= 2,
+                    "Release download cancels concurrent payloads and stops dispatch on 403", passed);
+            }
+
+            using (var server = new TransferOrigin { Mode = "alias" })
+            using (var manager = Open("alias", "bundle", "asset"))
+            {
+                server.Publish("v1",
+                    server.Group("bundle", "v1", new Dictionary<string, byte[]> { ["primary"] = big }),
+                    server.Group("asset", "v1", new Dictionary<string, byte[]> { ["copy"] = big }));
+                int planned = 0;
+                var options = new UpdateOptions { Confirm = (n, b, _) => { planned = n; return Task.FromResult(true); } };
+                ShowcaseSmoke.Check(await manager.UpdateAsync(server.Endpoint, options, token) == UpdateStatus.Installed &&
+                    planned == 1 && server.Count("/bundle/primary") == 1 && server.Count("/asset/copy") == 1,
+                    "Release download falls back to another group for the same digest", passed);
+            }
+
+            using (var server = new TransferOrigin { Mode = "slow" })
+            using (var manager = Open("slow", "bundle"))
+            {
+                server.Publish("v1", server.Group("bundle", "v1", new Dictionary<string, byte[]> { ["main"] = big }));
+                var options = new UpdateOptions { TimeoutSeconds = 1, Retries = 0, SessionTimeoutSeconds = 12 };
+                ShowcaseSmoke.Check(await manager.UpdateAsync(server.Endpoint, options, token) == UpdateStatus.Installed &&
+                    server.Bodies == 1, "Release download keeps a slow stream alive while it makes progress", passed);
+            }
+
+            foreach (var mode in new[] { "idle", "deadline" })
+            {
+                using var server = new TransferOrigin { Mode = mode };
+                using var manager = Open(mode, "asset");
+                server.Publish("v1", server.Group("asset", "v1", new Dictionary<string, byte[]> { ["code"] = big }));
+                var options = new UpdateOptions { Retries = 0, TimeoutSeconds = mode == "idle" ? 1 : 10,
+                    SessionTimeoutSeconds = mode == "idle" ? 12 : 1 };
+                bool timedOut = false;
+                try { await manager.UpdateAsync(server.Endpoint, options, token); }
+                catch (IOException error)
+                {
+                    timedOut = mode == "deadline" ? error.InnerException is TimeoutException :
+                        error.Message.Contains("Payload idle timeout");
+                }
+                ShowcaseSmoke.Check(timedOut && manager.Active == null,
+                    mode == "deadline" ? "Release download enforces a shared session deadline" :
+                    "Release download aborts a stalled response on inactivity", passed);
+            }
+
+            using (var server = new TransferOrigin { Mode = "drop" })
+            {
+                server.Publish("v1", server.Group("bundle", "v1", new Dictionary<string, byte[]> { ["main"] = big }));
+                var options = new UpdateOptions { CacheBytes = 1024, PartialCacheBytes = big.Length, Retries = 0 };
+                using (var first = Open("partial", "bundle"))
+                    if (!await Fails(first.UpdateAsync(server.Endpoint, options, token))) throw new InvalidDataException();
+                using var resumed = Open("partial", "bundle");
+                ShowcaseSmoke.Check(await resumed.UpdateAsync(server.Endpoint, options, token) == UpdateStatus.Installed &&
+                    server.LastRange == "bytes=131072-" && server.Bodies == 2,
+                    "Release download keeps a resumable prefix larger than the blob budget", passed);
+            }
+
             using (var server = new TransferOrigin { Mode = "parallel" })
             using (var manager = Open("parallel", "bundle"))
             {

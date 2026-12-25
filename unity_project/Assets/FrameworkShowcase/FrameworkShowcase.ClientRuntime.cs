@@ -84,7 +84,7 @@ namespace GGFramework.Demo
 
         private async void ChangeRoom(string name, bool fail = false)
         {
-            var session = runtime.Session.Token;
+            var session = runtime.SessionContext.Token;
             try
             {
                 await SwitchRoomAsync(name, fail, interactive: true);
@@ -307,8 +307,8 @@ namespace GGFramework.Demo
             await ReadStartupProfileAsync();
             if (AuthProfileReads != 2 || recovery.Attempts != 2) throw new Exception("Profile retry failed");
             passed("ClientRecovery retries a transient 503 using the handed-off session");
-            var old = runtime.Session.Token;
-            var root = runtime.Root.Token;
+            var old = runtime.SessionContext.Token;
+            var root = runtime.RootContext.Token;
             var previous = StartupSession;
             OpenInventory();
             ShowDetails();

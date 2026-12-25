@@ -55,6 +55,7 @@ namespace GGFramework.Demo
             }
 
             public Mode Mode { get; }
+            public bool Authenticating { get; set; }
             public Action ConfirmHealthy { get; set; }
             public IDisposable ExtraResource { get; set; }
             public bool IsOnline => Mode == Mode.Online || Mode == Mode.RejectAuthentication ||
@@ -110,17 +111,57 @@ namespace GGFramework.Demo
                 new StartupStage("Check local fixtures", CheckFixtures),
                 new StartupStage("Check update and load data", context => PrepareAsync(current, context))
             };
-            if (online)
-            {
-                stages.Add(GameServerStartup.CreateStage(_ =>
-                {
-                    var ticket = FrameworkShowcase.ShowcaseGameServerTicket();
-                    if (current.Mode == Mode.RejectAuthentication) ticket.channelToken = "rejected-fixture-ticket";
-                    return Task.FromResult(ticket);
-                }, context => CreateStartupSession(current, context), session => current.AuthenticatedSession = session));
-            }
+            if (online) stages.Add(LoginStage(() => current));
             stages.Add(new StartupStage("Initialize lobby data", InitializeLobby));
             return new StartupFlow(stages);
+        }
+
+        private static StartupStage LoginStage(Func<Request> request) =>
+            GameServerStartup.CreateStage(_ =>
+            {
+                request().Authenticating = true;
+                var ticket = FrameworkShowcase.ShowcaseGameServerTicket();
+                if (request().Mode == Mode.RejectAuthentication) ticket.channelToken = "rejected-fixture-ticket";
+                return Task.FromResult(ticket);
+            }, context => CreateStartupSession(request(), context), session => request().AuthenticatedSession = session);
+
+        internal static async Task VerifyProtectedLoginAsync(Uri endpoint, string root,
+            GGFramework.GGHotUpdate.ReleaseProtection policy, CancellationToken token)
+        {
+            foreach (var mode in new[] { Mode.Online, Mode.RejectAuthentication, Mode.RejectAuthentication,
+                Mode.OnlineHeld, Mode.OnlineHeld, Mode.Online })
+            {
+                token.ThrowIfCancellationRequested();
+                var attempt = new Request(mode);
+                using var check = new StartupFlow(new[]
+                {
+                    new StartupStage("Protected content", async context =>
+                    {
+                        await ReleaseExercise.LoadProtectedAsync(endpoint, root, policy, false, 0,
+                            context.CancellationToken, (confirm, owner) =>
+                            {
+                                if (!context.TryOwn(owner)) throw new OperationCanceledException();
+                                attempt.ConfirmHealthy = confirm;
+                            }, () => attempt.Authenticating && attempt.AuthenticatedSession == null);
+                    }),
+                    LoginStage(() => attempt),
+                    new StartupStage("Ready", _ => { attempt.ConfirmHealthy(); return Task.CompletedTask; })
+                });
+                var task = check.RunAsync();
+                if (mode == Mode.OnlineHeld)
+                {
+                    var signalled = await Task.WhenAny(attempt.ReplyHeld.Task, task, Task.Delay(15000, token));
+                    check.Cancel();
+                    attempt.Gate.TrySetResult(true);
+                    if (signalled != attempt.ReplyHeld.Task) throw new InvalidOperationException("Missing held login");
+                }
+                var result = await task;
+                var expected = mode == Mode.OnlineHeld ? StartupState.Cancelled :
+                    mode == Mode.RejectAuthentication ? StartupState.Failed : StartupState.Succeeded;
+                if (result.State != expected || !attempt.Authenticating ||
+                    mode == Mode.RejectAuthentication && result.Stage != "Authenticate game server")
+                    throw new InvalidOperationException("Unexpected protected login result: " + mode, result.Error);
+            }
         }
 
         private static GameServerSession CreateStartupSession(Request request, StartupContext context)
@@ -217,11 +258,12 @@ namespace GGFramework.Demo
                     var policy = settings.Protection;
                     var root = Path.Combine(Application.persistentDataPath, "GGFrameworkProtected", policy.channel, policy.platform);
                     return await ReleaseExercise.LoadProtectedAsync(settings.UpdateEndpoint, root, policy,
-                        settings.AllowFallback, settings.MaxDownloadRetries, token, (ready, owner) =>
+                        settings.AllowFallback, settings.MaxDownloadRetries, context.CancellationToken, (ready, owner) =>
                         {
                             if (!context.TryOwn(owner)) throw new OperationCanceledException(token);
                             request.ConfirmHealthy = ready;
-                        });
+                        }, () => request.Authenticating && request.AuthenticatedSession == null,
+                        settings.UpdateTimeoutSeconds);
                 }
                 // Keep the existing external Bundle-only contract. The built-in server publishes complete release sets.
                 if (server != null)

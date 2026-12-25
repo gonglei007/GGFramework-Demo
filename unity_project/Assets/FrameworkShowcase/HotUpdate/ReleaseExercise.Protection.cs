@@ -13,23 +13,72 @@ namespace GGFramework.Demo
 {
     internal static partial class ReleaseExercise
     {
+        // The flow owns this lease. Only explicit cancellation and the authentication
+        // stage may discard an attempt. Content faults must survive disposal.
+        private sealed class StartupLease : IDisposable
+        {
+            private HotUpdateManager<RewardContent> owner;
+            private readonly Func<bool> externalExit;
+            private bool confirmed;
+
+            internal StartupLease(HotUpdateManager<RewardContent> owner, Func<bool> externalExit)
+            {
+                this.owner = owner;
+                this.externalExit = externalExit;
+            }
+
+            internal void Confirm()
+            {
+                owner.ConfirmHealthy();
+                confirmed = true;
+            }
+
+            public void Dispose()
+            {
+                var manager = owner;
+                if (manager == null) return;
+                owner = null;
+                try
+                {
+                    if (!confirmed && externalExit()) manager.AbandonStartup();
+                }
+                finally { manager.Dispose(); }
+            }
+        }
+
         // The production-shaped path takes only pinned public keys. It never signs a response.
         internal static async Task<(string Version, string Text, int Coins, int Reward)> LoadProtectedAsync(
             Uri endpoint, string root, ReleaseProtection policy, bool allowFallback, int retries,
-            CancellationToken token, Action<Action, IDisposable> handoff)
+            CancellationToken token, Action<Action, IDisposable> handoff,
+            Func<bool> authenticationFailed = null, int timeoutSeconds = 45)
         {
             var manager = new HotUpdateManager<RewardContent>(root, "1.2.3", new[] { "table", "bundle", "asset" },
                 (files, _) => Task.FromResult(RewardContent.Open(files)), null, policy,
                 e => Debug.Log($"GGHotUpdate {e.Stage} {e.Version} {e.Reason} bytes={e.PayloadBytes} retries={e.Retries} ms={e.TransferMilliseconds}"));
             try
             {
-                try { await manager.UpdateAsync(endpoint, new UpdateOptions { Retries = retries }, token); }
+                // Bound transport independently. A timed-out request must not cancel local
+                // recovery, and explicit caller cancellation must never trigger a fallback.
+                var options = new UpdateOptions { Retries = retries, SessionTimeoutSeconds = timeoutSeconds,
+                    RestoreOnStaleGrant = allowFallback };
+                try { await manager.UpdateAsync(endpoint, options, token); }
                 catch (IOException) when (allowFallback && manager.Active != null) { }
                 catch (InvalidDataException) when (allowFallback && manager.Active != null) { }
-                token.ThrowIfCancellationRequested();
+                catch
+                {
+                    // A failed online check is not a fault of the restored runtime.
+                    if (manager.Active != null) manager.AbandonStartup();
+                    throw;
+                }
                 var active = manager.Active ?? throw new InvalidDataException("No eligible release for this client");
+                var lease = new StartupLease(manager, () => token.IsCancellationRequested || authenticationFailed?.Invoke() == true);
+                if (token.IsCancellationRequested)
+                {
+                    lease.Dispose();
+                    token.ThrowIfCancellationRequested();
+                }
                 var result = (active.Files.Version, active.Runtime.Payload, active.Runtime.Coins, active.Runtime.Grant(7));
-                handoff(manager.ConfirmHealthy, manager);
+                handoff(lease.Confirm, lease);
                 return result;
             }
             catch { manager.Dispose(); throw; }
@@ -55,8 +104,9 @@ namespace GGFramework.Demo
             string Grant(string id, int sequence, string[] withdrawn = null, int rollout = 100,
                 string channel = "qa", int validity = 3600, string platform = "demo")
             {
-                var file = Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles", "Releases", "release-sets", id + ".json");
+                var file = Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles", "Releases", "release-sets", (id == "v3" ? "v1" : id) + ".json");
                 var set = JsonUtility.FromJson<ReleaseSet>(File.ReadAllText(file));
+                set.version = id;
                 var baseUrl = new Uri(server + "hot-update/releases/release-sets/");
                 foreach (var group in set.groups)
                     group.dataUrlList = group.dataUrlList.Select(x => new Uri(baseUrl, x).AbsoluteUri).ToArray();
@@ -141,7 +191,108 @@ namespace GGFramework.Demo
                     .All(events.Contains) && transferred > 0, "Release protection reports health rollout and recovery events", passed);
             }
 
+            // Switch three set IDs while using the two real content fixtures.
+            using (var m = Open("chain"))
+            {
+                await Install(m, a);
+                m.ConfirmHealthy();
+                await Install(m, b);
+                m.ConfirmHealthy();
+                await Install(m, Grant("v3", 3, new[] { "v2" }));
+                if (m.Active.Files.Version != "v3") throw new InvalidDataException("Missing third candidate");
+            }
+            using (var trial = Open("chain"))
+                if (!await trial.RestoreAsync(token) || trial.Active.Files.Version != "v3")
+                    throw new InvalidDataException("Expected a v3 retry");
+            using (var rescue = Open("chain"))
+            {
+                ShowcaseSmoke.Check(await rescue.RestoreAsync(token) && rescue.Active.Files.Version == "v1" &&
+                    rescue.Active.Runtime.Matches(1) && !await rescue.RollbackAsync(token),
+                    "Release preserves healthy v1 after withdrawing v2 and quarantining v3", passed);
+                rescue.ConfirmHealthy();
+            }
+
+            foreach (string scenario in new[] { "same-owner", "restart" })
+            {
+                using (var m = Open(scenario))
+                {
+                    await Install(m, a);
+                    m.ConfirmHealthy();
+                    await Install(m, b);
+                    m.ConfirmHealthy();
+                    // A directory at the replace target fails consistently across Windows and Android.
+                    string journal = Path.Combine(Dir(scenario), "release-safety.json");
+                    File.Move(journal, journal + ".held");
+                    Directory.CreateDirectory(journal);
+                    try
+                    {
+                        await Install(m, Grant("v1", 3, new[] { "v2" }));
+                        throw new InvalidOperationException("Expected a blocked journal write");
+                    }
+                    catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                    {
+                        if (m.Active != null || !File.Exists(journal + ".withdrawal")) throw;
+                    }
+                    finally
+                    {
+                        Directory.Delete(journal);
+                        File.Move(journal + ".held", journal);
+                    }
+                    if (scenario == "same-owner")
+                    {
+                        ShowcaseSmoke.Check(await m.RestoreAsync(token) && m.Active.Runtime.Matches(1) &&
+                            !await m.RollbackAsync(token), "Release fences withdrawn content across failed journal writes", passed);
+                        m.ConfirmHealthy();
+                    }
+                }
+                if (scenario == "restart")
+                {
+                    using var reopened = Open(scenario);
+                    ShowcaseSmoke.Check(await reopened.RestoreAsync(token) && reopened.Active.Runtime.Matches(1) &&
+                        !await reopened.RollbackAsync(token), "Release replays withdrawal intent before offline restart", passed);
+                    reopened.ConfirmHealthy();
+                }
+            }
+
+            using (var m = Open("renew"))
+            {
+                await Install(m, a);
+                m.ConfirmHealthy();
+                var active = m.Active;
+                origin.PublishDescriptor(Grant("v1", 2));
+                ShowcaseSmoke.Check(await m.UpdateAsync(origin.Endpoint, new UpdateOptions { AvailableBytes = _ => 0 }, token)
+                    == UpdateStatus.Current && active == m.Active && events.Contains("renewed"),
+                    "Release renews identical signed content without staging or replacing the runtime", passed);
+            }
+            using (var cold = Open("renew"))
+            {
+                origin.PublishDescriptor(a);
+                try { await cold.UpdateAsync(origin.Endpoint, new UpdateOptions { RestoreOnStaleGrant = true }, token); }
+                catch (InvalidDataException) when (cold.Active != null) { }
+                ShowcaseSmoke.Check(cold.Active?.Runtime.Matches(1) == true && events.Contains("stale") &&
+                    await Refused(cold, a), "Release rejects stale edges while restoring authenticated local content", passed);
+                cold.ConfirmHealthy();
+            }
+            using (var offline = Open("renew"))
+            {
+                origin.Mode = "slow-descriptor";
+                try
+                {
+                    await offline.UpdateAsync(origin.Endpoint, new UpdateOptions { SessionTimeoutSeconds = 1 }, token);
+                    throw new InvalidOperationException("Expected descriptor timeout");
+                }
+                catch (IOException)
+                {
+                    ShowcaseSmoke.Check(offline.Active?.Runtime.Matches(1) == true,
+                        "Release transport deadline leaves local recovery usable", passed);
+                    offline.ConfirmHealthy();
+                }
+                finally { origin.Mode = null; }
+            }
+
             origin.PublishDescriptor(a);
+            await StartupShowcase.VerifyProtectedLoginAsync(origin.Endpoint, Dir("login"), policy, token);
+            ShowcaseSmoke.Check(true, "Release protected login survives repeated authentication rejection and cancellation", passed);
             Action confirm = null;
             IDisposable owner = null;
             var data = await LoadProtectedAsync(origin.Endpoint, Dir("entry"), policy, false, 0, token,

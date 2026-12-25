@@ -152,6 +152,7 @@ namespace GGFramework.Demo
                 }
                 try
                 {
+                    if (Mode == "slow-descriptor" && key == "/current.json") Thread.Sleep(2500);
                     int status = data == null ? 404 : 200;
                     data ??= Array.Empty<byte>();
                     string extra = "";

@@ -2,7 +2,7 @@
 
 **Unity 游戏客户端开发者体验大厅**
 
-[热更新 preview.6 验证](documents/hot-release.md#preview6-生产保护验证) 通过 UPM 直接引用 GGHotUpdate、GGHotUpdate.Editor 的 preview.6 标签和 Transport preview.6。[在线体验](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html) · [查看双图](#基础与资源)
+[热更新 preview.7 验证](documents/hot-release.md#preview7-生产保护验证) 通过 UPM 直接引用 GGHotUpdate 和 GGHotUpdate.Editor 的 preview.7 Git 标签，验证启动隔离、撤回恢复和健康版本保留。Transport 仍使用 preview.6。[在线体验](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html) · [查看双图](#基础与资源)
 
 [![Demo 公开体验](https://img.shields.io/badge/Demo-%E5%85%AC%E5%BC%80%E4%BD%93%E9%AA%8C-2563eb)](https://github.com/gonglei007/GGFramework-Docs/blob/main/roadmap/package-status.md) [![Unity 6000.7.0f1](https://img.shields.io/badge/Unity-6000.7.0f1-334155)](unity_project/ProjectSettings/ProjectVersion.txt) [![Core v0.4.0-preview.3](https://img.shields.io/badge/Core-v0.4.0--preview.3-2563eb)](https://github.com/gonglei007/GGFramework-Core/tree/v0.4.0-preview.3)
 

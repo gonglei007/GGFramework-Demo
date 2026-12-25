@@ -63,6 +63,11 @@ jobs:
         run: |
           $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"
           & './tools/ci/Invoke-PlayerPerformance.ps1' -RepositoryRoot $env:GITHUB_WORKSPACE -OutputRoot $reportRoot
+      - name: Verify Windows Player settlement across server restarts
+        run: |
+          $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"
+          & $env:GGFRAMEWORK_PYTHON tools/ci/settlement.py --output $reportRoot
+          if ($LASTEXITCODE) {throw 'Settlement recovery failed'}
       - name: Build and inspect the Android ARM64 IL2CPP development APK
         run: |
           $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"

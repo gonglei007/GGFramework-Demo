@@ -2,6 +2,8 @@
 
 [Windows Player 性能与渲染对照](../../documents/player-performance.md)使用桌面 11 阶段构建的同一 Player，另行启动 D3D11 进程。独立检查通过后将 performance.json 放入同一份公开归档。
 
+[结算断线联调](../../documents/settlement-recovery.md)随后用同一构建另启无图形 Windows Player，核对两次服务端异常退出和三次账本快照，归档 `settlement.json`。托管作业运行的 Python 客户端只验证剧本，不算 Player 实跑。
+
 统一契约位于各仓 `ci/unity-regression.json`；本目录是共享执行器的唯一维护来源。其他模块在工作流中按完整 Demo 提交 SHA 检出本目录，不改变模块自己的 Core 运行时依赖。
 
 ## 编辑器阶段交接

@@ -2,6 +2,24 @@
 
 [热更新交互架构图](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html) · [v1 切换到 v2](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html#upgrade) · [v3 校验失败](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html#digest) · [Lua 语法错误](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html#syntax)
 
+## 统一热更新架构图
+
+运行 [Build Sample Bundles](#体验步骤) 生成配置表、AssetBundle 和 Lua 三组内容。跟着图里的发布、下载和激活顺序，查看[构建脚本](../unity_project/Assets/FrameworkShowcase/Editor/BuildHotReleases.cs)和[跨组验收](#跨分组验收)。浏览器演示使用模拟数据，Unity 示例通过本机回环服务读取实际文件。
+
+[![GGHotUpdate preview.5 统一热更新架构图，从分组发布、候选目录清理到整套提交](https://raw.githubusercontent.com/gonglei007/GGFramework-Docs/d78b05f6dea1c02ef80607a8ef3630d7fa8e67b9/images/hot-update-architecture-preview5.png)](https://raw.githubusercontent.com/gonglei007/GGFramework-Docs/d78b05f6dea1c02ef80607a8ef3630d7fa8e67b9/images/hot-update-architecture-preview5.png)
+
+[高清 PNG](https://raw.githubusercontent.com/gonglei007/GGFramework-Docs/d78b05f6dea1c02ef80607a8ef3630d7fa8e67b9/images/hot-update-architecture-preview5.png) · [SVG 源文件](https://github.com/gonglei007/GGFramework-Docs/blob/d78b05f6dea1c02ef80607a8ef3630d7fa8e67b9/images/hot-update-architecture-preview5.svg) · [在线体验统一下载](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html#download) · [查看候选目录清理](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html#cleanup)
+
+## 热更新原理图
+
+在[体验大厅](#体验步骤)对照三项读数。v1 的金币、资源和 `Grant(7)` 分别为 10、Bundle v1、7。成功激活 v2 后三项一起变为 20、Bundle v2、14。图中的 129 KiB 仅表示交互页的计划下载量。
+
+[![GGHotUpdate preview.5 热更新原理图，对照 v1 升级到 v2、临时回退和回滚持久化](https://raw.githubusercontent.com/gonglei007/GGFramework-Docs/d78b05f6dea1c02ef80607a8ef3630d7fa8e67b9/images/hot-update-principle-preview5.png)](https://raw.githubusercontent.com/gonglei007/GGFramework-Docs/d78b05f6dea1c02ef80607a8ef3630d7fa8e67b9/images/hot-update-principle-preview5.png)
+
+[高清 PNG](https://raw.githubusercontent.com/gonglei007/GGFramework-Docs/d78b05f6dea1c02ef80607a8ef3630d7fa8e67b9/images/hot-update-principle-preview5.png) · [SVG 源文件](https://github.com/gonglei007/GGFramework-Docs/blob/d78b05f6dea1c02ef80607a8ef3630d7fa8e67b9/images/hot-update-principle-preview5.svg) · [未确认就重启](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html#restart) · [确认后重启](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html#persist)
+
+要复现临时回退，请按[体验步骤](#体验步骤)运行 **Run Smoke Tests**，对照 [preview.5 可靠性回归](#preview5-可靠性回归)中的「在线确认内存回退」。[主记录失败](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html#persist-write)时业务运行 v1，磁盘仍首选 v2。存储恢复并成功提交后，连续两次离线重开都选择 v1。
+
 ## UPM 安装来源
 
 Demo 通过 Git 标签直接安装两个 preview.5 包。UPM 锁文件将它们固定到同一提交 `0bdfa6a34eec211c335ad8d1f3a677c0b143608b`。首次打开项目时，Unity 会自动解析依赖。

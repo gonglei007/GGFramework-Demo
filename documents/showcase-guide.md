@@ -99,7 +99,9 @@ Core 0.4 的独立 **资源预算 / 队列** 页使用运行时纹理和受控�
 
 点击「验证热更切换与回退」后，面板显示 v1 安装、v2 激活、v3 校验失败时继续读取 v2，以及 v2 缺失后恢复读取 v1。
 
-同一按钮还会运行 [GGHotUpdate 和 GGLua 的 11 项检查](hot-release.md)。数据表、Lua 和上面的 Bundle 各自使用独立目录。首次体验请重新运行 **Build Sample Bundles**，旧截图仅展示 Bundle 环节。
+首次体验请重新运行 **Build Sample Bundles**。下方截图展示单独的 Bundle 回退。同一按钮还会验证 GGHotUpdate 和 GGLua，可对照 preview.5 的[统一热更新架构图](hot-release.md#统一热更新架构图)和[热更新原理图](hot-release.md#热更新原理图)查看配置表、Bundle 与 Lua 如何一起切换。
+
+先在浏览器对比[临时回退](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html#fallback)和[回滚持久化](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html#persist)，再按[验收步骤](hot-release.md#体验步骤)运行 **Run Smoke Tests**，核对磁盘选择及离线重启结果。
 
 ![Windows Player 的资源管理页，面板显示六项热更检查通过，操作记录确认从 v2 回退并读取 v1](images/showcase-hot-update-rollback.png)
 

@@ -2,7 +2,7 @@
 
 **Unity 游戏客户端开发者体验大厅**
 
-[热更新 preview.5 验证](documents/hot-release.md) 通过 UPM 直接引用 GGHotUpdate、GGHotUpdate.Editor 的 preview.5 标签和 Transport preview.6。
+[热更新 preview.5 验证](documents/hot-release.md) 通过 UPM 直接引用 GGHotUpdate、GGHotUpdate.Editor 的 preview.5 标签和 Transport preview.6。[在线体验](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html) · [查看双图](#基础与资源)
 
 [![Demo 公开体验](https://img.shields.io/badge/Demo-%E5%85%AC%E5%BC%80%E4%BD%93%E9%AA%8C-2563eb)](https://github.com/gonglei007/GGFramework-Docs/blob/main/roadmap/package-status.md) [![Unity 6000.7.0f1](https://img.shields.io/badge/Unity-6000.7.0f1-334155)](unity_project/ProjectSettings/ProjectVersion.txt) [![Core v0.4.0-preview.3](https://img.shields.io/badge/Core-v0.4.0--preview.3-2563eb)](https://github.com/gonglei007/GGFramework-Core/tree/v0.4.0-preview.3)
 
@@ -73,6 +73,18 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 - **资源管理**　先做[引用计数验证](#第一次验证)，再试[双组隔离](documents/resource-groups-showcase.md)。点「验证热更切换与回退」，观察 v3 校验失败及 v2 缺失后的 [v1 回退](documents/showcase-guide.md#windows-player-实拍热更回退)。
 - **统一热更新**　同一按钮还会验证配置表、AssetBundle 和 Lua 的整套激活、离线回滚、客户端升级、选择文件损坏修复及授权检查。[示例与验收](documents/hot-release.md)
 - **资源预算 / 队列**　加载 A、B 后 Trim，结束旧范围后再看哪些资源被驱逐。[缓存与排队](documents/resource-budget-guide.md)
+
+[统一热更新架构图](documents/hot-release.md#统一热更新架构图) · [热更新原理图](documents/hot-release.md#热更新原理图) · [在线交互体验](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html)
+
+<details>
+<summary>展开 preview.5 两张图，点击查看高清原图</summary>
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/gonglei007/GGFramework-Docs/d78b05f6dea1c02ef80607a8ef3630d7fa8e67b9/images/hot-update-architecture-preview5.png"><img src="https://raw.githubusercontent.com/gonglei007/GGFramework-Docs/d78b05f6dea1c02ef80607a8ef3630d7fa8e67b9/images/hot-update-architecture-preview5.png" width="400" alt="GGHotUpdate preview.5 统一热更新架构图，从分组发布、候选目录清理到整套提交"></a>
+  <a href="https://raw.githubusercontent.com/gonglei007/GGFramework-Docs/d78b05f6dea1c02ef80607a8ef3630d7fa8e67b9/images/hot-update-principle-preview5.png"><img src="https://raw.githubusercontent.com/gonglei007/GGFramework-Docs/d78b05f6dea1c02ef80607a8ef3630d7fa8e67b9/images/hot-update-principle-preview5.png" width="400" alt="GGHotUpdate preview.5 热更新原理图，对照 v1 升级到 v2、临时回退和回滚持久化"></a>
+</p>
+
+</details>
 
 ### 网络与用户
 

@@ -46,6 +46,8 @@ Windows、PowerShell 7.2+、Python 3.10+、Git、已为当前用户激活的 Uni
 
 `PR CI Contract` 在 GitHub 托管 Ubuntu runner 上检查契约、证据门禁反向测试和 PowerShell 语法，不执行 Unity。`Unity Regression` 在分支 push 或手动触发时先检查契约，再为**仓库拥有者触发的受信任提交**排队一个实际 Unity job；fork PR 不会直接使用工作站。其他作者提交由拥有者审查后在可信分支推送或手动触发。不要把静态契约通过当成 Unity 已运行。
 
+Demo 的 [首次联调](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51855275472/attempts/1)在 Android 构建时达到作业的 60 分钟上限。[第二次](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51855275472/attempts/2)在 Windows 冷导入时超过 12 分钟。两次均不作为通过证据。当前完整作业上限为 100 分钟，单次冷导入上限为 25 分钟。仅对确认的 Git 网络瞬断重试包导入。导入超时、依赖锁变化或测试失败都终止回归。
+
 每次运行和重试都有独立的 runner 标签。没有常驻 runner 时，实际 Unity 作业会一直排队。八个仓库都可以从已审查的 Demo 检出目录启动本机 runner。各仓工作流仍按固定提交加载测试脚本。
 
 ### 默认使用 SSD 和短路径

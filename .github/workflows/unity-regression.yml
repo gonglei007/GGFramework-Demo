@@ -40,7 +40,7 @@ jobs:
     # Licensed workstation execution is owner-triggered and requires an exact-run one-shot runner.
     if: github.actor == github.repository_owner
     runs-on: [self-hosted, Windows, X64, 'ggframework-unity-${{ github.run_id }}-${{ github.run_attempt }}']
-    timeout-minutes: 60
+    timeout-minutes: 100
     env:
       GIT_CONFIG_COUNT: '1'
       GIT_CONFIG_KEY_0: core.longpaths

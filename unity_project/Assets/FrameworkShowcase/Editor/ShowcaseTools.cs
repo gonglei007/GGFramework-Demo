@@ -165,6 +165,12 @@ namespace GGFramework.Demo.Editor
                 throw new InvalidOperationException("Enable ClientStartup as the first build scene and keep the lobby and UGUI sample enabled.");
 
             BuildSampleBundlesForTarget(BuildTarget.StandaloneWindows64);
+            const string room = "Assets/FrameworkShowcase/Scenes/PerformanceRoom.unity";
+            if (!Array.Exists(scenes, scene => scene == room))
+            {
+                Array.Resize(ref scenes, scenes.Length + 1);
+                scenes[scenes.Length - 1] = room;
+            }
             Directory.CreateDirectory("output/showcase");
             var previousHttpPolicy = PlayerSettings.insecureHttpOption;
             try

@@ -119,8 +119,8 @@ namespace GGFramework.Demo
 
         internal async Task VerifyRetrySwitchAsync(Action<string> passed)
         {
-            var token = runtime.Session.Token;
-            var root = runtime.Root.Token;
+            var token = runtime.SessionContext.Token;
+            var root = runtime.RootContext.Token;
             var session = authSession;
             var service = AuthServer.Auth;
             var room = await SwitchRoomAsync("训练场");
@@ -132,7 +132,7 @@ namespace GGFramework.Demo
             int requests = service.ProfileRequests;
             await SwitchOnlineAccountAsync();
             await deliverLate();
-            CheckIsolation(!token.IsCurrent && root.IsCurrent && runtime.Session.IsCurrent &&
+            CheckIsolation(!token.IsCurrent && root.IsCurrent && runtime.SessionContext.IsCurrent &&
                 session != authSession && session.UserId == null && !service.HasSession &&
                 service.ProfileRequests == requests && StartupSession == null,
                 "Reconnect isolation Account replacement retires the original session but keeps client services", passed);

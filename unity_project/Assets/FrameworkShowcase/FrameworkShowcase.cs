@@ -95,7 +95,7 @@ namespace GGFramework.Demo
             Log("体验大厅已就绪。所有示例只使用本机数据与回环 HTTP。");
         }
 
-        private Task InitializeLobby(ClientScope scope)
+        private Task InitializeLobby(IClientContext scope)
         {
             scope.Defer("Tokens", ReleaseTokens);
             scope.Defer("Events", Events.Clear);
@@ -129,7 +129,7 @@ namespace GGFramework.Demo
             return Task.CompletedTask;
         }
 
-        private Task InitializeNetwork(ClientScope scope)
+        private Task InitializeNetwork(IClientContext scope)
         {
             scope.Defer("Server", () => server?.Dispose());
             scope.Defer("HTTP", () => ReleaseAll(DisposeLoopbackHttp));

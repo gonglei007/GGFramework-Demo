@@ -24,31 +24,31 @@
       "hash": "612b956ad348851c8afccf3b1899fc3fa4f208ae"
     },
     "com.gonglei.ggframework.ggclient.flow": {
-      "version": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientFlow#flow-v0.1.0-preview.1",
+      "version": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientFlow#flow-v0.1.0-preview.2",
       "depth": 0,
       "source": "git",
       "dependencies": {
-        "com.gonglei.ggframework.ggclient.runtime": "0.1.0-preview.1"
+        "com.gonglei.ggframework.ggclient.runtime": "0.1.2"
       },
-      "hash": "655730ce3577d6776933671047d7cf565349e41f"
+      "hash": "22f449fab20a59c8c44c1c653dff9074980e396d"
     },
     "com.gonglei.ggframework.ggclient.recovery": {
-      "version": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientRecovery#recovery-v0.1.0-preview.1",
+      "version": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientRecovery#recovery-v0.1.0-preview.2",
       "depth": 0,
       "source": "git",
       "dependencies": {
-        "com.gonglei.ggframework.ggclient.runtime": "0.1.0-preview.1"
+        "com.gonglei.ggframework.ggclient.runtime": "0.1.2"
       },
-      "hash": "655730ce3577d6776933671047d7cf565349e41f"
+      "hash": "22f449fab20a59c8c44c1c653dff9074980e396d"
     },
     "com.gonglei.ggframework.ggclient.runtime": {
-      "version": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientRuntime#runtime-v0.1.1",
+      "version": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientRuntime#runtime-v0.1.2",
       "depth": 0,
       "source": "git",
       "dependencies": {
         "com.gonglei.ggframework.core": "0.4.0-preview.3"
       },
-      "hash": "703faac42bb6dea53b04bdcd24c55c6c9a899054"
+      "hash": "22f449fab20a59c8c44c1c653dff9074980e396d"
     },
     "com.gonglei.ggframework.ggclient.startup": {
       "version": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientStartup#7c3f47e9ca44938930c9030b869ed7c4409cc77c",
@@ -98,14 +98,14 @@
       "hash": "d97ea7c9b07ff9c4986b860cd9be0573340a65f5"
     },
     "com.gonglei.ggframework.ggnetwork.httpdns": {
-      "version": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/HttpDNS#35d90b2221ff6f0fc2bf077672cc417347040cf1",
+      "version": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/HttpDNS#httpdns-v0.1.0-preview.3",
       "depth": 0,
       "source": "git",
       "dependencies": {
-        "com.gonglei.ggframework.ggnetwork.transport": "0.1.0-preview.5",
+        "com.gonglei.ggframework.ggnetwork.transport": "0.1.0-preview.6",
         "com.unity.modules.jsonserialize": "1.0.0"
       },
-      "hash": "35d90b2221ff6f0fc2bf077672cc417347040cf1"
+      "hash": "ed9f389e242d3e37dd4d2ecb4e4f65d6dc7d622d"
     },
     "com.gonglei.ggframework.ggnetwork.transport": {
       "version": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/Transport#transport-v0.1.0-preview.6",
@@ -135,11 +135,11 @@
       "hash": "1d0365a98800b71782f2237b720e64a0d61dd93b"
     },
     "com.gonglei.ggframework.ggresource.groups": {
-      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/GGResource/Packages/com.gonglei.ggframework.ggresource.groups#groups-v0.1.0-preview.2",
+      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/GGResource/Packages/com.gonglei.ggframework.ggresource.groups#groups-v0.1.0-preview.3",
       "depth": 0,
       "source": "git",
       "dependencies": {},
-      "hash": "0050ea65f884653c3aaff5157ebef7075a422f11"
+      "hash": "cbb13b0075c82875791f8caee5030547a80f8483"
     },
     "com.gonglei.ggframework.ggresource.nativebundles": {
       "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/GGResource/Packages/com.gonglei.ggframework.ggresource.nativebundles#666856737c5a4653ebd8dcea181aae4edcd69c79",
@@ -181,33 +181,42 @@
       "hash": "4df2197c328b332e8284fe81cc05e97a19dd44b5"
     },
     "com.gonglei.ggframework.gguser.auth.ggnetwork": {
-      "version": "https://github.com/gonglei007/GGFramework-GGUser.git?path=/GGUser/Packages/com.gonglei.ggframework.gguser.auth.ggnetwork#26f93c5918e0f31f1af9fa39984c61cb039e7f1f",
+      "version": "https://github.com/gonglei007/GGFramework-GGUser.git?path=/GGUser/Packages/com.gonglei.ggframework.gguser.auth.ggnetwork#auth-ggnetwork-v0.1.0-preview.2",
       "depth": 0,
       "source": "git",
       "dependencies": {
-        "com.gonglei.ggframework.gguser.auth": "0.1.0-preview.1",
-        "com.gonglei.ggframework.ggnetwork.transport": "0.1.0-preview.3"
+        "com.gonglei.ggframework.gguser.auth": "0.1.0-preview.2",
+        "com.gonglei.ggframework.ggnetwork.transport": "0.1.0-preview.6"
       },
-      "hash": "26f93c5918e0f31f1af9fa39984c61cb039e7f1f"
+      "hash": "a5af63f08d8e0991881077d2596774a21e53c51e"
     },
     "com.gonglei.ggframework.gguser.channels": {
-      "version": "https://github.com/gonglei007/GGFramework-GGUser.git?path=/GGUser/Packages/com.gonglei.ggframework.gguser.channels#f30d0c8ce2b3c7e17995469e65a0a0c2ee6957b7",
+      "version": "https://github.com/gonglei007/GGFramework-GGUser.git?path=/GGUser/Packages/com.gonglei.ggframework.gguser.channels#channels-v0.1.0-preview.2",
       "depth": 0,
       "source": "git",
       "dependencies": {
-        "com.gonglei.ggframework.core": "0.2.0"
+        "com.gonglei.ggframework.gguser.session": "0.1.0-preview.2"
       },
-      "hash": "f30d0c8ce2b3c7e17995469e65a0a0c2ee6957b7"
+      "hash": "a5af63f08d8e0991881077d2596774a21e53c51e"
+    },
+    "com.gonglei.ggframework.gguser.session": {
+      "version": "https://github.com/gonglei007/GGFramework-GGUser.git?path=/GGUser/Packages/com.gonglei.ggframework.gguser.session#session-v0.1.0-preview.2",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.gonglei.ggframework.core": "0.4.0-preview.3"
+      },
+      "hash": "a5af63f08d8e0991881077d2596774a21e53c51e"
     },
     "com.gonglei.ggframework.gguser.startup": {
-      "version": "https://github.com/gonglei007/GGFramework-GGUser.git?path=/Startup#a6ace652db0fbdc1a70ddab696833a858312f079",
+      "version": "https://github.com/gonglei007/GGFramework-GGUser.git?path=/Startup#startup-v0.1.0-preview.2",
       "depth": 0,
       "source": "git",
       "dependencies": {
         "com.gonglei.ggframework.ggclient.startup": "0.1.0-preview.2",
-        "com.gonglei.ggframework.gguser.auth": "0.1.0-preview.1"
+        "com.gonglei.ggframework.gguser.auth": "0.1.0-preview.2"
       },
-      "hash": "a6ace652db0fbdc1a70ddab696833a858312f079"
+      "hash": "a5af63f08d8e0991881077d2596774a21e53c51e"
     },
     "com.unity.2d.sprite": {
       "version": "1.0.0",

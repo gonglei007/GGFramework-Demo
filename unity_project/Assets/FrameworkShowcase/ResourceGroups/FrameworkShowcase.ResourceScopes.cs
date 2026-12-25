@@ -30,7 +30,7 @@ namespace GGFramework.Demo
             }
         }
 
-        private void InitializeScopeResources(ClientScope resources)
+        private void InitializeScopeResources(IClientContext resources)
         {
             // Runtime-created artwork keeps this example independent of imported assets and bundles.
             var badge = new Texture2D(16, 16, TextureFormat.RGBA32, false)
@@ -47,7 +47,7 @@ namespace GGFramework.Demo
             resources.Own(HoldCached(localResourceGroups, ScopeGroup, BadgeKey));
         }
 
-        private GroupResource OwnCard(ClientScope owner, string key, string caption)
+        private GroupResource OwnCard(IClientContext owner, string key, string caption)
         {
             // Register the shared handle first so reverse cleanup releases the private card first.
             owner.Own(HoldCached(localResourceGroups, ScopeGroup, BadgeKey));
@@ -62,11 +62,11 @@ namespace GGFramework.Demo
             pageScope?.Dispose();
             pageCard = null;
             if (CurrentPage == null) return;
-            pageScope = runtime.Session.CreateChild("Page/" + CurrentPage.Name);
+            pageScope = runtime.SessionContext.CreateChild("Page/" + CurrentPage.Name);
             pageCard = OwnCard(pageScope, "page", CurrentPage.Name == "Home" ? "主页" : "背包");
         }
 
-        private void BindRoom(ClientScope stage, Scene room, string name)
+        private void BindRoom(IClientContext stage, Scene room, string name)
         {
             // A candidate and the previous room coexist until ClientFlow commits or rolls back.
             roomCards.Add(room, OwnCard(stage, room.name, name));

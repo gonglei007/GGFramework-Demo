@@ -31,10 +31,10 @@ namespace GGFramework.Demo
             }
             pauseOnBackground = settings.PauseOnBackground;
             retryPolicy = new RetryPolicy(settings.MaxRecoveryRetries, settings.RecoveryDelayMs);
-            accountCard = OwnCard(runtime.Session, "account", $"会话 {++sessionNumber}");
+            accountCard = OwnCard(runtime.SessionContext, "account", $"会话 {++sessionNumber}");
             BindVisiblePage();
-            rooms = new ClientFlow<Scene>(runtime.Session);
-            recovery = new ClientRecovery(runtime.Session, retryPolicy);
+            rooms = new ClientFlow<Scene>(runtime.SessionContext);
+            recovery = new ClientRecovery(runtime.SessionContext, retryPolicy);
         }
 
         private void OnApplicationPause(bool paused)
@@ -65,15 +65,15 @@ namespace GGFramework.Demo
             rooms.SwitchAsync(name, async stage =>
             {
                 var room = SceneManager.CreateScene("ClientRoom-" + GetEntityId() + "-" + ++roomNumber);
-                stage.Scope.Defer("Unload practice room", () =>
+                stage.Context.Defer("Unload practice room", () =>
                 {
                     if (room.isLoaded) SceneManager.UnloadSceneAsync(room);
                 });
-                BindRoom(stage.Scope, room, name);
+                BindRoom(stage.Context, room, name);
                 stage.Report(.25f);
-                if (interactive) await Task.Delay(1200, stage.Scope.Cancellation);
+                if (interactive) await Task.Delay(1200, stage.Context.Cancellation);
                 await Awaitable.NextFrameAsync();
-                stage.Scope.Cancellation.ThrowIfCancellationRequested();
+                stage.Context.Cancellation.ThrowIfCancellationRequested();
                 if (fail) throw new InvalidOperationException("模拟加载失败，已保留原场景");
                 var marker = new GameObject(name);
                 SceneManager.MoveGameObjectToScene(marker, room);
@@ -185,12 +185,12 @@ namespace GGFramework.Demo
             if (probe.State != ClientState.Failed || leases != 0) throw new Exception("Rollback failed");
             passed("Runtime initialization failure rolls back the partial module");
             probe.StartAsync().GetAwaiter().GetResult();
-            var old = probe.Session.Token;
+            var old = probe.SessionContext.Token;
             int published = 0;
             Action late = () => { if (old.IsCurrent) published++; };
             probe.RestartAsync().GetAwaiter().GetResult();
             late();
-            if (published != 0 || leases != 1 || !probe.Session.IsCurrent) throw new Exception("Restart isolation failed");
+            if (published != 0 || leases != 1 || !probe.SessionContext.IsCurrent) throw new Exception("Restart isolation failed");
             passed("Runtime restart ignores the previous session callback");
             probe.Stop();
             probe.Stop();
@@ -209,7 +209,7 @@ namespace GGFramework.Demo
             const string group = "retirement-test", key = "icon";
             const ResourceTag tag = ResourceTag.Other;
             using var groups = new ResourceGroups((_, _, _, done) => done(null));
-            using var flow = new ClientFlow<string>(runtime.Session);
+            using var flow = new ClientFlow<string>(runtime.SessionContext);
             int destroyed = 0;
             var probe = ScriptableObject.CreateInstance<ReleaseProbe>();
             probe.Destroyed = () => destroyed++;
@@ -217,7 +217,7 @@ namespace GGFramework.Demo
             using var first = groups.AcquireAsset(group, tag, key, _ => { });
             await flow.SwitchAsync("old", stage =>
             {
-                stage.Scope.Own(groups.AcquireAsset(group, tag, key, _ => { }));
+                stage.Context.Own(groups.AcquireAsset(group, tag, key, _ => { }));
                 return Task.FromResult("old");
             });
             first.Dispose();
@@ -327,7 +327,7 @@ namespace GGFramework.Demo
                 AuthProfileReads == 0 && StartupSession == null,
                 "Recovery boundary Account switch leaves the local replacement offline");
             await Awaitable.NextFrameAsync();
-            if (old.IsCurrent || !root.IsCurrent || !runtime.Session.IsCurrent || previous.UserId != null ||
+            if (old.IsCurrent || !root.IsCurrent || !runtime.SessionContext.IsCurrent || previous.UserId != null ||
                 StartupData != null || AuthSignedIn) throw new Exception("Account cleanup failed");
             passed("Account switch releases the session and room while retaining client services");
             Verify(!previousPageToken.IsCurrent && !WindowShowing && CurrentPage.Name == "Home" &&
@@ -351,7 +351,7 @@ namespace GGFramework.Demo
             Action staleHit = null;
             for (int round = 1; round <= 3; round++)
             {
-                var owner = runtime.Session.CreateChild("Training/" + round);
+                var owner = runtime.SessionContext.CreateChild("Training/" + round);
                 var token = owner.Token;
                 var hits = OpenHitScene();
                 var target = SpawnToken();

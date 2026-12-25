@@ -27,7 +27,7 @@ namespace GGFramework.Demo
             internal bool PairNextCheck;
             internal bool WaitingToReconnect;
 
-            internal OnlineSession(ClientScope parent, GameServerSession auth, RetryPolicy policy, bool validated)
+            internal OnlineSession(IClientContext parent, GameServerSession auth, RetryPolicy policy, bool validated)
             {
                 Scope = parent.CreateChild("Online recovery");
                 Auth = auth;
@@ -48,7 +48,7 @@ namespace GGFramework.Demo
             if (online == null)
             {
                 if (socketWanted) CloseShowcaseSocket();
-                online = new OnlineSession(runtime.Session, authSession, retryPolicy, validated);
+                online = new OnlineSession(runtime.SessionContext, authSession, retryPolicy, validated);
                 socketWanted = true;
                 SocketDisconnects = SocketPushCount = SocketConnectionId = 0;
                 SocketEcho = SocketPush = "";

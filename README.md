@@ -231,6 +231,8 @@ Windows 11 / Unity 6000.3.13f1 下，Core 66/66、Editor 冒烟 28/28、Windows 
   - `Systems/` 包含各功能单例系统（`ResourceSystem` / `NetworkSystem` / `UISystem` / `UserSystem` / `DownloadSystem` / `GameSystem` / `LuaSystem` / `SoundSystem` / `PackageSystem` / `ExtractSystem` 等），均继承自 Core 的 `Singleton<T>`。
   - `UI/`、`User/`（SDK 接入）、`Network/`、`Resource/`、`Platform/`、`Hotfix/`、`Utils/`、`VFX/`、`Animation/`、`Editor/` 等。
 
+[Outbox 上报队列和 GGData 落盘](documents/cross-module-regression.md#outbox-与-ggdata-持久化)覆盖满队拒绝、写入冲突、显式丢弃与恢复确认。
+
 旧 `HttpNetworkSystem` 和 `DownloadSystem` 通过 GGNetwork Transport 发请求。C# 和 Lua 继续使用原入口。请求句柄提供状态、响应读取与取消。[旧接口与句柄类型](documents/showcase-guide.md#http-与-sdk-的边界)
 
 ### 关于「副本对齐」（ADR-0003）

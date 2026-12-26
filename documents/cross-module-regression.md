@@ -107,3 +107,14 @@ Demo 验证 WebSocket 之上的会话与业务恢复，后台断线由样例主�
 [发布练习](../unity_project/Assets/FrameworkShowcase/HotUpdate/ReleaseExercise.cs)先从损坏的表格压缩包回退到差异下载，激活 v2，随后验证错误 Lua 摘要、语法错误保留旧 VM、重新打开已安装的补丁、表结构拒绝和激活前取消。最终从两组当前目录重新核对表格和资源指针，读取 `items.csv` 中的 `1,20`，并在重新打开后保留的 ToLua 实例中调用 `Grant(7)` 得到 14。只检查版本号会漏掉文件不可读或实例已失效的问题。
 
 见[热更新复现](hot-release.md)。这条链验证两组独立的本地状态，没有验证跨组原子提交、远程发布或移动原生插件。
+
+## Outbox 与 GGData 持久化
+
+[Editor 与 Windows Player 共用的上报演练](../unity_project/Assets/FrameworkShowcase/ShowcaseSmoke.Outbox.cs)使用独立临时文件，模拟可丢弃的遥测上报。GGNetwork Outbox 只管理 FIFO 和重试，宿主为同一批报告定义 ID、创建时间、过期策略、确认条件和序列化，GGData Persistence 的 CompareExchangeTextFile 负责写入和冲突检测。两包之间没有依赖。
+
+- 默认满队返回 Full，调用方保留新报告并决定后续重试。旧 Enqueue 满队会抛出异常。
+- 过期写者无法覆盖其他写者的快照，失败后内存和磁盘均保留待发送项。
+- 只有允许丢弃的队列调用 EnqueueDroppingOldest。检查被移除的 ID、新队首的重试时间和迟到确认。
+- 重开文件后按 FIFO 顺序逐项确认，再次重开验证队列为空。
+
+本演练模拟确认信号，未向外部服务发送报告。订单、支付、奖励仍由业务系统承担服务端幂等、对账和恢复责任。

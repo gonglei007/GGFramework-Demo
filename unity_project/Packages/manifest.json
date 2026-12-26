@@ -12,6 +12,7 @@
     "com.gonglei.ggframework.core.persistence",
     "com.gonglei.ggframework.ggresource.groups",
     "com.gonglei.ggframework.ggresource.versioning",
+    "com.gonglei.ggframework.ggnetwork.outbox",
     "com.gonglei.ggframework.gguser.channels",
     "com.gonglei.ggframework.gguser.startup"
   ],
@@ -29,6 +30,7 @@
     "com.gonglei.ggframework.core.audio": "https://github.com/gonglei007/GGFramework-GGAudio.git#v0.1.0-preview.2",
     "com.gonglei.ggframework.core.persistence": "https://github.com/gonglei007/GGFramework-GGData.git?path=/Persistence#persistence-v0.1.0-preview.2",
     "com.gonglei.ggframework.ggnetwork.httpdns": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/HttpDNS#httpdns-v0.1.0-preview.3",
+    "com.gonglei.ggframework.ggnetwork.outbox": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/GGNetwork/Packages/com.gonglei.ggframework.ggnetwork.outbox#outbox-v0.1.0-preview.2",
     "com.gonglei.ggframework.ggnetwork.transport": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/Transport#transport-v0.1.0-preview.6",
     "com.gonglei.ggframework.ggnetwork.websocket": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/GGNetwork/Packages/com.gonglei.ggframework.ggnetwork.websocket#websocket-v0.1.0-preview.4",
     "com.gonglei.ggframework.ggresource.groups": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/GGResource/Packages/com.gonglei.ggframework.ggresource.groups#groups-v0.1.0-preview.5",

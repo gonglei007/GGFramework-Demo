@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Threading.Tasks;
 using GGFramework.GGNetwork.Socket;
 using SimpleJson;
 using UnityEngine;
@@ -19,8 +20,7 @@ namespace GGFramework.Demo
         private float socketConnectDeadline = -1f;
         private bool socketWanted;
         private string socketMessage = "你好，GGNetwork";
-        private int socketEchoRequest;
-        private float socketEchoDeadline = -1f;
+        private bool echoPending;
 
         public bool SocketConnected { get; private set; }
         public int SocketConnectionId { get; private set; }
@@ -95,22 +95,30 @@ namespace GGFramework.Demo
 
         public void SendShowcaseSocketEcho(string text)
         {
-            if (!SocketConnected || socketEchoDeadline >= 0 || string.IsNullOrEmpty(text)) return;
-            int generation = socketGeneration;
-            int request = ++socketEchoRequest;
+            if (!SocketConnected || echoPending || string.IsNullOrEmpty(text)) return;
+            echoPending = true;
             SocketEcho = "";
-            socketEchoDeadline = Time.realtimeSinceStartup + 5f;
-            socketClient.Request("demo.echo", new JsonObject { ["text"] = text }, data =>
+            _ = EchoAsync(socketClient, text, socketGeneration);
+        }
+
+        private async Task EchoAsync(WebSocketPomeloClient client, string text, int generation)
+        {
+            string echo = "", status;
+            try
             {
-                string echo = data.TryGetValue("text", out var value) ? value?.ToString() : "";
-                socketUpdates.Enqueue((generation, () =>
-                {
-                    if (request != socketEchoRequest) return;
-                    socketEchoDeadline = -1f;
-                    SocketEcho = echo;
-                    Log("WebSocket 回显：" + echo);
-                }));
-            });
+                var data = await client.RequestAsync("demo.echo", new JsonObject { ["text"] = text }, 5000);
+                echo = data.TryGetValue("text", out var value) ? value?.ToString() : "";
+                status = "WebSocket 回显：" + echo;
+            }
+            catch (TimeoutException) { status = "WebSocket 回显超时，可重新发送。"; }
+            catch (OperationCanceledException) { status = "WebSocket 回显取消。"; }
+            catch (Exception error) { status = "WebSocket 回显失败：" + error.Message; }
+            socketUpdates.Enqueue((generation, () =>
+            {
+                echoPending = false;
+                SocketEcho = echo;
+                Log(status);
+            }));
         }
 
         public void RequestShowcaseSocketPush()
@@ -149,7 +157,8 @@ namespace GGFramework.Demo
             var client = socketClient;
             socketClient = null;
             SocketConnected = false;
-            socketRetryAt = socketConnectDeadline = socketEchoDeadline = -1f;
+            socketRetryAt = socketConnectDeadline = -1f;
+            echoPending = false;
             client?.Dispose();
         }
 
@@ -189,12 +198,6 @@ namespace GGFramework.Demo
                 socketRetries++;
                 StartSocketAttempt(true);
             }
-            if (socketEchoDeadline >= 0f && now >= socketEchoDeadline)
-            {
-                socketEchoDeadline = -1;
-                socketEchoRequest++;
-                Log("WebSocket 回显超时，可重新发送。");
-            }
         }
 
         private void DrawWebSocketExperience()
@@ -209,7 +212,7 @@ namespace GGFramework.Demo
             GUILayout.EndHorizontal();
             socketMessage = GUILayout.TextField(socketMessage, 120);
             GUILayout.BeginHorizontal();
-            Button("发送并接收回显", () => SendShowcaseSocketEcho(socketMessage), SocketConnected && socketEchoDeadline < 0);
+            Button("发送并接收回显", () => SendShowcaseSocketEcho(socketMessage), SocketConnected && !echoPending);
             Button("请求服务端推送", RequestShowcaseSocketPush, SocketConnected);
             GUILayout.EndHorizontal();
             GUILayout.Label($"回显：{SocketEcho}\n最近推送：{SocketPush}（共 {SocketPushCount} 条）", smallStyle);

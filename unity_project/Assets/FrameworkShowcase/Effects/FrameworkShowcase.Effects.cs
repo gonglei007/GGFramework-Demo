@@ -40,7 +40,7 @@ namespace GGFramework.Demo
         public RenderTexture Preview { get; private set; }
         public int Reads { get; private set; }
         public int Leases { get; private set; }
-        internal int PrefabHolds(string key) => groups.Find(key, ResourceTag.VFX, key)?.refCount ?? 0;
+        internal int PrefabHolds(string key) => groups.Inspect(key, ResourceTag.VFX, key)?.HoldCount ?? 0;
 
         public ShowcaseHitScope(ShowcaseEffectCatalog catalog)
         {

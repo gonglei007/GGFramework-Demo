@@ -11,6 +11,17 @@ $project=(Resolve-Path -LiteralPath $ProjectPath).Path
 $lock=Join-Path $project 'Packages/packages-lock.json'
 $hash=(Get-FileHash -LiteralPath $lock).Hash
 $deps=(Get-Content -LiteralPath $lock -Raw | ConvertFrom-Json -AsHashtable).dependencies
+# Channels preview.1 owned the Hosting types itself. A mixed installation has two owners.
+$channels=$deps['com.gonglei.ggframework.gguser.channels']
+$sessionKey='com.gonglei.ggframework.gguser.session'
+if ($channels) {
+    $expected=$channels.dependencies[$sessionKey]
+    $hosted=$deps[$sessionKey]
+    if ($expected -and (!$hosted -or !$hosted.version.EndsWith("#session-v$expected"))) {
+        throw "GGUser Channels requires Session $expected. Upgrade or roll back both packages."
+    }
+    if (!$expected -and $hosted) {throw 'Legacy Channels already contains Hosting. Remove Session or upgrade Channels.'}
+}
 $required=@($deps.Keys | Where-Object {$deps[$_].source -eq 'git'})
 if (!$required.Count) {throw 'No locked Demo Git packages'}
 [IO.Directory]::CreateDirectory($LogDirectory) | Out-Null

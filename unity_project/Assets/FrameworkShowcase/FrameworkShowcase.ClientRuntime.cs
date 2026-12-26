@@ -130,7 +130,7 @@ namespace GGFramework.Demo
                 await EndAccountAsync();
                 if (disposed) return;
                 if (returnToStartup) ShowcaseUguiNavigation.ReturnToStartup();
-                else Log($"旧会话已清理，进入本地会话 {sessionNumber}，共享徽标仍有 {SharedBadge.refCount} 份持有。");
+                else Log($"旧会话已清理，进入本地会话 {sessionNumber}，共享徽标仍有 {SharedBadge.HoldCount} 份持有。");
             }
             catch (Exception error) { if (!disposed) Log("切换账号失败：" + error.Message); }
         }
@@ -213,7 +213,7 @@ namespace GGFramework.Demo
             int destroyed = 0;
             var probe = ScriptableObject.CreateInstance<ReleaseProbe>();
             probe.Destroyed = () => destroyed++;
-            var row = groups.Put(group, tag, new GroupResource("test", key, probe));
+            var row = groups.RegisterAsset(group, tag, "test", key, probe);
             using var first = groups.AcquireAsset(group, tag, key, _ => { });
             await flow.SwitchAsync("old", stage =>
             {
@@ -223,12 +223,12 @@ namespace GGFramework.Demo
             first.Dispose();
             first.Dispose();
             var next = new TextAsset("next");
-            groups.Put(group, tag, new GroupResource("test", key, next));
+            groups.RegisterAsset(group, tag, "test", key, next);
             await Awaitable.NextFrameAsync();
-            bool retained = row.refCount == 1 && probe && destroyed == 0;
+            bool retained = row.HoldCount == 1 && probe && destroyed == 0;
             await flow.SwitchAsync("new", _ => Task.FromResult("new"));
             await Awaitable.NextFrameAsync();
-            bool retired = destroyed == 1 && !probe && row.refCount == 0 &&
+            bool retired = destroyed == 1 && !probe && row.HoldCount == 0 &&
                 groups.FindAsset(group, tag, key) == next;
             flow.Dispose();
             groups.Clear(group);
@@ -258,23 +258,23 @@ namespace GGFramework.Demo
 
             var badge = SharedBadge;
             var account = accountCard;
-            Verify(badge.refCount == 3 && badge.assetObject && pageCard.refCount == 1 && account.refCount == 1,
+            Verify(badge.HoldCount == 3 && badge.Asset && pageCard.HoldCount == 1 && account.HoldCount == 1,
                 "Scope global account and page hold one shared badge each");
             var first = await SwitchRoomAsync("训练场");
             var original = ActiveRoomCard;
             var failure = SwitchRoomAsync("故障场景", true);
             var rejected = CandidateCard;
-            Verify(rejected != null && rejected.refCount == 1 && original.refCount == 1 &&
-                !ReferenceEquals(rejected, original) && badge.refCount == 5,
+            Verify(rejected != null && rejected.HoldCount == 1 && original.HoldCount == 1 &&
+                !ReferenceEquals(rejected, original) && badge.HoldCount == 5,
                 "Scope candidate and current scene coexist with separate cards");
             try { await failure; }
             catch (InvalidOperationException error) when (error.Message.StartsWith("模拟加载失败")) { }
             if (!first.isLoaded || rooms.Current != first) throw new Exception("Lost previous scene");
             passed("Failed scene preparation retains the live room");
             await Awaitable.NextFrameAsync();
-            Verify(CandidateCard == null && rejected.refCount == 0 && !rejected.assetObject &&
-                ReferenceEquals(ActiveRoomCard, original) && original.refCount == 1 &&
-                ((TextAsset)original.assetObject).text == "训练场" && badge.refCount == 4,
+            Verify(CandidateCard == null && rejected.HoldCount == 0 && !rejected.Asset &&
+                ReferenceEquals(ActiveRoomCard, original) && original.HoldCount == 1 &&
+                ((TextAsset)original.Asset).text == "训练场" && badge.HoldCount == 4,
                 "Scope failed scene releases only the candidate and keeps the old card readable");
 
             var pending = SwitchRoomAsync("补给站", interactive: true);
@@ -283,9 +283,9 @@ namespace GGFramework.Demo
             try { await pending; }
             catch (OperationCanceledException) { }
             await Awaitable.NextFrameAsync();
-            Verify(pending.IsCanceled && !rooms.IsSwitching && !cancelled.assetObject && cancelled.refCount == 0 &&
-                first.isLoaded && ReferenceEquals(ActiveRoomCard, original) && original.assetObject &&
-                badge.refCount == 4 && roomCards.Count == 1,
+            Verify(pending.IsCanceled && !rooms.IsSwitching && !cancelled.Asset && cancelled.HoldCount == 0 &&
+                first.isLoaded && ReferenceEquals(ActiveRoomCard, original) && original.Asset &&
+                badge.HoldCount == 4 && roomCards.Count == 1,
                 "Scope cancelled scene releases its card before same-name retry");
 
             var second = await SwitchRoomAsync("补给站");
@@ -294,13 +294,13 @@ namespace GGFramework.Demo
             passed("Scene switch commits the new room and unloads the previous one");
 
             var nextCard = ActiveRoomCard;
-            if (original.refCount != 0 || badge.refCount != 4)
+            if (original.HoldCount != 0 || badge.HoldCount != 4)
                 throw new Exception("Scene handles were not returned on commit");
             // Unload can mark a Scene unloaded before Unity processes Destroy at frame end.
             await Awaitable.NextFrameAsync();
-            Verify(original.refCount == 0 && !original.assetObject && nextCard.refCount == 1 &&
-                ((TextAsset)nextCard.assetObject).text == "补给站" && roomCards.Count == 1 &&
-                ReferenceEquals(badge, SharedBadge) && badge.refCount == 4,
+            Verify(original.HoldCount == 0 && !original.Asset && nextCard.HoldCount == 1 &&
+                ((TextAsset)nextCard.Asset).text == "补给站" && roomCards.Count == 1 &&
+                ReferenceEquals(badge, SharedBadge) && badge.HoldCount == 4,
                 "Scope successful retry replaces only the previous scene");
 
             AuthServer.Auth.FailNextProfile();
@@ -317,7 +317,7 @@ namespace GGFramework.Demo
             var oldSocket = socketServer;
             var release = await HoldRecoveryAsync(passed, "Account switch");
             await EndAccountAsync();
-            if (account.refCount != 0 || previousPage.refCount != 0 || nextCard.refCount != 0)
+            if (account.HoldCount != 0 || previousPage.HoldCount != 0 || nextCard.HoldCount != 0)
                 throw new Exception("Account handles survived session replacement");
             await WaitForRoomExit(second);
             await WaitForBoundaryAsync(() => oldSocket.ActiveSubscriptions == 0, "account switch");
@@ -331,11 +331,11 @@ namespace GGFramework.Demo
                 StartupData != null || AuthSignedIn) throw new Exception("Account cleanup failed");
             passed("Account switch releases the session and room while retaining client services");
             Verify(!previousPageToken.IsCurrent && !WindowShowing && CurrentPage.Name == "Home" &&
-                previousPage.refCount == 0 && !previousPage.assetObject && account.refCount == 0 &&
-                !account.assetObject && nextCard.refCount == 0 && !nextCard.assetObject && roomCards.Count == 0,
+                previousPage.HoldCount == 0 && !previousPage.Asset && account.HoldCount == 0 &&
+                !account.Asset && nextCard.HoldCount == 0 && !nextCard.Asset && roomCards.Count == 0,
                 "Scope account replacement clears old page window room and account");
-            Verify(ReferenceEquals(SharedBadge, badge) && badge.assetObject && badge.refCount == 3 &&
-                accountCard.refCount == 1 && pageCard.refCount == 1 &&
+            Verify(ReferenceEquals(SharedBadge, badge) && badge.Asset && badge.HoldCount == 3 &&
+                accountCard.HoldCount == 1 && pageCard.HoldCount == 1 &&
                 !ReferenceEquals(accountCard, account) && !ReferenceEquals(previousPage, pageCard),
                 "Scope new account reuses the live global badge with fresh private cards");
         }
@@ -407,13 +407,13 @@ namespace GGFramework.Demo
                 await Awaitable.NextFrameAsync();
                 if (token.IsCurrent || hits.Scene.isLoaded || playing() || hits.Leases != 0 ||
                     hits.PrefabHolds(ShowcaseHitScope.Hit) != 0 || active.Count != baseline ||
-                    WindowShowing || CurrentPage.Name != "Home" || badge.refCount != 3)
+                    WindowShowing || CurrentPage.Name != "Home" || badge.HoldCount != 3)
                     throw new InvalidOperationException("Training exit leaked a round owner");
                 passed($"Journey Battle {round} ends once and returns all round resources");
             }
             if (!ReferenceEquals(connection, online) || !LiveReady || socketServer.ActiveSubscriptions != 1 ||
                 online.Cursor != 4 || online.Pushes != 4 || socketServer.Revision != 4 || Coins != coins + 3 ||
-                !ReferenceEquals(badge, SharedBadge) || accountCard.refCount != 1 || pageCard.refCount != 1)
+                !ReferenceEquals(badge, SharedBadge) || accountCard.HoldCount != 1 || pageCard.HoldCount != 1)
                 throw new InvalidOperationException("Training changed the lobby baseline");
             passed("Journey Three rounds keep one live subscription and the lobby baseline");
         }

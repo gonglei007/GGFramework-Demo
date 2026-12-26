@@ -191,29 +191,17 @@ namespace GGFramework.Demo
         {
             if (!ShowcaseRecoveryRequests.CanRepeatSocketRequest(route))
                 throw new InvalidOperationException("This socket command cannot be replayed.");
-            JsonObject reply = null;
             var hold = route == "score.changes" ? nextCatchUp : null;
-            socketClient.Request(route, request, data => socketUpdates.Enqueue((generation, () =>
-            {
-                if (hold == null) { reply = data; return; }
-                if (data == null) throw new InvalidOperationException("Missing catch-up reply");
-                hold.Release = () => socketUpdates.Enqueue((generation, () =>
-                {
-                    hold.Applied = true;
-                    reply = data;
-                }));
-            })));
-            double deadline = Time.realtimeSinceStartupAsDouble + 5;
-            while (reply == null && generation == socketGeneration)
-            {
-                if (Time.realtimeSinceStartupAsDouble >= deadline)
-                {
-                    InvalidateSocketAttempt();
-                    break;
-                }
+            var reply = await socketClient.RequestAsync(route, request, 5000, ct);
+            ct.ThrowIfCancellationRequested();
+            if (generation != socketGeneration) return null;
+            if (hold == null) return reply;
+            if (reply == null) throw new InvalidOperationException("Missing catch-up reply");
+            // Test-only barrier after the network request has already retired.
+            hold.Release = () => socketUpdates.Enqueue((generation, () => hold.Applied = true));
+            while (!hold.Applied && generation == socketGeneration)
                 await Awaitable.NextFrameAsync(ct);
-            }
-            return reply;
+            return generation == socketGeneration ? reply : null;
         }
 
         private static bool ApplyScoreChanges(OnlineSession current, JsonObject delta)

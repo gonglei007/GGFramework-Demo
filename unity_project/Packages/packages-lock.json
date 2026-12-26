@@ -118,11 +118,11 @@
       "hash": "87067bb990c117f3ac656421df4d5353e82c03c8"
     },
     "com.gonglei.ggframework.ggnetwork.websocket": {
-      "version": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/GGNetwork/Packages/com.gonglei.ggframework.ggnetwork.websocket#websocket-v0.1.0-preview.3",
+      "version": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/GGNetwork/Packages/com.gonglei.ggframework.ggnetwork.websocket#websocket-v0.1.0-preview.4",
       "depth": 0,
       "source": "git",
       "dependencies": {},
-      "hash": "66fe494ebebf26177af9da286a8ec76da3b13292"
+      "hash": "550c58821557a5f892f97ee2fffd343712902a2f"
     },
     "com.gonglei.ggframework.ggrendering.effects": {
       "version": "https://github.com/gonglei007/GGFramework-GGRendering.git?path=/Effects#1d0365a98800b71782f2237b720e64a0d61dd93b",
@@ -136,11 +136,11 @@
       "hash": "1d0365a98800b71782f2237b720e64a0d61dd93b"
     },
     "com.gonglei.ggframework.ggresource.groups": {
-      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/GGResource/Packages/com.gonglei.ggframework.ggresource.groups#groups-v0.1.0-preview.4",
+      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/GGResource/Packages/com.gonglei.ggframework.ggresource.groups#groups-v0.1.0-preview.5",
       "depth": 0,
       "source": "git",
       "dependencies": {},
-      "hash": "23666d35260333ef1fb18737ce052e4328cac673"
+      "hash": "0265c13c0452558528062a124bb1bd9d6a4c137c"
     },
     "com.gonglei.ggframework.ggresource.nativebundles": {
       "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/GGResource/Packages/com.gonglei.ggframework.ggresource.nativebundles#666856737c5a4653ebd8dcea181aae4edcd69c79",
@@ -163,14 +163,14 @@
       "hash": "fb82f48dd87934ad800cc98716f3bf1b920df46a"
     },
     "com.gonglei.ggframework.ggui.ugui": {
-      "version": "https://github.com/gonglei007/GGFramework-GGUI.git?path=/UGUI#ugui-v0.1.0-preview.5",
+      "version": "https://github.com/gonglei007/GGFramework-GGUI.git?path=/UGUI#ugui-v0.1.0-preview.6",
       "depth": 0,
       "source": "git",
       "dependencies": {
         "com.unity.ugui": "2.0.0",
         "com.unity.modules.animation": "1.0.0"
       },
-      "hash": "8ca1383823b0522ab19b1502cdda74c74010faa7"
+      "hash": "12fa7c74c398ea730664c0c75cd1fbb10953b403"
     },
     "com.gonglei.ggframework.gguser.auth": {
       "version": "https://github.com/gonglei007/GGFramework-GGUser.git?path=/GGUser/Packages/com.gonglei.ggframework.gguser.auth#auth-v0.1.0-preview.2",

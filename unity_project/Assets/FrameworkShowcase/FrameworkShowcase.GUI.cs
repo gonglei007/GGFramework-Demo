@@ -159,7 +159,7 @@ namespace GGFramework.Demo
         private void DrawResources()
         {
             Heading("资源：异步加载、缓存与引用计数", "加载一次引用为 1；再加载一次复用缓存、引用为 2；释放一次资源仍存在；再释放一次移除缓存。缺失资源会显示可恢复的失败状态。");
-            GUILayout.Label(ResourceStatus + "\n当前引用：" + (CachedResource == null ? 0 : CachedResource.refCount), textStyle);
+            GUILayout.Label(ResourceStatus + "\n当前引用：" + (CachedResource == null ? 0 : CachedResource.HoldCount), textStyle);
             GUILayout.BeginHorizontal();
             Button("加载 / 获取引用", () => LoadResource(), !ResourceBusy);
             Button("释放一个引用", ReleaseResource, LocalHolds > 0 && !ResourceBusy);

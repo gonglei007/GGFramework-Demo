@@ -12,13 +12,13 @@ namespace GGFramework.Demo
         internal IEnumerator VerifyInventoryReopen(List<string> passed)
         {
             var badge = SharedBadge;
-            int holds = badge.refCount, applied = PageResultsApplied, ignored = PageResultsIgnored;
+            int holds = badge.HoldCount, applied = PageResultsApplied, ignored = PageResultsIgnored;
             OpenInventory();
             var oldCard = VisiblePageCard;
             var oldToken = pageGeneration.Capture();
             var oldLoad = StartPageLoad("Inventory");
             Back();
-            bool returned = oldCard.refCount == 0 && badge.refCount == holds;
+            bool returned = oldCard.HoldCount == 0 && badge.HoldCount == holds;
             OpenInventory();
             var current = VisiblePageCard;
             var token = pageGeneration.Capture();
@@ -30,11 +30,11 @@ namespace GGFramework.Demo
             yield return oldLoad;
             ApplyPageLoad("Inventory", oldToken, oldLoad.asset as TextAsset);
             yield return null;
-            ShowcaseSmoke.Check(returned && !oldCard.assetObject && current.refCount == 1 &&
+            ShowcaseSmoke.Check(returned && !oldCard.Asset && current.HoldCount == 1 &&
                 ReferenceEquals(current, VisiblePageCard) && CurrentPage.Name == "Inventory" &&
                 content.StartsWith("Inventory", StringComparison.Ordinal) && PageLoadedContent == content &&
                 PageResultsApplied == applied + 1 && PageResultsIgnored == ignored + 1 &&
-                ReferenceEquals(badge, SharedBadge) && badge.assetObject && badge.refCount == holds,
+                ReferenceEquals(badge, SharedBadge) && badge.Asset && badge.HoldCount == holds,
                 "Scope reopening Inventory rejects its own stale load and restores holds", passed);
             Back();
         }
@@ -56,22 +56,25 @@ namespace GGFramework.Demo
             using var groups = new ResourceGroups((_, _, _, done) => done(null));
             int cancelled = 0, legacy = 0;
             var wait = groups.AcquireAsset("old", tag, "icon", _ => cancelled++);
+            // Compatibility probe only. Production callers use AcquireAsset and ListenAsset.
+#pragma warning disable CS0618
             using var listener = groups.Listen("old", tag, "icon", _ => legacy++, retain: true);
+#pragma warning restore CS0618
             wait.Dispose();
             wait.Dispose();
-            var entry = groups.Put("old", tag, new GroupResource("ui", "icon", new TextAsset("owned")));
-            Check(cancelled == 0 && legacy == 1 && entry.refCount == 1,
+            var entry = groups.RegisterAsset("old", tag, "ui", "icon", new TextAsset("owned"));
+            Check(cancelled == 0 && legacy == 1 && entry.HoldCount == 1,
                 "Groups cancelling a waiter preserves a legacy listener", passed);
             using var handle = groups.AcquireAsset("old", tag, "icon", _ => { });
             groups.Retain("old", tag, "icon");
-            int total = entry.refCount;
+            int total = entry.HoldCount;
             groups.Release("old", tag, "icon");
             groups.Release("old", tag, "icon");
             listener.Dispose();
-            Check(total == 3 && entry.refCount == 1 && groups.FindAsset("old", tag, "icon") == entry.assetObject,
+            Check(total == 3 && entry.HoldCount == 1 && groups.FindAsset("old", tag, "icon") == entry.Asset,
                 "Groups named releases cannot consume a handle", passed);
             handle.Dispose();
-            Check(entry.refCount == 0 && groups.Find("old", tag, "icon") == null,
+            Check(entry.HoldCount == 0 && groups.Inspect("old", tag, "icon") == null,
                 "Groups last handle evicts a mixed legacy entry", passed);
         }
 
@@ -174,25 +177,25 @@ namespace GGFramework.Demo
             yield return Until(() => !demo.ResourceBusy, "Unity Resources load");
             var source = Resources.Load<TextAsset>("FrameworkShowcase/Config");
             var cached = demo.CachedResource;
-            var owned = cached?.assetObject as TextAsset;
-            Check(source && owned && source != owned && source.text == owned.text && cached.refCount == 1,
+            var owned = cached?.Asset as TextAsset;
+            Check(source && owned && source != owned && source.text == owned.text && cached.HoldCount == 1,
                 "GGResource Groups loads a runtime copy from Unity Resources", passed);
             Check(demo.BorrowConfig() == owned && demo.BorrowConfig() == owned &&
-                cached.refCount == 1 && demo.LocalHolds == 1,
+                cached.HoldCount == 1 && demo.LocalHolds == 1,
                 "Groups repeated config borrows add no holds", passed);
             demo.LoadResource();
-            Check(demo.LocalHolds == 2 && ReferenceEquals(cached, demo.CachedResource) && cached.refCount == 2 &&
+            Check(demo.LocalHolds == 2 && ReferenceEquals(cached, demo.CachedResource) && cached.HoldCount == 2 &&
                 demo.ResourceStatus.Contains("缓存命中"), "Resource cache preserves identity and retains", passed);
             demo.LoadResource(true);
             yield return Until(() => !demo.ResourceBusy, "Missing Resources read alongside a live entry");
-            Check(ReferenceEquals(cached, demo.CachedResource) && cached.refCount == 2 && owned &&
+            Check(ReferenceEquals(cached, demo.CachedResource) && cached.HoldCount == 2 && owned &&
                 demo.ResourceStatus.Contains("不存在"), "Missing Resources read preserves the retained cache entry", passed);
             demo.ReleaseResource();
-            Check(ReferenceEquals(cached, demo.CachedResource) && cached.refCount == 1 && owned,
+            Check(ReferenceEquals(cached, demo.CachedResource) && cached.HoldCount == 1 && owned,
                 "Shared resource survives first release", passed);
             demo.ReleaseResource();
             demo.ReleaseResource();
-            Check(demo.LocalHolds == 0 && !demo.BorrowConfig() && cached.refCount == 0,
+            Check(demo.LocalHolds == 0 && !demo.BorrowConfig() && cached.HoldCount == 0,
                 "Groups extra config release is harmless", passed);
             yield return null;
             Check(demo.CachedResource == null && owned == null && source && source.text.Length > 0,
@@ -204,7 +207,7 @@ namespace GGFramework.Demo
             demo.LoadResource();
             yield return Until(() => !demo.ResourceBusy, "Successful Resources read after a miss");
             Check(demo.CachedResource != null && !ReferenceEquals(cached, demo.CachedResource) &&
-                demo.CachedResource.refCount == 1 && demo.CachedResource.assetObject is TextAsset reloaded &&
+                demo.CachedResource.HoldCount == 1 && demo.CachedResource.Asset is TextAsset reloaded &&
                 reloaded && reloaded != source && reloaded.text == source.text,
                 "Successful Resources reload recovers after a miss", passed);
             demo.ReleaseResource();
@@ -249,8 +252,8 @@ namespace GGFramework.Demo
             demo.OpenInventory();
             var inventoryCard = demo.VisiblePageCard;
             demo.OpenInventory();
-            Check(homeCard.refCount == 0 && inventoryCard.refCount == 1 &&
-                ReferenceEquals(inventoryCard, demo.VisiblePageCard) && badge.refCount == 3,
+            Check(homeCard.HoldCount == 0 && inventoryCard.HoldCount == 1 &&
+                ReferenceEquals(inventoryCard, demo.VisiblePageCard) && badge.HoldCount == 3,
                 "Scope page change retires Home and ignores duplicate Inventory", passed);
             demo.ShowDetails();
             Check(demo.CurrentPage.Name == "Inventory" && demo.WindowShowing &&
@@ -264,9 +267,9 @@ namespace GGFramework.Demo
                 "Back restores page and hides owned window without dialog", passed);
 
             yield return null;
-            Check(!homeCard.assetObject && !inventoryCard.assetObject && inventoryCard.refCount == 0 &&
-                demo.VisiblePageCard.refCount == 1 && demo.VisiblePageCard.assetObject &&
-                ReferenceEquals(badge, demo.SharedBadge) && badge.assetObject && badge.refCount == 3,
+            Check(!homeCard.Asset && !inventoryCard.Asset && inventoryCard.HoldCount == 0 &&
+                demo.VisiblePageCard.HoldCount == 1 && demo.VisiblePageCard.Asset &&
+                ReferenceEquals(badge, demo.SharedBadge) && badge.Asset && badge.HoldCount == 3,
                 "Scope back destroys old page cards and preserves the shared badge", passed);
 
             int applied = demo.PageResultsApplied;

@@ -36,7 +36,7 @@ namespace GGFramework.Demo
 
         public bool ResourceBusy { get; private set; }
         public string ResourceStatus { get; private set; } = "尚未加载";
-        public GroupResource CachedResource => localResourceGroups?.Find(LocalGroup, ResourceTag.Other, ConfigName);
+        public IResourceInfo CachedResource => localResourceGroups?.Inspect(LocalGroup, ResourceTag.Other, ConfigName);
 
         private void InitializeLocalResources()
         {

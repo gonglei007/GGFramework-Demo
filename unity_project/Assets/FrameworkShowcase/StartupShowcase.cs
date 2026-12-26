@@ -616,7 +616,7 @@ namespace GGFramework.Demo
                     !texture && lobby.BudgetCache.Count == 0 && lobby.Coins == coins &&
                     !token && lobby.ActiveCount == 0 && lobby.InactiveCount == 0,
                     "Lobby still clears effects, cache, event listeners and pooled objects after a release failure", rows);
-                Require(!badge.assetObject && badge.refCount == 0 && !pageCard.assetObject && pageCard.refCount == 0,
+                Require(!badge.Asset && badge.HoldCount == 0 && !pageCard.Asset && pageCard.HoldCount == 0,
                     "Scope cleanup survives a throwing handoff and repeated shutdown", rows);
             }
             finally { await SceneManager.UnloadSceneAsync(scene); }
@@ -633,7 +633,7 @@ namespace GGFramework.Demo
             void Passed(string message) => rows.Add("PASS: " + message);
             Require(ReferenceEquals(lobby.StartupData, online.Published) && !online.Published.IsDisposed &&
                 online.Published.Version == "v2" && lobby.CurrentPage.Name == "Home" &&
-                lobby.SharedBadge.refCount == 3 && lobby.VisiblePageCard.refCount == 1,
+                lobby.SharedBadge.HoldCount == 3 && lobby.VisiblePageCard.HoldCount == 1,
                 "Journey Online handoff owns v2 data account and home", rows);
             await lobby.VerifyOnlineRecoveryAsync(Passed);
             await lobby.VerifyRetryLogoutAsync(Passed);

@@ -11,16 +11,16 @@ namespace GGFramework.Demo
         // One cache for this lobby. Each lifetime owns a separate lease on the same badge.
         private const string ScopeGroup = "client-scopes";
         private const string BadgeKey = "badge";
-        private readonly Dictionary<Scene, GroupResource> roomCards = new();
+        private readonly Dictionary<Scene, IResourceInfo> roomCards = new();
         private ClientScope pageScope;
-        private GroupResource accountCard, pageCard;
+        private IResourceInfo accountCard, pageCard;
         private int sessionNumber;
 
-        internal GroupResource SharedBadge => localResourceGroups?.Find(ScopeGroup, ResourceTag.Other, BadgeKey);
-        internal GroupResource VisiblePageCard => pageCard;
-        private GroupResource ActiveRoomCard =>
+        internal IResourceInfo SharedBadge => localResourceGroups?.Inspect(ScopeGroup, ResourceTag.Other, BadgeKey);
+        internal IResourceInfo VisiblePageCard => pageCard;
+        private IResourceInfo ActiveRoomCard =>
             roomCards.TryGetValue(rooms.Current, out var card) ? card : null;
-        private GroupResource CandidateCard
+        private IResourceInfo CandidateCard
         {
             get
             {
@@ -43,16 +43,15 @@ namespace GGFramework.Demo
                         ? new Color(.1f, .32f, .42f) : new Color(.32f, .89f, .93f));
                 }
             badge.Apply(false, true);
-            localResourceGroups.Put(ScopeGroup, ResourceTag.Other, new GroupResource("client", BadgeKey, badge));
+            localResourceGroups.RegisterAsset(ScopeGroup, ResourceTag.Other, "client", BadgeKey, badge);
             resources.Own(HoldCached(localResourceGroups, ScopeGroup, BadgeKey));
         }
 
-        private GroupResource OwnCard(IClientContext owner, string key, string caption)
+        private IResourceInfo OwnCard(IClientContext owner, string key, string caption)
         {
             // Register the shared handle first so reverse cleanup releases the private card first.
             owner.Own(HoldCached(localResourceGroups, ScopeGroup, BadgeKey));
-            var card = localResourceGroups.Put(ScopeGroup, ResourceTag.Other,
-                new GroupResource("client", key, new TextAsset(caption) { name = key }));
+            var card = localResourceGroups.RegisterAsset(ScopeGroup, ResourceTag.Other, "client", key, new TextAsset(caption) { name = key });
             owner.Own(HoldCached(localResourceGroups, ScopeGroup, key));
             return card;
         }
@@ -78,7 +77,7 @@ namespace GGFramework.Demo
             var badge = SharedBadge;
             var icon = localResourceGroups.FindAsset(ScopeGroup, ResourceTag.Other, BadgeKey) as Texture2D;
             GUILayout.BeginVertical(GUI.skin.box);
-            GUILayout.Label(new GUIContent($"  全局共享徽标  × {badge.refCount}    每个作用域各持有一份", icon), textStyle);
+            GUILayout.Label(new GUIContent($"  全局共享徽标  × {badge.HoldCount}    每个作用域各持有一份", icon), textStyle);
             GUILayout.BeginHorizontal();
             DrawCard("账号", accountCard);
             DrawCard("页面", pageCard);
@@ -91,10 +90,10 @@ namespace GGFramework.Demo
             GUILayout.EndVertical();
         }
 
-        private void DrawCard(string label, GroupResource card)
+        private void DrawCard(string label, IResourceInfo card)
         {
-            var caption = card?.assetObject as TextAsset;
-            GUILayout.Label($"{label}    {(caption ? caption.text : "—")}    × {card?.refCount ?? 0}",
+            var caption = card?.Asset as TextAsset;
+            GUILayout.Label($"{label}    {(caption ? caption.text : "—")}    × {card?.HoldCount ?? 0}",
                 textStyle, GUILayout.ExpandWidth(true));
         }
     }

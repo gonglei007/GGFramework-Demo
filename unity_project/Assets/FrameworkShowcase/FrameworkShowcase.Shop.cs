@@ -47,7 +47,7 @@ namespace GGFramework.Demo
         internal int ShopHolds => shopIcons.Count;
         internal int ShopPending => iconLeases.Count - ShopHolds;
         internal int IconHolds(string id) =>
-            localResourceGroups?.Find(ShopGroup, ResourceTag.Other, id)?.refCount ?? 0;
+            localResourceGroups?.Inspect(ShopGroup, ResourceTag.Other, id)?.HoldCount ?? 0;
         internal int IgnoredShopIcons { get; private set; }
         internal Texture2D IconFor(string id) => shopIcons.TryGetValue(id, out var tex) ? tex : null;
 
@@ -116,7 +116,7 @@ namespace GGFramework.Demo
             var icon = Instantiate(source);
             icon.name = item.Icon;
             icon.filterMode = FilterMode.Point;
-            localResourceGroups.Put(ShopGroup, ResourceTag.Other, new GroupResource(ShopPath, item.Id, icon));
+            localResourceGroups.RegisterAsset(ShopGroup, ResourceTag.Other, ShopPath, item.Id, icon);
         }
 
         private void ClearShop()

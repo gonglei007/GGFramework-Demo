@@ -7,12 +7,22 @@ using UnityEngine;
 using GGFramework.GGClient.Flow;
 using GGFramework.GGClient.Runtime;
 using GGFramework.GGNetwork.Socket;
+using GGFramework.GGUI;
+using GGFramework.GGUI.UGUI;
 using GGFramework.GGResource.Groups;
 
 namespace GGFramework.Demo
 {
     public partial class FrameworkShowcase
     {
+        private sealed class FaultyBackend : UGUIImplementation, IUIImplementation, IDisposable
+        {
+            public int Releases;
+            void IUIImplementation.Init(GameObject root, GameObject animation) =>
+                throw new FormatException("probe");
+            void IDisposable.Dispose() { Releases++; base.Dispose(); }
+        }
+
         internal IEnumerator VerifyOwnershipBoundaries(List<string> checks)
         {
             using (var root = new ClientScope("probe"))
@@ -43,9 +53,9 @@ namespace GGFramework.Demo
                 var instance = UnityEngine.Object.Instantiate(prefab);
                 instance.SetActive(false);
                 const ResourceTag tag = ResourceTag.UI;
-                groups.Put("test", tag, new GroupResource("a", "hero", texture));
+                groups.RegisterAsset("test", tag, "a", "hero", texture);
                 groups.Retain("test", tag, "hero");
-                groups.Put("test", tag, new GroupResource("b", "hero", instance));
+                groups.RegisterAsset("test", tag, "b", "hero", instance);
                 groups.Release("test", tag, "hero");
                 yield return null;
                 bool intact = texture == null && instance != null && groups.FindAsset("test", tag, "hero") == instance;
@@ -55,6 +65,36 @@ namespace GGFramework.Demo
                 yield return null;
                 ShowcaseSmoke.Check(intact && instance == null && groups.EntryCount("test", tag) == 0,
                     "Group release preserves the replacement prefab", checks);
+            }
+
+            var canvas = new GameObject("Retry host", typeof(Canvas));
+            try
+            {
+                var host = canvas.AddComponent<UIHost>();
+                var first = new FaultyBackend();
+                try { host.Initialize(first, true); } catch (FormatException) { }
+                var ready = new UGUIImplementation();
+                host.Initialize(ready, true);
+                ShowcaseSmoke.Check(first.Releases == 1 && host.Implementation == ready && host.ActiveCount == 0,
+                    "Failed UI initialization releases owned backend and retries", checks);
+            }
+            finally { UnityEngine.Object.Destroy(canvas); }
+
+            using (var server = new ShowcaseWebSocketServer())
+            using (var client = new WebSocketPomeloClient())
+            using (var stop = new CancellationTokenSource())
+            {
+                client.Connect(server.Address, null, null);
+                yield return ShowcaseSmoke.Until(() => client.NetworkState == WsNetWorkState.CONNECTED, "RPC handshake");
+                var timed = client.RequestJsonAsync("demo.silent", "{}", 80);
+                var cancelled = client.RequestJsonAsync("demo.silent", "{}", 5000, stop.Token);
+                stop.Cancel();
+                var echo = client.RequestJsonAsync("demo.echo", "{}", 5000);
+                yield return ShowcaseSmoke.Until(() => timed.IsCompleted && cancelled.IsCompleted && echo.IsCompleted, "RPC retirement");
+                ShowcaseSmoke.Check(timed.Exception?.InnerException is TimeoutException && cancelled.IsCanceled &&
+                    echo.GetAwaiter().GetResult().Contains("connection") && client.PendingRequestCount == 0 &&
+                    client.NetworkState == WsNetWorkState.CONNECTED,
+                    "Single socket cancellation and timeout preserve the live connection", checks);
             }
 
             using (var server = new ShowcaseWebSocketServer())

@@ -113,14 +113,14 @@ namespace GGFramework.Demo
             demo.LoadResource();
             yield return Until(() => !demo.ResourceBusy, "Initial resource load");
             var cached = demo.CachedResource;
-            Check(cached != null && cached.refCount == 1, "First load owns one runtime copy", passed,
-                "cached=" + (cached == null ? "null" : cached.refCount.ToString()) + ", status=" + demo.ResourceStatus);
-            UnityEngine.Object owned = cached.assetObject;
+            Check(cached != null && cached.HoldCount == 1, "First load owns one runtime copy", passed,
+                "cached=" + (cached == null ? "null" : cached.HoldCount.ToString()) + ", status=" + demo.ResourceStatus);
+            UnityEngine.Object owned = cached.Asset;
             Check(!ReferenceEquals(source, owned), "Imported source and runtime copy differ", passed);
             demo.LoadResource();
-            Check(ReferenceEquals(cached, demo.CachedResource) && cached.refCount == 2, "Second load retains the same cache identity", passed);
+            Check(ReferenceEquals(cached, demo.CachedResource) && cached.HoldCount == 2, "Second load retains the same cache identity", passed);
             demo.ReleaseResource();
-            Check(cached.refCount == 1 && owned != null, "First release preserves other owner", passed);
+            Check(cached.HoldCount == 1 && owned != null, "First release preserves other owner", passed);
             demo.ReleaseResource();
             yield return null;
             Check(demo.CachedResource == null && owned == null, "Final release removes cache and destroys runtime TextAsset", passed);
@@ -130,7 +130,7 @@ namespace GGFramework.Demo
             Check(demo.CachedResource == null && demo.ResourceStatus.Contains("不存在"), "Missing resource reaches failure terminal state", passed);
             demo.LoadResource();
             yield return Until(() => !demo.ResourceBusy, "Recovery after missing resource");
-            Check(demo.CachedResource != null && demo.CachedResource.refCount == 1, "Normal resource reload works after missing asset", passed);
+            Check(demo.CachedResource != null && demo.CachedResource.HoldCount == 1, "Normal resource reload works after missing asset", passed);
 
             int bundlesBefore = OwnedBundles();
             demo.LoadSampleBundle();
@@ -158,7 +158,7 @@ namespace GGFramework.Demo
             demo.SpawnToken();
             demo.SpawnToken();
             var active = ((List<GameObject>)typeof(FrameworkShowcase).GetField("active", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(demo)).ToArray();
-            var oldAsset = demo.CachedResource.assetObject;
+            var oldAsset = demo.CachedResource.Asset;
             var badge = demo.SharedBadge;
             var pageCard = demo.VisiblePageCard;
             demo.LoadBudgetAsset("A");
@@ -192,7 +192,7 @@ namespace GGFramework.Demo
             yield return null;
             yield return null;
             Check(active.All(item => item == null), "Borrowed pool instances are destroyed with their owner", passed);
-            Check(badge.refCount == 0 && !badge.assetObject && pageCard.refCount == 0 && !pageCard.assetObject,
+            Check(badge.HoldCount == 0 && !badge.Asset && pageCard.HoldCount == 0 && !pageCard.Asset,
                 "Scope lobby shutdown releases the last badge and page handles", passed);
             Check(!shopTexture && demo.ShopHolds == 0 && demo.ShopPending == 0 && demo.IconHolds("kit") == 0, "Exit releases shop icon holds", passed);
             Check(music == null && musicClip == null && !System.IO.Directory.Exists(saveDirectory),

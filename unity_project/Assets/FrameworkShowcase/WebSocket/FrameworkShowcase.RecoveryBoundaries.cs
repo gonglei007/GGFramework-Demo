@@ -102,7 +102,7 @@ namespace GGFramework.Demo
             var data = StartupData;
             var badge = SharedBadge;
             var service = socketServer;
-            if (data == null || data.IsDisposed || badge == null || !badge.assetObject || badge.refCount <= 0)
+            if (data == null || data.IsDisposed || badge == null || !badge.Asset || badge.HoldCount <= 0)
                 throw new InvalidOperationException("Shutdown requires live startup data and a shared badge");
             var release = await HoldRecoveryAsync(passed, "Shutdown");
             Shutdown();
@@ -112,7 +112,7 @@ namespace GGFramework.Demo
             release();
             Boundary(disposed && !root.IsCurrent && !session.IsCurrent && data.IsDisposed &&
                 !AuthSignedIn && online == null && !socketWanted && !SocketConnected &&
-                badge.refCount == 0 && !badge.assetObject,
+                badge.HoldCount == 0 && !badge.Asset,
                 passed, "Recovery boundary Repeated shutdown releases startup data and the last shared badge");
         }
     }

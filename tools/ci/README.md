@@ -117,3 +117,11 @@ gh run download <run-id> -R gonglei007/GGFramework-Demo -n unity-regression-<SHA
 ## 维护契约
 
 新增阶段或必要清理断言时同时改契约与报告检查器，不能为了让失败变绿降低阈值或删除 required evidence。修改共享脚本先在 Demo PR 通过本地与真实 CI，再由各模块的独立 PR 更新固定 SHA；Core 标签及其他运行时依赖保持各自锁定。新工作流名称可供分支保护配置，但本次不改各源仓原有保护策略；知识库原有 17 项必需检查保持不变。
+
+### 跨版本持久化复验
+
+仅使用一次性检出，关闭该副本的 Unity 编辑器。依次切换至 1b265e7、0bd0476、1b265e7、0bd0476 和 695c62e，保留 Library 和专用测试目录。首次按 CI 的 sample-bundles 阶段生成样例包。使用候选版工具路径依次执行下列命令，阶段为 baseline、upgrade、rollback、reupgrade、current，revision 填入对应完整提交。
+
+    python verify_upgrade_state.py --isolated-project <副本/unity_project> --editor <Unity.exe> --storage <专用目录> --phase <阶段> --revision <完整提交>
+
+脚本在隔离工程的下载和保护冒烟场景中插入检查，为重启后的模拟服务器启用首次 Range 应答，运行后恢复三个测试源文件。每阶段启动独立 Editor 进程。首次中断下载并保留未确认的 v2，升级后校验断点续传并另建撤回场景，回退和恢复时验证只允许 v1。目录含临时公开校验配置和测试资源，不能指向真实业务数据。这组补充结果与未插桩的 11 阶段回归分别统计。

@@ -55,8 +55,16 @@ class RunnerPaths(unittest.TestCase):
             $a.Name -eq 'Complete-EditorChildren'}, $true)
         . ([scriptblock]::Create($fn.Extent.Text))
         $UnityEditor = $env:RUNNER
+        $project = Join-Path $PWD 'host project'
         $now = [DateTimeOffset]::UtcNow
         function Get-CimInstance($Filter) {
+            if ($Filter -eq "Name='Unity.DataStore.exe'") {
+                $log = Join-Path $project 'Logs/UDS-Service.log'
+                [pscustomobject]@{ProcessId=5;CommandLine=('--uds-log-file "' + $log + '" --other')}
+                [pscustomobject]@{ProcessId=6;CommandLine=('--uds-log-file "' + $log + '.bak"')}
+                [pscustomobject]@{ProcessId=7;CommandLine='--uds-log-file another/Logs/UDS-Service.log'}
+                return
+            }
             if ($Filter -ne 'ParentProcessId=73') { throw 'Expected an editor-scoped query' }
             foreach ($id in 1..4) {
                 [pscustomobject]@{
@@ -78,12 +86,12 @@ class RunnerPaths(unittest.TestCase):
             }
             return $p
         }
-        function Start-Sleep($Seconds) { $script:events += 'settle' }
+        function Start-Sleep($Seconds) { $script:events += "settle-$Seconds" }
         Set-Content -LiteralPath 'editor.log' -Value 'Editor closed'
         Complete-EditorChildren 73 $now $now 'editor.log' | Out-Null
         Set-Content -LiteralPath 'editor.log' -Value 'Worker process still running after shutdown timeout'
         Complete-EditorChildren 73 $now $now 'editor.log' | Out-Null
-        if (($script:events -join ',') -ne 'wait-1,wait-2,wait-1,wait-2,settle') { throw "Unexpected teardown $script:events" }
+        if (($script:events -join ',') -ne 'wait-1,wait-2,wait-5,settle-3,wait-1,wait-2,wait-5,settle-10') { throw "Unexpected teardown $script:events" }
         """
         check = subprocess.run(['pwsh', '-NoProfile', '-NonInteractive', '-Command', command],
                                env={**os.environ, 'RUNNER': str(runner)}, cwd=self.base,

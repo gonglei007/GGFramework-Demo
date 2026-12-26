@@ -46,6 +46,10 @@ namespace GGFramework.Demo
             }
         }
 
+        private static ReleaseFailureKind ClassifyContent(Exception error) =>
+            error is FormatException || error is InvalidOperationException || error is Newtonsoft.Json.JsonException
+                ? ReleaseFailureKind.InvalidContent : ReleaseFailureKind.Unknown;
+
         // The production-shaped path takes only pinned public keys. It never signs a response.
         internal static async Task<(string Version, string Text, int Coins, int Reward)> LoadProtectedAsync(
             Uri endpoint, string root, ReleaseProtection policy, bool allowFallback, int retries,
@@ -54,7 +58,8 @@ namespace GGFramework.Demo
         {
             var manager = new HotUpdateManager<RewardContent>(root, "1.2.3", new[] { "table", "bundle", "asset" },
                 (files, _) => Task.FromResult(RewardContent.Open(files)), null, policy,
-                e => Debug.Log($"GGHotUpdate {e.Stage} {e.Version} {e.Reason} bytes={e.PayloadBytes} retries={e.Retries} ms={e.TransferMilliseconds}"));
+                e => Debug.Log($"GGHotUpdate {e.Stage} {e.Version} {e.Reason} bytes={e.PayloadBytes} retries={e.Retries} ms={e.TransferMilliseconds} switches={e.MirrorSwitches}"));
+            manager.ClassifyFactoryError = ClassifyContent;
             try
             {
                 // Bound transport independently. A timed-out request must not cancel local
@@ -253,6 +258,88 @@ namespace GGFramework.Demo
                     reopened.ConfirmHealthy();
                 }
             }
+
+            foreach (bool both in new[] { false, true })
+            {
+                string scenario = both ? "both-blocked" : "intent-blocked";
+                string journal = Path.Combine(Dir(scenario), "release-safety.json");
+                using (var m = Open(scenario))
+                {
+                    await Install(m, a);
+                    m.ConfirmHealthy();
+                    await Install(m, b);
+                    m.ConfirmHealthy();
+                    Directory.CreateDirectory(journal + ".withdrawal");
+                    if (both)
+                    {
+                        File.Move(journal, journal + ".held");
+                        Directory.CreateDirectory(journal);
+                    }
+                    try
+                    {
+                        await Install(m, Grant("v1", 3, new[] { "v2" }));
+                        if (both || !m.Active.Runtime.Matches(1)) throw new InvalidOperationException("Withdrawal lost");
+                        m.ConfirmHealthy();
+                    }
+                    catch (IOException) when (both && m.Active == null)
+                    {
+                        try { await m.RestoreAsync(token); throw new InvalidOperationException("Fence lost"); }
+                        catch (IOException) when (m.Active == null) { }
+                    }
+                    finally
+                    {
+                        Directory.Delete(journal + ".withdrawal");
+                        if (both)
+                        {
+                            Directory.Delete(journal);
+                            File.Move(journal + ".held", journal);
+                        }
+                    }
+                    if (both)
+                    {
+                        ShowcaseSmoke.Check(await m.RestoreAsync(token) && m.Active.Runtime.Matches(1) &&
+                            events.Contains("withdrawal-storage-failed"),
+                            "Release fences both failed withdrawal writes until storage recovers", passed);
+                        m.ConfirmHealthy();
+                    }
+                }
+                using var cold = Open(scenario);
+                if (!await cold.RestoreAsync(token) || !cold.Active.Runtime.Matches(1)) throw new InvalidDataException();
+                cold.ConfirmHealthy();
+            }
+            ShowcaseSmoke.Check(events.Contains("withdrawal-persisted"),
+                "Release primary journal survives an unwritable withdrawal intent across restart", passed);
+
+            policy.requireOnline = true;
+            using (var online = Open("intent-blocked"))
+            {
+                ShowcaseSmoke.Check(!await online.RestoreAsync(token) && !await online.RollbackAsync(token) &&
+                    await Install(online, Grant("v1", 4, new[] { "v2" })) == UpdateStatus.Current,
+                    "Release online policy requires verified authorization before offline recovery", passed);
+                online.ConfirmHealthy();
+            }
+            policy.requireOnline = false;
+
+            for (int attempt = 0; attempt < 3; ++attempt)
+            {
+                using var m = new HotUpdateManager<RewardContent>(Dir("classified"), "1.2.3", new[] { "table", "bundle", "asset" },
+                    (view, _) => view.Version == "v2" ? throw new FormatException("Invalid business data")
+                        : Task.FromResult(RewardContent.Open(view)), null, policy, e => events.Add(e.Stage))
+                    { ClassifyFactoryError = ClassifyContent };
+                if (attempt == 0)
+                {
+                    await Install(m, a);
+                    m.ConfirmHealthy();
+                }
+                try { await Install(m, b); throw new Exception("Bad content accepted"); }
+                catch (InvalidDataException error)
+                {
+                    if ((error.InnerException is FormatException) != (attempt < 2) || !m.Active.Runtime.Matches(1)) throw;
+                }
+                if (attempt > 0) m.ConfirmHealthy();
+            }
+            ShowcaseSmoke.Check(events.Contains("factory-failed") && events.Contains("standby"),
+                "Release classifies invalid business data and keeps healthy fallback across launches", passed);
 
             using (var m = Open("renew"))
             {

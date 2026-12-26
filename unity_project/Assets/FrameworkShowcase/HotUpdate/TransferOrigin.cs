@@ -154,6 +154,7 @@ namespace GGFramework.Demo
                 {
                     if (Mode == "slow-descriptor" && key == "/current.json") Thread.Sleep(2500);
                     int status = data == null ? 404 : 200;
+                    if (Mode == "outage" && first) status = 503;
                     data ??= Array.Empty<byte>();
                     string extra = "";
                     int start = 0, length = data.Length, send = length;

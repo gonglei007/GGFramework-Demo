@@ -56,6 +56,7 @@ namespace GGFramework.Demo
 
             public Mode Mode { get; }
             public bool Authenticating { get; set; }
+            public bool ExternalExit { get; set; }
             public Action ConfirmHealthy { get; set; }
             public IDisposable ExtraResource { get; set; }
             public bool IsOnline => Mode == Mode.Online || Mode == Mode.RejectAuthentication ||
@@ -70,6 +71,8 @@ namespace GGFramework.Demo
             public GameServerSession AuthenticatedSession { get; set; }
         }
 
+        // Cancel() invalidates callbacks synchronously, but transport teardown is asynchronous.
+        private readonly SemaphoreSlim updateGate = new SemaphoreSlim(1, 1);
         private StartupFlow flow;
         private StartupFlow offlineFlow;
         private StartupFlow onlineFlow;
@@ -146,12 +149,11 @@ namespace GGFramework.Demo
                         await ReleaseExercise.LoadProtectedAsync(endpoint, root, policy, false, 0,
                             context.CancellationToken, (confirm, owner) =>
                             {
-                                if (!context.TryOwn(owner)) throw new OperationCanceledException();
+                                if (!context.TryOwn(owner, transferOnSuccess: true)) throw new OperationCanceledException();
                                 attempt.ConfirmHealthy = confirm;
                             }, () => attempt.Authenticating && attempt.AuthenticatedSession == null);
                     }),
-                    LoginStage(() => attempt),
-                    new StartupStage("Ready", _ => { attempt.ConfirmHealthy(); return Task.CompletedTask; })
+                    LoginStage(() => attempt)
                 });
                 var task = check.RunAsync();
                 if (mode == Mode.OnlineHeld)
@@ -162,6 +164,11 @@ namespace GGFramework.Demo
                     if (signalled != attempt.ReplyHeld.Task) throw new InvalidOperationException("Missing held login");
                 }
                 var result = await task;
+                if (result.State == StartupState.Succeeded)
+                {
+                    if (!check.TryTakeHandoff(result, out var lease)) throw new InvalidOperationException("Missing protected handoff");
+                    using (lease) attempt.ConfirmHealthy();
+                }
                 var expected = mode == Mode.OnlineHeld ? StartupState.Cancelled :
                     mode == Mode.RejectAuthentication ? StartupState.Failed : StartupState.Succeeded;
                 if (result.State != expected || !attempt.Authenticating ||
@@ -224,7 +231,6 @@ namespace GGFramework.Demo
                 throw new InvalidOperationException("Startup has no verified data version.");
             if (current.Mode == Mode.FailInitialization || current.Mode == Mode.OnlineFailInitialization)
                 throw new InvalidOperationException("Simulated lobby initialization failure.");
-            current.ConfirmHealthy?.Invoke();
             return Task.CompletedTask;
         }
 
@@ -263,13 +269,18 @@ namespace GGFramework.Demo
                 {
                     var policy = settings.Protection;
                     var root = Path.Combine(Application.persistentDataPath, "GGFrameworkProtected", policy.channel, policy.platform);
-                    return await ReleaseExercise.LoadProtectedAsync(settings.UpdateEndpoint, root, policy,
-                        settings.AllowFallback, settings.MaxDownloadRetries, context.CancellationToken, (ready, owner) =>
-                        {
-                            if (!context.TryOwn(owner)) throw new OperationCanceledException(token);
-                            request.ConfirmHealthy = ready;
-                        }, () => request.Authenticating && request.AuthenticatedSession == null,
-                        settings.UpdateTimeoutSeconds);
+                    await updateGate.WaitAsync(context.CancellationToken);
+                    try
+                    {
+                        return await ReleaseExercise.LoadProtectedAsync(settings.UpdateEndpoint, root, policy,
+                            settings.AllowFallback, settings.MaxDownloadRetries, context.CancellationToken, (ready, owner) =>
+                            {
+                                if (!context.TryOwn(owner, transferOnSuccess: true)) throw new OperationCanceledException(token);
+                                request.ConfirmHealthy = ready;
+                            }, () => request.ExternalExit || request.Authenticating && request.AuthenticatedSession == null,
+                            settings.UpdateTimeoutSeconds);
+                    }
+                    finally { updateGate.Release(); }
                 }
                 // Keep the existing external Bundle-only contract. The built-in server publishes complete release sets.
                 if (server != null)
@@ -461,12 +472,19 @@ namespace GGFramework.Demo
                 await DriveAsync(update.Exercise(rows), CancellationToken.None);
 #endif
             var normal = new Request(Mode.Normal);
+            int readyChecks = 0;
+            normal.ConfirmHealthy = () =>
+            {
+                if (!SceneManager.GetSceneByPath(settings.LobbyScene).isLoaded || normal.Published.IsDisposed)
+                    throw new InvalidOperationException("Health confirmed before scene handoff.");
+                readyChecks++;
+            };
             var normalResult = await Begin(normal);
-            Require(normalResult.State == StartupState.Succeeded && normal.Published?.Version == "v2" &&
+            Require(readyChecks == 0 && normalResult.State == StartupState.Succeeded && normal.Published?.Version == "v2" &&
                 (settings.UpdateEndpoint != null || (normal.Published.Coins == 20 && normal.Published.Reward == 14)),
                 "Startup activates and reads v2", rows);
             var (scene, lobby) = await LoadLobbyAsync(normal, normalResult);
-            Require(true, "Normal startup enters the lobby", rows);
+            Require(readyChecks == 1, "Normal startup enters the lobby", rows);
             Require(onlineFlow == null && normal.CreatedSession == null && lobby.StartupSession == null && lobby.AuthProfileReads == 0,
                 "Offline startup skips game-server authentication", rows);
             lobby.VerifyOfflineResume(message => rows.Add("PASS: " + message));
@@ -689,8 +707,26 @@ namespace GGFramework.Demo
                 var lobby = root.GetComponent<FrameworkShowcase>();
                 lobby.AcceptStartupHandoff(handoff, request.Published, request.AuthenticatedSession, request.AuthServer);
                 handoff = null;
-                await lobby.ReadStartupProfileAsync();
-                if (!this || current != request || !lobby) throw new OperationCanceledException();
+                try { await lobby.ReadStartupProfileAsync(); }
+                catch (Exception e) when (e is IOException || e is TimeoutException ||
+                    e is OperationCanceledException || e is System.Net.Http.HttpRequestException)
+                {
+                    request.ExternalExit = true;
+                    throw;
+                }
+                if (!this || current != request || !lobby)
+                {
+                    request.ExternalExit = true;
+                    throw new OperationCanceledException();
+                }
+                if (request.ConfirmHealthy != null && request.IsOnline && (!lobby.AuthSignedIn || lobby.AuthProfileReads == 0))
+                {
+                    request.ExternalExit = true;
+                    throw new InvalidOperationException("Startup profile unavailable.");
+                }
+                if (lobby.StartupData != request.Published || request.Published.IsDisposed || lobby.CurrentPage == null)
+                    throw new InvalidDataException("Lobby content is not ready.");
+                request.ConfirmHealthy?.Invoke();
                 committed = true;
                 return (scene, lobby);
             }

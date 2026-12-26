@@ -20,9 +20,45 @@
 
 要复现临时回退，请按[体验步骤](#体验步骤)运行 **Run Smoke Tests**，对照 [preview.5 可靠性回归](#preview5-可靠性回归)中的「在线确认内存回退」。[主记录失败](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html#persist-write)时业务运行 v1，磁盘仍首选 v2。存储恢复并成功提交后，连续两次离线重开都选择 v1。
 
+## preview.8 验收
+
+Demo 通过 UPM 从 [GGResource 的两个 preview.8 Git 标签](#upm-安装来源)直接安装运行时和编辑器包。首次打开工程时需要能访问 GitHub。下方本地结果使用与 Release 附件相同的归档。
+
+| 验证步骤 | 应观察到的结果 |
+| --- | --- |
+| Build Sample Bundles，执行 Run Smoke Tests | 编辑器和 Windows Player 各自逐条核验 90 条 Release 断言 |
+| 首镜像持续返回 503，备用可用 | 50 个不同摘要的嵌套文件仅换源一次，基础重试预算为 0 |
+| 意图文件路径不可写 | 主日志直接持久化禁用项，重开选择 v1 |
+| 两条撤回路径均失败 | 当前实例停止加载，写入恢复后先补写再恢复，重开仍选 v1 |
+| 强制在线 | 新管理器首次验签前无法离线恢复或手动回滚 |
+| 候选工厂抛出业务格式错误 | 两次拒绝达到隔离阈值，第三次不再进入错误工厂，保留 v1 |
+| 登录后切换业务场景 | 管理器随 StartupHandoff 移交，大厅场景加载并完成资料读取后确认。验证正常入口仅确认一次 |
+
+受保护入口沿用下方的配置示例。可在 protection 中增加 `"requireOnline": true`。需要离线运行时保留默认值 false。重试通过同一启动组件的等待队列串行进入下载，取消中的旧任务先释放写锁。控件上的“重试”适合验证慢速下载中快速重进。带生产凭据的 CDN、真实用户分桶和真机验证需独立执行。
+
+### 2026-12-26 本地结果
+
+Unity 6000.7.0f1 在隔离工作副本完成 Windows 全部 11 个阶段。Windows 和 Android 的 UPM 缓存与本地两个 preview.8 归档及源码逐文件核对一致。
+
+| 检查项 | 结果 |
+| --- | --- |
+| Demo EditMode、PlayMode | 298/298、15/15，无跳过 |
+| Editor、Windows Player 冒烟 | 230、229 条通过，其中各 90 条 Release 断言内容和顺序完全一致 |
+| 启动、生命周期、UGUI | 两端启动各 90 条，生命周期通过，Player UGUI 14 条通过 |
+| Windows 性能采样 | 32 个区块，采样 100 帧 |
+| GGResource 宿主工程 | EditMode 53/53、PlayMode 3/3。两个新包通过 Demo 验证 |
+| GGResource、Demo 工具回归 | 20/20、33/33 |
+| 本地源站 | 跨组部分失败重试、回滚通过。v1 全量、v2 10%、v2 全量、暂停、撤回 v2 回到 v1 五步均验证 Range 206 |
+| 镜像连续 503 | HTTP/1.1 长连接和显式关闭各 1000 个小文件，各换源一次，基础重试均为 0 |
+| Android 调试 APK | ARM64 IL2CPP，43,998,471 字节。签名、96 个样例文件和 libtolua.so 校验通过 |
+
+APK SHA-256 为 `a96c8bcc1a2f3337eb696f900fd791412a004588e59e71a8221ad22dd8e3c0b4`。
+
+首次导入和构建出现超时，并发运行时 Editor 冒烟触及 100 秒上限。Windows 复用已导入的工程串行复跑，单进程上限 3600 秒，冒烟仍按原 100 秒限制通过。Android 预热超时后核对锁定依赖，再执行标准构建方法和 APK 检查。未运行真机、远端 CI 或生产 CDN 验证。额外的 HTTP/1.0 隐式断连压力测试中，连续套接字中止曾耗尽重试预算，接入前需要用目标 CDN 的连接策略复测。
+
 ## preview.7 生产保护验证
 
-Demo 在 Unity 6000.7.0f1 中通过 UPM 直接引用 GGHotUpdate 和 GGHotUpdate.Editor 的 0.1.0-preview.7 发布标签。打开工程后先运行 Build Sample Bundles，再执行 Run Smoke Tests。
+上一个发布版 Demo 在 Unity 6000.7.0f1 中通过 UPM 直接引用 GGHotUpdate 和 GGHotUpdate.Editor 的 0.1.0-preview.7 发布标签。打开工程后先运行 Build Sample Bundles，再执行 Run Smoke Tests。
 
 ### 本地回归
 
@@ -64,7 +100,7 @@ Demo 在 Unity 6000.7.0f1 中通过 UPM 直接引用 GGHotUpdate 和 GGHotUpdate
 
 ## UPM 安装来源
 
-两个包通过不同的 Git 标签定位各自的子目录，锁文件均指向[提交 a7ff7c0](https://github.com/gonglei007/GGFramework-GGResource/commit/a7ff7c0b4bde756c85f065773a21b909b5128368)。常规使用无需本地归档。
+两个 Git 标签分别定位 HotUpdate 和 HotUpdate.Editor 子目录，锁文件均指向[提交 91a73f2](https://github.com/gonglei007/GGFramework-GGResource/commit/91a73f2018767203aa2a4f7c19806d921ebb4505)。
 
 若需联调未发布的改动，可在同级目录检出 GGFramework-GGResource，在 Demo 根目录执行以下命令。它会将两个包切换为本地归档，提交前请恢复 Git 引用。
 
@@ -76,8 +112,8 @@ python tools/pack-hot-update.py --use-local-hot-update
 
 | 包 | UPM 来源 | 用途 |
 | --- | --- | --- |
-| GGHotUpdate | [hotupdate-v0.1.0-preview.7](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.7) | 受保护激活、启动恢复与整套回滚 |
-| GGHotUpdate.Editor | [hotupdate-editor-v0.1.0-preview.7](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.7) | 版本集构建与兼容范围预检 |
+| GGHotUpdate | [hotupdate-v0.1.0-preview.8](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.8) | 受保护激活、启动恢复与整套回滚 |
+| GGHotUpdate.Editor | [hotupdate-editor-v0.1.0-preview.8](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.8) | 版本集构建与兼容范围预检 |
 | GGNetwork Transport | [preview.6 传输层](https://github.com/gonglei007/GGFramework-GGNetwork/releases/tag/transport-v0.1.0-preview.6) | 流式写盘、分段请求与响应限制 |
 | GGLua | [lua-v0.1.0-preview.1](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/lua-v0.1.0-preview.1) | 由 Demo 的 ToLua 插件提供解释器 |
 

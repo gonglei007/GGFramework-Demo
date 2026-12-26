@@ -192,6 +192,18 @@ namespace GGFramework.Demo
                     server.Count("/asset/code") == 2 && manager.Active == null,
                     "Release download shares the retry budget between status and digest errors", passed);
             }
+            using (var server = new TransferOrigin { Mode = "outage" })
+            using (var m = Open("outage", "asset"))
+            {
+                var files = Enumerable.Range(0, 50).ToDictionary(i => "sub/x" + i, i => Bytes(i + 8));
+                server.Publish("v1", server.Group("asset", "v1", files, true));
+                var options = new UpdateOptions { RetryBudget = 0, MirrorSwitchBudget = 1 };
+                ShowcaseSmoke.Check(await m.UpdateAsync(server.Endpoint, options, token) == UpdateStatus.Installed &&
+                    server.Count("/first/asset/files.txt") == 1 && files.Keys.All(k =>
+                    server.Count("/first/asset/" + k) == 0 && server.Count("/asset/" + k) == 1),
+                    "Release avoids a failed primary across fifty nested payloads with one mirror switch", passed);
+            }
+
             foreach (string mode in new[] { "missing", "huge", "auth" })
             {
                 using var server = new TransferOrigin { Mode = mode };

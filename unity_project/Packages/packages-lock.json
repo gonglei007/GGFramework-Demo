@@ -108,6 +108,13 @@
       },
       "hash": "ed9f389e242d3e37dd4d2ecb4e4f65d6dc7d622d"
     },
+    "com.gonglei.ggframework.ggnetwork.outbox": {
+      "version": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/GGNetwork/Packages/com.gonglei.ggframework.ggnetwork.outbox#outbox-v0.1.0-preview.2",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "bba683dbe648c658b215f637be02b1ff15f94732"
+    },
     "com.gonglei.ggframework.ggnetwork.transport": {
       "version": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/Transport#transport-v0.1.0-preview.6",
       "depth": 0,

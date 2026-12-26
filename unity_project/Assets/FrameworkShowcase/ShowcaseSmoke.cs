@@ -359,6 +359,7 @@ namespace GGFramework.Demo
 
         private static IEnumerator ExerciseOptionalCore(FrameworkShowcase demo, List<string> passed)
         {
+            ExerciseOutbox(passed);
             demo.PlayDemoEffects();
             Check(demo.DemoEffectReused, "Audio reuses two voices for three effect plays", passed);
 

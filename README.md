@@ -143,6 +143,8 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 ## 性能实测
 
+[只有两个音效声部，第三声会打断谁](documents/player-audio.md) · 检查并发轮转、暂停续播和切场释放。
+
 [NPC 绕障后怎样停止追击并找到新目标](documents/player-pursuit.md) · 观察路径、角色位置和目标切换。
 
 [角色撞墙后，镜头怎样恢复](documents/player-motion.md) · 对比中心射线与球扫，读回遮挡前后的两组画面。

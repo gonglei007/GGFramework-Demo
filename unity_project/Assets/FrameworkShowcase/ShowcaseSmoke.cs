@@ -317,6 +317,7 @@ namespace GGFramework.Demo
                 demo.UserEventCount == beforeLogout + 2, "Channel SDK can relogin with the saved UID", passed);
 
             yield return demo.VerifyGameServerAuth(passed);
+            yield return demo.VerifyOwnershipBoundaries(passed);
             yield return demo.VerifyWebSocket(passed);
 
             demo.SendRequest("success");

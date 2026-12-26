@@ -68,6 +68,11 @@ jobs:
           $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"
           & $env:GGFRAMEWORK_PYTHON tools/ci/settlement.py --output $reportRoot
           if ($LASTEXITCODE) {throw 'Settlement recovery failed'}
+      - name: Verify character collisions and camera recovery in D3D11
+        run: |
+          $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"
+          & $env:GGFRAMEWORK_PYTHON tools/ci/motion.py --output $reportRoot
+          if ($LASTEXITCODE) {throw 'Motion probe failed'}
       - name: Build and inspect the Android ARM64 IL2CPP development APK
         run: |
           $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"

@@ -4,6 +4,8 @@
 
 [结算断线联调](../../documents/settlement-recovery.md)随后用同一构建另启无图形 Windows Player，核对两次服务端异常退出和三次账本快照，归档 `settlement.json`。托管作业运行的 Python 客户端只验证剧本，不算 Player 实跑。
 
+[角色和相机联动](../../documents/player-motion.md)在结算后启动 D3D11 Player，记录两轮共 120 个位置、240 次像素读回和两次清理。逐步检查通过后发布 `motion.json`。
+
 统一契约位于各仓 `ci/unity-regression.json`；本目录是共享执行器的唯一维护来源。其他模块在工作流中按完整 Demo 提交 SHA 检出本目录，不改变模块自己的 Core 运行时依赖。
 
 ## 编辑器阶段交接

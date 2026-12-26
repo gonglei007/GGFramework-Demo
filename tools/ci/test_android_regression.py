@@ -35,6 +35,17 @@ class AndroidTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Missing Lua exports: tolua_loadbuffer"):
                 android.check_lua_exports(stream, Path("AndroidPlayer"))
 
+    def test_unresolved_reward_budget_binding(self):
+        stream = io.BytesIO()
+        with ZipFile(stream, "w") as z:
+            for lib in ("libtolua.so", "libggreward.so"):
+                z.writestr("lib/arm64-v8a/" + lib, b"fixture")
+        exports = "T gg_reward_open\nT gg_reward_close\nT gg_reward_run"
+        imports = "U lua_setallocf\nU lua_sethook\nU lua_cpcall\nU luaJIT_setmode"
+        with patch.object(android, "execute", side_effect=[exports, imports, "T lua_sethook"]):
+            with self.assertRaisesRegex(ValueError, "Incompatible ToLua"):
+                android.check_reward_guard(stream, Path("AndroidPlayer"))
+
     def test_payload(self):
         files = ["manifest.json", "ShowcaseBundles", "showcaseconfig", "groups-manifest.json",
                  "showcasegroups-dependency", "showcasegroups", "showcasehotfix-v1", "showcasehotfix-v2"]
@@ -76,6 +87,9 @@ class AndroidTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Missing ARM64 library: libtolua"):
             check({})
         entries[libs + "libtolua.so"] = elf
+        with self.assertRaisesRegex(ValueError, "Missing ARM64 library: libggreward"):
+            check({})
+        entries[libs + "libggreward.so"] = elf
         self.assertEqual(check({})["fixtureCount"], len(files))
         upgrade = android.BUNDLE + "Releases/release-sets/v2.json"
         with self.assertRaisesRegex(ValueError, "Invalid client upgrade fixture"):

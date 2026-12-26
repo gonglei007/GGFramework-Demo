@@ -83,6 +83,12 @@ namespace GGFramework.Demo
         private void Awake()
         {
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "--settlement-regression") >= 0)
+            {
+                enabled = false;
+                gameObject.AddComponent<SettlementPlayer>();
+                return;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "--performance-output") >= 0)
             {
                 enabled = false;

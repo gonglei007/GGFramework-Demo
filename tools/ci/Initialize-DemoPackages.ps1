@@ -21,10 +21,10 @@ for ($attempt=1; $attempt -le 3; $attempt++) {
     $arguments=@('-batchmode','-nographics','-quit','-job-worker-count','3','-buildTarget',$Target,
         '-projectPath',('"{0}"' -f $project),'-logFile',('"{0}"' -f $log))
     $process=Start-Process -FilePath $UnityEditor -WindowStyle Hidden -ArgumentList $arguments -PassThru
-    if (!$process.WaitForExit(720000)) {
+    if (!$process.WaitForExit([int][TimeSpan]::FromMinutes(25).TotalMilliseconds)) {
         $process.Kill($true)
         $process.WaitForExit()
-        throw 'Unity package import timed out'
+        throw "Unity $Target package import $attempt timed out after 25 minutes"
     }
     if ((Get-FileHash -LiteralPath $lock).Hash -ne $hash) {throw 'Package lock changed on import'}
     $missing=@($required | Where-Object {

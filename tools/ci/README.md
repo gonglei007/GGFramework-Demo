@@ -2,6 +2,8 @@
 
 [Windows Player 性能与渲染对照](../../documents/player-performance.md)使用桌面 11 阶段构建的同一 Player，另行启动 D3D11 进程。独立检查通过后将 performance.json 放入同一份公开归档。
 
+[结算断线联调](../../documents/settlement-recovery.md)随后用同一构建另启无图形 Windows Player，核对两次服务端异常退出和三次账本快照，归档 `settlement.json`。托管作业运行的 Python 客户端只验证剧本，不算 Player 实跑。
+
 统一契约位于各仓 `ci/unity-regression.json`；本目录是共享执行器的唯一维护来源。其他模块在工作流中按完整 Demo 提交 SHA 检出本目录，不改变模块自己的 Core 运行时依赖。
 
 ## 编辑器阶段交接
@@ -43,6 +45,8 @@ Windows、PowerShell 7.2+、Python 3.10+、Git、已为当前用户激活的 Uni
 ## CI 触发与 runner 启动
 
 `PR CI Contract` 在 GitHub 托管 Ubuntu runner 上检查契约、证据门禁反向测试和 PowerShell 语法，不执行 Unity。`Unity Regression` 在分支 push 或手动触发时先检查契约，再为**仓库拥有者触发的受信任提交**排队一个实际 Unity job；fork PR 不会直接使用工作站。其他作者提交由拥有者审查后在可信分支推送或手动触发。不要把静态契约通过当成 Unity 已运行。
+
+Demo 的 [首次联调](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51855275472/attempts/1)在 Android 构建时达到作业的 60 分钟上限。[第二次](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51855275472/attempts/2)在 Windows 冷导入时超过 12 分钟。两次均不作为通过证据。当前完整作业上限为 100 分钟，单次冷导入上限为 25 分钟。仅对确认的 Git 网络瞬断重试包导入。导入超时、依赖锁变化或测试失败都终止回归。
 
 每次运行和重试都有独立的 runner 标签。没有常驻 runner 时，实际 Unity 作业会一直排队。八个仓库都可以从已审查的 Demo 检出目录启动本机 runner。各仓工作流仍按固定提交加载测试脚本。
 

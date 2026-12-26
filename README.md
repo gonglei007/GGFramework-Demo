@@ -137,6 +137,8 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 ## 性能实测
 
+[断线后，结算成功了吗](documents/settlement-recovery.md) · 用同一 Windows Player 跨服务端重启核对重复领取、旧回执与最终余额。
+
 [Windows Player 性能与渲染对照](documents/player-performance.md) · 同一构建对照对象池、UI 局部刷新、图标引用和静态网格合并，另测场景分帧初始化、透明层绘制与退场贴图释放。
 
 ## 验证记录

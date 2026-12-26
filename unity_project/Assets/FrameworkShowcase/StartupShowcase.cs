@@ -86,6 +86,12 @@ namespace GGFramework.Demo
         private void Awake()
         {
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "--motion-regression") >= 0)
+            {
+                enabled = false;
+                gameObject.AddComponent<MotionPlayer>();
+                return;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "--settlement-regression") >= 0)
             {
                 enabled = false;

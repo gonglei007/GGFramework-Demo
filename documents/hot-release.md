@@ -20,9 +20,42 @@
 
 要复现临时回退，请按[体验步骤](#体验步骤)运行 **Run Smoke Tests**，对照 [preview.5 可靠性回归](#preview5-可靠性回归)中的「在线确认内存回退」。[主记录失败](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html#persist-write)时业务运行 v1，磁盘仍首选 v2。存储恢复并成功提交后，连续两次离线重开都选择 v1。
 
+## preview.10 本地验收
+
+Demo 通过 [UPM 直接引用两个 preview.10 标签](#upm-安装来源)。本节记录发布前的本地验收，使用的两个归档与 GitHub Release 附件逐字节一致。
+
+| 验收场景 | 观察结果 |
+| --- | --- |
+| 首装全量 v2 无稳定版，连续两次未确认就退出 | 第三次取得有效授权后，LoadProtectedAsync 不再尝试 v2。允许回退且具备全量 v1 基线时，恢复 v1 并交还确认回调 |
+| v1 已安装，收到含相同 stable 的新授权，放量为零 | 只续签 .grant，旧 VM 保持可用，选择记录不变 |
+| 两个选择文件损坏，安全日志正常 | 重新检查存储后备份证据，验证包内基线并修复。重启拒绝低序号授权。选择记录被锁定时不能修复 |
+| 历史健康 v2 内容损坏，v1 暂时无法创建，v3 连续启动失败 | v1 被保留并通过离线复验。旧安装在确认后的下一次成功恢复时清理 |
+| Lua 规则不返回、持续扩张表、返回小数 | 分别在指令、内存、业务输出检查中止，磁盘选择不变，原 VM 仍可调用 |
+
+运行 [Windows 原生探针](../tools/reward-guard/test_budget.py) 还会在单独进程验证初始化死循环、独立时间上限、nil 和数字字符串。构建与运行范围见 [原生预算适配器](../tools/reward-guard/README.md)。APK 验证会检查 libggreward.so、libtolua.so、ARM64 和实际导出符号。APK 静态检查不能替代设备执行。
+
+### 宿主配置
+
+生产模式由宿主准备 `Resources/FrameworkShowcase/BootstrapGrant.json` 及相应完整文件树。演练只在运行时注入临时授权。Demo 默认 loopback，不包含生产签名材料。强制在线、拒绝回退和授权不可信的路径保持受限。验证时保留 release-safety.json，禁止用删除日志模拟修复。
+
+### preview.10 实测结果
+
+使用 Unity 6000.7.0f1，对同一份隔离快照分别构建 Windows x64 Mono Player 和 Android ARM64 IL2CPP APK。两端的 UPM 缓存、归档和源码逐文件一致。首次编译发现局部变量重名，首次 Editor 冒烟发现 Lua 诊断漏报文件名。修复后从包导入开始重跑，保留原有断言和超时标准。
+
+| 范围 | 本地结果 |
+| --- | --- |
+| GGResource | 33 项工具与恢复测试、56 项 EditMode 和 3 项 PlayMode 全通过 |
+| Demo | CI 工具 44 项通过。Unity 11 个阶段通过，EditMode 313 项、PlayMode 15 项，无失败和跳过 |
+| 启动与跨组热更 | Editor 与 Player 各 90 条启动断言。冒烟分别通过 248 和 247 条，其中热更各 103 条，内容和顺序一致 |
+| Windows 专项 | 性能、跨进程结算、运动和寻路均通过。独立原生子进程验证加载及调用死循环、5 毫秒时间预算、堆限额和返回类型 |
+| 分发与恢复 | 本机 HTTP/1.1 的 404、503 和关闭连接三组各下载 1000 个文件。签名源站演练覆盖增量、续传、灰度、全量、暂停和撤回，五步 Range 均返回 206 |
+| Android | 首次导入超时，复用同一快照和缓存，在原 25 分钟限制内重新导入。签名、ARM64、96 项样例文件、两个原生库的符号及去除调试信息后的摘要均通过检查 |
+
+首装恢复用例使用临时签名。业务接入时需提供基线文件和有效授权。本轮未在设备上执行，也未验证生产 CDN 或远端 CI。交互架构图已在 1440、375 和 320 像素宽度回归。
+
 ## preview.9 本地验收
 
-Demo 通过 UPM 直接引用 [GGHotUpdate 和 GGHotUpdate.Editor 的两个 preview.9 Git 标签](#upm-安装来源)。下方记录使用与 GitHub Release 附件相同的本地归档。
+当时的 [Demo](https://github.com/gonglei007/GGFramework-Demo/commit/695c62ea921f2a618f9636416bdd3b90eace88d0) 通过 UPM 直接引用两个 preview.9 Git 标签。下方记录使用与 GitHub Release 附件相同的本地归档。
 
 | 操作 | 必须观察到的结果 |
 | --- | --- |
@@ -138,9 +171,9 @@ APK SHA-256 为 `a96c8bcc1a2f3337eb696f900fd791412a004588e59e71a8221ad22dd8e3c0b
 
 ## UPM 安装来源
 
-下表列出 Demo 的 UPM 依赖。本地验收使用下方打包命令生成的归档。
+下表列出当前 Demo 锁定的 Git 依赖。本地验收使用下方打包命令生成的归档。
 
-运行时和编辑器标签均锁定到 [GGResource 79dbcf7](https://github.com/gonglei007/GGFramework-GGResource/commit/79dbcf79ed9ba4ed2408f26563937f18264c497d)，包含 [JSON 发布管理器](https://github.com/gonglei007/GGFramework-GGResource/blob/79dbcf79ed9ba4ed2408f26563937f18264c497d/documents/release-manager.md)。
+运行时和编辑器标签均锁定到 [GGResource fe774dc](https://github.com/gonglei007/GGFramework-GGResource/commit/fe774dcd30c834811e5b369133f3331c419489f3)，包含 [JSON 发布管理器](https://github.com/gonglei007/GGFramework-GGResource/blob/fe774dcd30c834811e5b369133f3331c419489f3/documents/release-manager.md)。
 
 若需联调未发布的改动，可在同级目录检出 GGFramework-GGResource，在 Demo 根目录执行以下命令。它会将两个包切换为本地归档，提交前请恢复 Git 引用。
 
@@ -152,8 +185,8 @@ python tools/pack-hot-update.py --use-local-hot-update
 
 | 包 | UPM 来源 | 用途 |
 | --- | --- | --- |
-| GGHotUpdate | [hotupdate-v0.1.0-preview.9](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.9) | 受保护激活、启动恢复与整套回滚 |
-| GGHotUpdate.Editor | [hotupdate-editor-v0.1.0-preview.9](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.9) | JSON 规则、差异预览、版本集发布与兼容范围预检 |
+| GGHotUpdate | [hotupdate-v0.1.0-preview.10](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.10) | 受保护激活、启动恢复与整套回滚 |
+| GGHotUpdate.Editor | [hotupdate-editor-v0.1.0-preview.10](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.10) | JSON 规则、差异预览、版本集发布与兼容范围预检 |
 | GGNetwork Transport | [preview.6 传输层](https://github.com/gonglei007/GGFramework-GGNetwork/releases/tag/transport-v0.1.0-preview.6) | 流式写盘、分段请求与响应限制 |
 | GGLua | [lua-v0.1.0-preview.1](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/lua-v0.1.0-preview.1) | 由 Demo 的 ToLua 插件提供解释器 |
 

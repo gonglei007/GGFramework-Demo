@@ -6,7 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using GGFramework.GGHotUpdate;
 using GGFramework.GGLua;
-using LuaInterface;
+using System.Runtime.InteropServices;
 
 namespace GGFramework.Demo
 {
@@ -129,46 +129,69 @@ namespace GGFramework.Demo
         {
             private readonly string root;
             private IntPtr state;
+            private const int Instructions = 1000000, Milliseconds = 250, Bytes = 4 * 1024 * 1024;
+            private enum Result { Ok, Invalid, InstructionLimit, TimeLimit, MemoryLimit, Missing, BadResult }
+
+            [DllImport("ggreward", CallingConvention = CallingConvention.Cdecl)]
+            private static extern IntPtr gg_reward_open();
+            [DllImport("ggreward", CallingConvention = CallingConvention.Cdecl)]
+            private static extern void gg_reward_close(IntPtr vm);
+            [DllImport("ggreward", CallingConvention = CallingConvention.Cdecl)]
+            private static extern Result gg_reward_run(IntPtr vm, [In] byte[] source, int size,
+                string module, string method, double argument, [Out] double[] result,
+                int instructions, int milliseconds, int bytes);
+
             internal RewardVm(string root)
             {
                 this.root = root;
-                state = LuaDLL.luaL_newstate();
-                if (state == IntPtr.Zero) throw new InvalidOperationException("Cannot create Lua VM");
+                state = gg_reward_open();
+                if (state == IntPtr.Zero) throw new InvalidOperationException("Cannot create bounded Lua VM");
             }
+
+            private static void Check(Result status)
+            {
+                if (status != Result.Ok) throw new InvalidDataException("Reward VM: " + status);
+            }
+
             public void Load(string relativePath)
             {
-                byte[] bytes = File.ReadAllBytes(Path.Combine(root, relativePath));
-                if (LuaDLL.luaL_loadbuffer(state, bytes, bytes.Length, relativePath) != 0 ||
-                    LuaDLL.lua_pcall(state, 0, 0, 0) != 0) throw new InvalidDataException(LuaDLL.lua_tostring(state, -1));
+                string file = Path.Combine(root, relativePath);
+                if (new FileInfo(file).Length > 256 * 1024) throw new InvalidDataException("Reward source too large");
+                var data = File.ReadAllBytes(file);
+                var status = gg_reward_run(state, data, data.Length, null, null, 0, null, Instructions, Milliseconds, Bytes);
+                if (status != Result.Ok)
+                    throw new InvalidDataException("Reward VM: " + status + " in " + Path.GetFileName(relativePath));
             }
-            private bool Push(string name)
+
+            private Result Invoke(string name, double argument, double[] output)
             {
                 var names = name.Split('.');
-                LuaDLL.lua_getglobal(state, names[0]);
-                if (!LuaDLL.lua_istable(state, -1)) return false;
-                LuaDLL.lua_getfield(state, -1, names[1]);
-                return LuaDLL.lua_isfunction(state, -1);
+                if (names.Length != 2) return Result.Missing;
+                return gg_reward_run(state, null, 0, names[0], names[1], argument, output,
+                    Instructions, Milliseconds, Bytes);
             }
+
             public bool HasFunction(string name)
             {
-                try { return Push(name); }
-                finally { LuaDLL.lua_settop(state, 0); }
+                var status = Invoke(name, 0, null);
+                if (status == Result.Missing) return false;
+                Check(status);
+                return true;
             }
+
             public object[] Call(string name, object[] args)
             {
-                try
-                {
-                    if (!Push(name)) throw new MissingMethodException(name);
-                    foreach (var arg in args) LuaDLL.lua_pushnumber(state, Convert.ToDouble(arg));
-                    if (LuaDLL.lua_pcall(state, args.Length, 1, 0) != 0 || LuaDLL.lua_isnumber(state, -1) == 0)
-                        throw new InvalidDataException("Lua call failed: " + name);
-                    return new object[] { LuaDLL.lua_tonumber(state, -1) };
-                }
-                finally { LuaDLL.lua_settop(state, 0); }
+                if (args.Length != 1) throw new InvalidDataException("Expected a single reward argument");
+                var value = new double[1];
+                Check(Invoke(name, Convert.ToDouble(args[0]), value));
+                if (!(value[0] >= 0 && value[0] <= int.MaxValue && value[0] == Math.Truncate(value[0])))
+                    throw new InvalidDataException("Expected an unsigned reward within Int32");
+                return new object[] { (int)value[0] };
             }
+
             public void Dispose()
             {
-                if (state != IntPtr.Zero) LuaDLL.lua_close(state);
+                if (state != IntPtr.Zero) gg_reward_close(state);
                 state = IntPtr.Zero;
             }
         }

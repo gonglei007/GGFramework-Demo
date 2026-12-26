@@ -2,9 +2,11 @@
 
 **Unity 游戏客户端开发者体验大厅**
 
+[preview.10 本地验收](documents/hot-release.md#preview10-本地验收)加入隔离后自动救援、稳定版续签、双记录修复、组合故障回滚和受限 Lua 执行。本地归档与 GitHub Release 附件的 SHA-256 一致。
+
 [热更新 preview.9 本地验收](documents/hot-release.md#preview9-本地验收)覆盖新安装灰度分流、签名包内基线、临时 I/O 失败后的整体恢复、镜像批量缺件和 Lua 提交前验证。
 
-Demo 通过 UPM 直接引用 [GGHotUpdate](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.9) 和 [GGHotUpdate.Editor](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.9) 的 preview.9 标签。首次打开工程需要能访问 GitHub。[preview.8 历史验收](documents/hot-release.md#preview8-验收)覆盖启动确认、主镜像故障和撤回双写失败。
+Demo 通过 UPM 直接引用 [GGHotUpdate](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.10) 和 [GGHotUpdate.Editor](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.10) 的 preview.10 标签。首次打开工程需要能访问 GitHub。[preview.8 历史验收](documents/hot-release.md#preview8-验收)覆盖启动确认、主镜像故障和撤回双写失败。
 
 [热更新 preview.7 验证](documents/hot-release.md#preview7-生产保护验证)记录了启动隔离、撤回恢复和健康版本保留。Transport 仍使用 preview.6。[在线体验](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html) · [查看双图](#基础与资源)
 

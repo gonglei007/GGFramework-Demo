@@ -22,7 +22,7 @@ CONTRACT = json.loads((ROOT / "ci/unity-regression.json").read_text(encoding="ut
 STARTUP = next(s for s in CONTRACT["stages"] if s["name"] == "player-startup")["reports"][0]
 SMOKE = next(s for s in CONTRACT["stages"] if s["name"] == "player-smoke")["reports"][0]
 HOT_UPDATE = [s for s in SMOKE["required"] if s.startswith(("Native HTTP loader ", "Hot update ", "Release "))]
-# RewardVm calls LuaDLL wrappers, some of which import tolua_* instead of standard Lua symbols.
+# Keep the legacy ToLua surface and the Demo's native budget adapter compatible.
 LUA_EXPORTS = {"luaL_newstate", "tolua_loadbuffer", "lua_pcall", "tolua_tolstring", "tolua_getfield",
                "lua_type", "lua_settop", "lua_pushnumber", "lua_isnumber", "lua_tonumber", "lua_close"}
 
@@ -46,7 +46,7 @@ def check_payload(apk):
         require(len(names) == len(z.infolist()) and z.testzip() is None, "Corrupt or duplicate APK entries")
         libraries = {p.split("/")[1] for p in names if p.startswith("lib/") and p.endswith(".so")}
         require(libraries == {ABI}, "ARM64-only APK required")
-        for lib in ("libil2cpp.so", "libunity.so", "libtolua.so"):
+        for lib in ("libil2cpp.so", "libunity.so", "libtolua.so", "libggreward.so"):
             require(f"lib/{ABI}/{lib}" in names, "Missing ARM64 library: " + lib)
             with z.open(f"lib/{ABI}/{lib}") as f:
                 header = f.read(20)
@@ -117,6 +117,24 @@ def check_lua_exports(apk, android):
         return sha256(library)
 
 
+def check_reward_guard(apk, android):
+    nm = android / "NDK/toolchains/llvm/prebuilt/windows-x86_64/bin/llvm-nm.exe"
+    with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(apk) as z:
+        def symbols(lib, flag):
+            path = Path(tmp) / lib
+            path.write_bytes(z.read(f"lib/{ABI}/{lib}"))
+            rows = execute([nm, "-D", flag, path])
+            return {row.split()[-1] for row in rows.splitlines() if row.strip()}
+
+        exports = symbols("libggreward.so", "--defined-only")
+        require({"gg_reward_open", "gg_reward_run", "gg_reward_close"} <= exports,
+                "Missing budget adapter exports")
+        imports = {s for s in symbols("libggreward.so", "--undefined-only") if s.startswith("lua")}
+        require({"lua_setallocf", "lua_sethook", "lua_cpcall", "luaJIT_setmode"} <= imports and
+                imports <= symbols("libtolua.so", "--defined-only"), "Incompatible ToLua budget bindings")
+        return sha256(Path(tmp) / "libggreward.so")
+
+
 def inspect_apk(apk, android):
     tools = android / "SDK/build-tools/36.0.0"
     badging = execute([tools / "aapt.exe", "dump", "badging", apk])
@@ -128,6 +146,7 @@ def inspect_apk(apk, android):
     execute([java, "-jar", tools / "lib/apksigner.jar", "verify", apk])
     return {**check_payload(apk), "package": PACKAGE, "launcher": launcher[1],
             "toluaSha256": check_lua_exports(apk, android),
+            "rewardGuardSha256": check_reward_guard(apk, android),
             "apkSha256": sha256(apk), "bytes": apk.stat().st_size, "signatureVerified": True}
 
 

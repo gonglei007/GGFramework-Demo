@@ -54,7 +54,7 @@ namespace GGFramework.Demo
         internal static async Task<(string Version, string Text, int Coins, int Reward)> LoadProtectedAsync(
             Uri endpoint, string root, ReleaseProtection policy, bool allowFallback, int retries,
             CancellationToken token, Action<Action, IDisposable> handoff,
-            Func<bool> authenticationFailed = null, int timeoutSeconds = 45)
+            Func<bool> authenticationFailed = null, int timeoutSeconds = 45, Func<string> packagedGrant = null)
         {
             var manager = new HotUpdateManager<RewardContent>(root, "1.2.3", new[] { "table", "bundle", "asset" },
                 (files, _) => Task.FromResult(RewardContent.Open(files)), null, policy,
@@ -82,10 +82,15 @@ namespace GGFramework.Demo
                 async Task<bool> TryPackaged()
                 {
                     // Optional TextAsset packaged by the host alongside the extracted release tree.
-                    var grant = Resources.Load<TextAsset>("FrameworkShowcase/BootstrapGrant");
-                    if (!grant) return false;
-                    await manager.InstallBootstrapAsync(Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles", "Releases"),
-                        grant.text, token, options);
+                    token.ThrowIfCancellationRequested();
+                    string grant = packagedGrant != null ? packagedGrant() :
+                        Resources.Load<TextAsset>("FrameworkShowcase/BootstrapGrant")?.text;
+                    if (string.IsNullOrEmpty(grant)) return false;
+                    string packageRoot = Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles", "Releases");
+                    if (manager.CanRepairSelection)
+                        await manager.RepairFromBootstrapAsync(packageRoot, grant, token, options);
+                    else
+                        await manager.InstallBootstrapAsync(packageRoot, grant, token, options);
                     return manager.Active != null;
                 }
                 if (allowFallback && manager.Active == null) await TryPackaged();
@@ -177,6 +182,110 @@ namespace GGFramework.Demo
                 fresh.ConfirmHealthy();
             }
             string packaged = Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles", "Releases");
+            // Use the production startup adapter, with only the bundled proof supplied by the fixture.
+            async Task<bool> RecoverPackaged(string scenario, string online)
+            {
+                origin.PublishDescriptor(online);
+                IDisposable lease = null;
+                Action confirm = null;
+                try
+                {
+                    var loaded = await LoadProtectedAsync(origin.Endpoint, Dir(scenario), policy, true, 0, token,
+                        (ready, owner) => { confirm = ready; lease = owner; }, packagedGrant: () => a);
+                    confirm();
+                    return loaded.Version == "v1" && loaded.Coins == 10 && loaded.Reward == 7;
+                }
+                finally { lease?.Dispose(); }
+            }
+
+            using (var cold = Open("isolated-full")) await Install(cold, b);
+            using (var retry = Open("isolated-full"))
+                if (!await retry.RestoreAsync(token) || retry.Active.Files.Version != "v2")
+                    throw new InvalidDataException("Expected second unconfirmed v2 startup");
+            ShowcaseSmoke.Check(await RecoverPackaged("isolated-full", b),
+                "Release quarantined full rollout recovers the packaged baseline on the third startup", passed);
+
+            using (var held = Open("held-renewal"))
+            {
+                await Install(held, a);
+                held.ConfirmHealthy();
+                var vm = held.Active.Runtime;
+                string renewal = Grant("v2", 2, rollout: 0, stable: true);
+                string file = Path.Combine(held.Active.Files.DirectoryFor("table"), "..", ".grant");
+                ShowcaseSmoke.Check(await Install(held, renewal) == UpdateStatus.Declined &&
+                    ReferenceEquals(vm, held.Active.Runtime) && File.ReadAllText(file) == renewal,
+                    "Release held stable runtime renews its signed proof without VM replacement", passed);
+            }
+
+            using (var original = Open("repair-selectors"))
+            {
+                await Install(original, a);
+                original.ConfirmHealthy();
+            }
+            string corrupt = Path.Combine(Dir("repair-selectors"), "release-selection.json");
+            File.WriteAllText(corrupt, "{}");
+            File.WriteAllText(corrupt + ".bak", "{}");
+            if (!await RecoverPackaged("repair-selectors", b)) throw new InvalidDataException("Repair was not used");
+            using (var fixedSet = Open("repair-selectors"))
+            {
+                ShowcaseSmoke.Check(await fixedSet.RestoreAsync(token) && fixedSet.Active.Runtime.Matches(1) &&
+                    File.ReadAllText(corrupt + ".damaged") == "{}" && File.ReadAllText(corrupt + ".bak.damaged") == "{}" &&
+                    await Refused(fixedSet, a), "Release repairs corrupt selectors with a verified package and preserves the sequence floor", passed);
+                fixedSet.ConfirmHealthy();
+            }
+
+            using (var initial = Open("mixed-failure"))
+            {
+                await Install(initial, a);
+                initial.ConfirmHealthy();
+                await Install(initial, b);
+                initial.ConfirmHealthy();
+                File.WriteAllText(Path.Combine(initial.Active.Files.DirectoryFor("table"), "items.csv"), "broken");
+            }
+            using (var next = new HotUpdateManager<RewardContent>(Dir("mixed-failure"), "1.2.3",
+                new[] { "table", "bundle", "asset" }, (view, _) => view.Version == "v1"
+                    ? throw new IOException("Temporary v1 IO") : Task.FromResult(RewardContent.Open(view)), null, policy))
+            {
+                if (await Install(next, Grant("v3", 3)) != UpdateStatus.Installed ||
+                    !(next.RecoveryError is AggregateException)) throw new InvalidDataException("Expected two failed restores");
+            }
+            using (var retry = Open("mixed-failure"))
+                if (!await retry.RestoreAsync(token) || retry.Active.Files.Version != "v3")
+                    throw new InvalidDataException("Expected v3 retry");
+            using (var mixedRecovery = Open("mixed-failure"))
+            {
+                ShowcaseSmoke.Check(await mixedRecovery.RestoreAsync(token) && mixedRecovery.Active.Files.Version == "v1" &&
+                    mixedRecovery.Active.Runtime.Matches(1), "Release skips damaged v2 and retains temporarily unavailable v1 across two v3 failures", passed);
+                mixedRecovery.ConfirmHealthy();
+            }
+
+            async Task<bool> CheckRule(string scenario, string rule, string reason)
+            {
+                using var manager = Open(scenario);
+                await Install(manager, a);
+                manager.ConfirmHealthy();
+                string selector = Path.Combine(Dir(scenario), "release-selection.json");
+                var before = File.ReadAllText(selector);
+                var live = manager.Active.Runtime;
+                var patch = origin.Group("asset", "v2", new Dictionary<string, byte[]>
+                {
+                    ["Hotfix/Reward_HF.lua"] = Encoding.UTF8.GetBytes("Reward_HF={Grant=function(n) " + rule + " end}")
+                });
+                try { await Install(manager, Grant("v2", 2, lua: patch)); }
+                catch (InvalidDataException error) when (error.Message.Contains(reason))
+                {
+                    return ReferenceEquals(live, manager.Active.Runtime) && live.Grant(7) == 7 &&
+                        File.ReadAllText(selector) == before;
+                }
+                return false;
+            }
+            ShowcaseSmoke.Check(await CheckRule("bounded-loop", "while true do end", "InstructionLimit"),
+                "Release Lua instruction limit stops a looping candidate and retains the live VM", passed);
+            ShowcaseSmoke.Check(await CheckRule("bounded-memory", "local t={} for i=1,600000 do t[i]=i end", "MemoryLimit"),
+                "Release Lua heap limit rejects a growing table without committing it", passed);
+            ShowcaseSmoke.Check(await CheckRule("bounded-result", "return 0.5", "Int32"),
+                "Release Lua result validation rejects fractional rewards before committing", passed);
+
             using (var fresh = Open("packaged"))
             {
                 if (!await fresh.InstallBootstrapAsync(packaged, a, token) || !fresh.Active.Runtime.Matches(1))
@@ -260,7 +369,7 @@ namespace GGFramework.Demo
             }
             using (var reopened = Open("withdraw"))
                 ShowcaseSmoke.Check(!await reopened.RestoreAsync(token) && reopened.Active == null &&
-                    await Refused(reopened, Grant("v2", 4)) && reopened.Active == null,
+                    await Install(reopened, Grant("v2", 4)) == UpdateStatus.NoUsableRelease && reopened.Active == null,
                     "Release protection never restores a withdrawn set when the safe copy is corrupt", passed);
 
             using (var m = Open("health"))

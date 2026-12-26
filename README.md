@@ -2,7 +2,9 @@
 
 **Unity 游戏客户端开发者体验大厅**
 
-热更新运行时固定到 preview.8，发布工具固定到 [GGResource d869c8f](https://github.com/gonglei007/GGFramework-GGResource/commit/d869c8f184febe2f8f091a21d5a2dda0acb7cc30)。[preview.8 历史验收](documents/hot-release.md#preview8-验收)覆盖启动确认、主镜像故障和撤回双写失败。
+[热更新 preview.9 本地验收](documents/hot-release.md#preview9-本地验收)覆盖新安装灰度分流、签名包内基线、临时 I/O 失败后的整体恢复、镜像批量缺件和 Lua 提交前验证。
+
+Demo 通过 UPM 直接引用 [GGHotUpdate](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.9) 和 [GGHotUpdate.Editor](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.9) 的 preview.9 标签。首次打开工程需要能访问 GitHub。[preview.8 历史验收](documents/hot-release.md#preview8-验收)覆盖启动确认、主镜像故障和撤回双写失败。
 
 [热更新 preview.7 验证](documents/hot-release.md#preview7-生产保护验证)记录了启动隔离、撤回恢复和健康版本保留。Transport 仍使用 preview.6。[在线体验](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html) · [查看双图](#基础与资源)
 

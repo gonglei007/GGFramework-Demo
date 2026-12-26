@@ -21,6 +21,7 @@ namespace GGFramework.Demo
             private int coins;
             private string payload;
             internal bool Closed { get; private set; }
+            internal int StartupReward { get; private set; }
             internal int Coins => coins;
             internal string Payload => payload;
             internal int Grant(int amount) => Convert.ToInt32(lua.Active.CallPatch("Reward", "Grant", amount));
@@ -58,6 +59,10 @@ namespace GGFramework.Demo
                         patch.AddHotfixLuaFile("Reward", "Hotfix/Reward_HF.lua");
                         if (!patch.HasPatch("Reward", "Grant")) throw new InvalidDataException("Missing Lua patch");
                     });
+                    // The Demo's Grant is a pure rule. Execute it in the isolated VM before commit.
+                    try { runtime.StartupReward = runtime.Grant(7); }
+                    catch (OverflowException error) { throw new InvalidDataException("Invalid reward result", error); }
+                    if (runtime.StartupReward < 0) throw new InvalidDataException("Negative reward");
                     return runtime;
                 }
                 catch { runtime.Dispose(); throw; }
@@ -94,7 +99,7 @@ namespace GGFramework.Demo
             }
             token.ThrowIfCancellationRequested();
             var active = manager.Active;
-            return (active.Files.Version, active.Runtime.Payload, active.Runtime.Coins, active.Runtime.Grant(7));
+            return (active.Files.Version, active.Runtime.Payload, active.Runtime.Coins, active.Runtime.StartupReward);
         }
 
         private static async Task ExerciseSets(string server, string root, List<string> passed, CancellationToken token)

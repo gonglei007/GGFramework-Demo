@@ -19,6 +19,7 @@ namespace GGFramework.Demo
         [JsonProperty("maxRecoveryRetries")] public int MaxRecoveryRetries { get; private set; } = 3;
         [JsonProperty("recoveryDelayMs")] public int RecoveryDelayMs { get; private set; } = 650;
 
+        [JsonProperty("useInstallationBucket")] public bool UseInstallationBucket { get; private set; }
         [JsonProperty("protection")] public GGFramework.GGHotUpdate.ReleaseProtection Protection { get; private set; }
         public Uri UpdateEndpoint { get; private set; }
 
@@ -26,7 +27,21 @@ namespace GGFramework.Demo
         {
             var asset = Resources.Load<TextAsset>("FrameworkShowcase/StartupSettings");
             if (!asset) throw new InvalidDataException("StartupSettings.json is missing.");
-            return Parse(asset.text);
+            var settings = Parse(asset.text);
+            if (settings.Environment == "protected" && settings.UseInstallationBucket)
+            {
+                var policy = settings.Protection;
+                string key = $"GGHotUpdate.Bucket/{policy.channel}/{policy.platform}";
+                int bucket = PlayerPrefs.GetInt(key, -1);
+                if (bucket < 0 || bucket >= 100)
+                {
+                    bucket = new System.Random(Guid.NewGuid().GetHashCode()).Next(100);
+                    PlayerPrefs.SetInt(key, bucket);
+                    PlayerPrefs.Save();
+                }
+                policy.bucket = bucket;
+            }
+            return settings;
         }
 
         public static StartupShowcaseSettings Parse(string json)

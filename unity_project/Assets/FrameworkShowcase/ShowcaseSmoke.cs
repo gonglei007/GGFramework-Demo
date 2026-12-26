@@ -75,10 +75,13 @@ namespace GGFramework.Demo
                 "Groups last handle evicts a mixed legacy entry", passed);
         }
 
-        public static IEnumerator Run(FrameworkShowcase demo, Action<bool, string> finished)
+        public static IEnumerator Run(FrameworkShowcase demo, Action<bool, string> finished) =>
+            Run(demo, finished, null);
+
+        public static IEnumerator Run(FrameworkShowcase demo, Action<bool, string> finished, Action<float> hotProgress)
         {
             var passed = new List<string>();
-            return RunExercise(Exercise(demo, passed), passed, finished);
+            return RunExercise(Exercise(demo, passed, hotProgress), passed, finished);
         }
 
         internal static IEnumerator RunExercise(IEnumerator exercise, List<string> passed, Action<bool, string> finished)
@@ -117,9 +120,10 @@ namespace GGFramework.Demo
         }
 
         // Count only completed checks as progress. A stalled transfer still fails after 40s.
-        private static IEnumerator WaitForHotUpdate(FrameworkShowcase demo)
+        private static IEnumerator WaitForHotUpdate(FrameworkShowcase demo, Action<float> hotProgress)
         {
-            float deadline = Time.realtimeSinceStartup + 240;
+            float started = Time.realtimeSinceStartup;
+            float deadline = started + 240;
             float stalled = Time.realtimeSinceStartup + 40;
             int completed = 0;
             while (demo.HotUpdateBusy)
@@ -130,6 +134,7 @@ namespace GGFramework.Demo
                 {
                     completed = checks.Count;
                     stalled = now + 40;
+                    hotProgress?.Invoke(now - started);
                 }
                 if (now > deadline || now > stalled)
                 {
@@ -140,7 +145,7 @@ namespace GGFramework.Demo
             }
         }
 
-        private static IEnumerator Exercise(FrameworkShowcase demo, List<string> passed)
+        private static IEnumerator Exercise(FrameworkShowcase demo, List<string> passed, Action<float> hotProgress)
         {
             Check(!demo.ChangeFlow(FrameworkShowcase.Flow.Running), "FSM guard rejects without coins", passed);
             demo.PublishCoin();
@@ -233,7 +238,7 @@ namespace GGFramework.Demo
             yield return ExerciseLegacyPackageDownloads(System.IO.Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles"), passed);
 
             demo.RunHotUpdate();
-            yield return WaitForHotUpdate(demo);
+            yield return WaitForHotUpdate(demo, hotProgress);
             if (!demo.HotUpdateSucceeded) throw new Exception(demo.HotUpdateReport);
             passed.AddRange(demo.HotUpdateChecks);
 

@@ -68,6 +68,10 @@ namespace GGFramework.Demo
                     RestoreOnStaleGrant = allowFallback };
                 try { await manager.UpdateAsync(endpoint, options, token); }
                 catch (IOException) when (allowFallback && manager.Active != null) { }
+                catch (IOException) when (allowFallback && manager.PersistenceError == null && !policy.requireOnline)
+                {
+                    if (!await TryPackaged()) throw;
+                }
                 catch (InvalidDataException) when (allowFallback && manager.Active != null) { }
                 catch
                 {
@@ -75,6 +79,16 @@ namespace GGFramework.Demo
                     if (manager.Active != null) manager.AbandonStartup();
                     throw;
                 }
+                async Task<bool> TryPackaged()
+                {
+                    // Optional TextAsset packaged by the host alongside the extracted release tree.
+                    var grant = Resources.Load<TextAsset>("FrameworkShowcase/BootstrapGrant");
+                    if (!grant) return false;
+                    await manager.InstallBootstrapAsync(Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles", "Releases"),
+                        grant.text, token, options);
+                    return manager.Active != null;
+                }
+                if (allowFallback && manager.Active == null) await TryPackaged();
                 var active = manager.Active ?? throw new InvalidDataException("No eligible release for this client");
                 var lease = new StartupLease(manager, () => token.IsCancellationRequested || authenticationFailed?.Invoke() == true);
                 if (token.IsCancellationRequested)
@@ -82,7 +96,7 @@ namespace GGFramework.Demo
                     lease.Dispose();
                     token.ThrowIfCancellationRequested();
                 }
-                var result = (active.Files.Version, active.Runtime.Payload, active.Runtime.Coins, active.Runtime.Grant(7));
+                var result = (active.Files.Version, active.Runtime.Payload, active.Runtime.Coins, active.Runtime.StartupReward);
                 handoff(lease.Confirm, lease);
                 return result;
             }
@@ -107,7 +121,7 @@ namespace GGFramework.Demo
                 Dir(scenario), "1.2.3", new[] { "table", "bundle", "asset" },
                 (view, _) => Task.FromResult(RewardContent.Open(view)), null, policy, e => { events.Add(e.Stage); transferred += e.PayloadBytes; });
             string Grant(string id, int sequence, string[] withdrawn = null, int rollout = 100,
-                string channel = "qa", int validity = 3600, string platform = "demo")
+                string channel = "qa", int validity = 3600, string platform = "demo", bool stable = false, ReleaseInfo lua = null)
             {
                 var file = Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles", "Releases", "release-sets", (id == "v3" ? "v1" : id) + ".json");
                 var set = JsonUtility.FromJson<ReleaseSet>(File.ReadAllText(file));
@@ -115,9 +129,15 @@ namespace GGFramework.Demo
                 var baseUrl = new Uri(server + "hot-update/releases/release-sets/");
                 foreach (var group in set.groups)
                     group.dataUrlList = group.dataUrlList.Select(x => new Uri(baseUrl, x).AbsoluteUri).ToArray();
+                var baseline = stable ? JsonUtility.FromJson<ReleaseSet>(File.ReadAllText(
+                    Path.Combine(Path.GetDirectoryName(file), "v1.json"))) : null;
+                if (baseline != null)
+                    foreach (var group in baseline.groups)
+                        group.dataUrlList = group.dataUrlList.Select(x => new Uri(baseUrl, x).AbsoluteUri).ToArray();
+                if (lua != null) set.groups[Array.FindIndex(set.groups, group => group.group == "asset")] = lua;
                 var raw = Encoding.UTF8.GetBytes(JsonUtility.ToJson(new ReleaseGrant
                 {
-                    keyId = key.id, release = set, channel = channel, platform = platform, sequence = sequence,
+                    keyId = key.id, release = set, stable = baseline, channel = channel, platform = platform, sequence = sequence,
                     revoked = withdrawn ?? Array.Empty<string>(), rollout = rollout,
                     expiresUtc = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + validity
                 }));
@@ -136,6 +156,72 @@ namespace GGFramework.Demo
             }
 
             string a = Grant("v1", 1), b = Grant("v2", 2);
+            foreach (int rate in new[] { 0, 10 })
+            {
+                using (var fresh = Open("stable-" + rate))
+                {
+                    if (await Install(fresh, Grant("v2", 3, rollout: rate, stable: true)) != UpdateStatus.Installed ||
+                        !fresh.Active.Runtime.Matches(1)) throw new InvalidDataException("Stable lane missing");
+                    fresh.ConfirmHealthy();
+                }
+                using var reopened = Open("stable-" + rate);
+                if (!await reopened.RestoreAsync(token) || !reopened.Active.Runtime.Matches(1))
+                    throw new InvalidDataException("Stable proof lost");
+                reopened.ConfirmHealthy();
+            }
+            ShowcaseSmoke.Check(events.Contains("stable"), "Release cold rollout miss and pause install the signed stable baseline", passed);
+            using (var fresh = Open("canary"))
+            {
+                ShowcaseSmoke.Check(await Install(fresh, Grant("v2", 3, rollout: 41, stable: true)) == UpdateStatus.Installed &&
+                    fresh.Active.Runtime.StartupReward == 14, "Release eligible cold startup installs the canary and verifies its business result", passed);
+                fresh.ConfirmHealthy();
+            }
+            string packaged = Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles", "Releases");
+            using (var fresh = Open("packaged"))
+            {
+                if (!await fresh.InstallBootstrapAsync(packaged, a, token) || !fresh.Active.Runtime.Matches(1))
+                    throw new InvalidDataException("Missing packaged content");
+                fresh.ConfirmHealthy();
+                await Install(fresh, Grant("v2", 3, new[] { "v1" }, rollout: 0));
+                bool blocked = false;
+                try { await fresh.InstallBootstrapAsync(packaged, a, token); }
+                catch (InvalidDataException) { blocked = true; }
+                ShowcaseSmoke.Check(blocked && fresh.Active == null && events.Contains("bootstrap"), "Release signed packaged bootstrap works offline and cannot override a withdrawal", passed);
+            }
+            using (var first = Open("temporary-io"))
+            {
+                await Install(first, a);
+                first.ConfirmHealthy();
+            }
+            using (var interrupted = new HotUpdateManager<RewardContent>(Dir("temporary-io"), "1.2.3",
+                new[] { "table", "bundle", "asset" }, (view, _) => view.Version == "v1"
+                    ? throw new IOException("Temporary factory error") : Task.FromResult(RewardContent.Open(view)), null, policy))
+            {
+                if (await Install(interrupted, b) != UpdateStatus.Installed || !(interrupted.RecoveryError is IOException))
+                    throw new InvalidDataException("Missing transient recovery failure");
+            }
+            using (var second = Open("temporary-io"))
+                if (!await second.RestoreAsync(token) || second.Active.Files.Version != "v2")
+                    throw new InvalidDataException("Missing second attempt");
+            using (var rescue = Open("temporary-io"))
+            {
+                ShowcaseSmoke.Check(await rescue.RestoreAsync(token) && rescue.Active.Runtime.Matches(1), "Release transient factory IO preserves the last healthy set after two failed starts", passed);
+                rescue.ConfirmHealthy();
+            }
+            using (var challenge = Open("business-probe"))
+            {
+                await Install(challenge, a);
+                challenge.ConfirmHealthy();
+                string selector = Path.Combine(Dir("business-probe"), "release-selection.json");
+                string before = File.ReadAllText(selector);
+                var bad = origin.Group("asset", "v2", new Dictionary<string, byte[]>
+                {
+                    ["Hotfix/Reward_HF.lua"] = Encoding.UTF8.GetBytes("Reward_HF = { Grant = function(n) return nil end }")
+                });
+                ShowcaseSmoke.Check(await Refused(challenge, Grant("v2", 2, lua: bad)) &&
+                    challenge.Active.Runtime.Matches(1) && File.ReadAllText(selector) == before &&
+                    events.Contains("factory-failed"), "Release runtime Lua call failure rejects the candidate before selector commit", passed);
+            }
             using (var m = Open("trust"))
             {
                 var modified = JsonUtility.FromJson<SignedRelease>(a);

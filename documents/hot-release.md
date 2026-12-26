@@ -20,6 +20,44 @@
 
 要复现临时回退，请按[体验步骤](#体验步骤)运行 **Run Smoke Tests**，对照 [preview.5 可靠性回归](#preview5-可靠性回归)中的「在线确认内存回退」。[主记录失败](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html#persist-write)时业务运行 v1，磁盘仍首选 v2。存储恢复并成功提交后，连续两次离线重开都选择 v1。
 
+## preview.9 本地验收
+
+Demo 通过 UPM 直接引用 [GGHotUpdate 和 GGHotUpdate.Editor 的两个 preview.9 Git 标签](#upm-安装来源)。下方记录使用与 GitHub Release 附件相同的本地归档。
+
+| 操作 | 必须观察到的结果 |
+| --- | --- |
+| 在空目录分别以 0%、10% 放量启动，桶号 40 | 安装签名内的稳定 v1，重开仍能验签恢复 |
+| 相同桶号，放量改为 41% | 安装灰度 v2，候选 VM 在提交前计算 Grant(7) = 14 |
+| 从随包的完整文件树和全量签名授权安装 v1，再撤回 v1 | 可以离线安装，撤回后不能重新安装同一基线 |
+| 已确认 v1，模拟读取失败并安装 v2，连续两次不确认就退出 | 第三次离线重开仍能加载 v1 的表、Bundle 和 Lua |
+| 签名合法的脚本可加载，Grant 返回 nil | 候选失败，磁盘选择记录不变，旧 VM 可继续调用 |
+| 首镜像清单正常，50 个不同文件全部缺失 | 串行回归仅切换两次，后续直接访问备用镜像 |
+
+Editor 和 Windows Player 各自要求 96 条 Release 断言。Android 的 102 条热更相关断言还包含其他下载和 HTTP 检查，只有实际运行客户端才能产生这些断言的设备证据。
+
+### 接入受保护环境
+
+按下方预发示例配置 HTTPS 和公钥。可在 StartupSettings 顶层设置 `"useInstallationBucket": true`。Demo 按渠道、平台为本次安装生成并保存 0–99 的桶号。关闭该开关时采用示例的固定 bucket，便于复现边界。分桶只用于放量。
+
+可选包内恢复使用 `Resources/FrameworkShowcase/BootstrapGrant.json`，内容为已签名的全量授权。授权指向的分组文件位于 `ShowcaseBundles/Releases/<group>/<version>/`，Android 需将这些文件列入解包索引。勿在包内放置私钥。Demo 不分发真实业务的授权，自动化通过临时密钥和相同的文件结构验证此路径。allowFallback 开启且在线检查遇到 I/O 问题或没有可用版本时才尝试基线。要求联网且尚未验签时不能使用。签名错误或过期应进入修复流程。
+
+### 本次本地复验记录
+
+Unity 6000.7.0f1 使用隔离工程。运行时归档 SHA-256 前十位为 `7835d585b6`，编辑器为 `608b0d31ea`。本次包含 JSON 发布配置与预览窗口。Windows 和 Android 分别核对了两个归档、UPM 解包文件与源码，并对照 v1、v2 的 JSON 配置和构建入口。其余锁定 Git 依赖使用本机镜像。
+
+| 本地检查 | 实测结果 |
+| --- | --- |
+| Demo 全流程 | 11 个阶段通过，EditMode 309/309，PlayMode 15/15，无跳过 |
+| Editor / Windows Player | 冒烟 236 / 235 条，Release 各 96 条且内容和顺序一致，启动各 90 条。生命周期每轮 44 条，Player UGUI 14 条 |
+| Android 开发 APK | 与 Windows 同一隔离快照。ARM64、IL2CPP、签名、libtolua.so、96 个样例文件及内嵌版本两次核验一致。APK SHA-256 为 `29769ee1f8f179fb955cdf96cad359c997c7d5995847bb96c82cbfcfb213aefa` |
+| 性能和结算 | Windows x64 Mono 开发版采样 32 个区块，每区块 100 帧。1 个 Player 与 3 个服务进程完成 11 项观测、3 张回执，余额 21 |
+| 发布与下载 | 用 JSON 配置生成实际资源，回环 HTTP 验证 v1 全量、v2 灰度、全量、暂停和撤回，五步均通过 Range 206 检查。1000 文件演练中，404、503 和显式关闭连接的 503 分别切换 3、1、1 次，基础重试均为 0 |
+| 工具与文档 | GGResource 28 项、Demo 35 项、文档锁文件 2 项通过。交互架构图在 1440、375、320 像素宽度完成场景或恢复检查 |
+
+早期快照曾触发 Editor 冒烟总超时。普通检查保留 100 秒预算，只有新增热更断言通过时才单独计入已用的热更时间。热更仍受 240 秒总限和 40 秒无进展限制。合入 JSON 发布工具后，首次运行在热更之前的 HttpDNS 拒绝响应检查中超时。相同快照按相同阈值从头复跑通过。
+
+旧 APK 的内嵌版本对应合并前的快照，已排除。本表采用合并后重新构建的 APK。制品验收通过后，Unity 临时数据库占用导致脚本在清理目录时返回 1。已单独重试清理并重新校验保留的 APK。本地未运行 USB 真机、生产 CDN 或远端 CI。包内恢复使用临时签名夹具，生产接入仍需准备业务授权与完整基线。
+
 ## preview.8 验收
 
 当时的 Demo 通过 UPM 从 GGResource 的两个 preview.8 Git 标签安装运行时和编辑器包。下方本地结果使用与 Release 附件相同的归档。最新 [UPM 安装来源](#upm-安装来源)已包含编辑器发布窗口，首次打开工程时需要能访问 GitHub。
@@ -100,7 +138,9 @@ APK SHA-256 为 `a96c8bcc1a2f3337eb696f900fd791412a004588e59e71a8221ad22dd8e3c0b
 
 ## UPM 安装来源
 
-运行时继续固定到 preview.8 的[提交 91a73f2](https://github.com/gonglei007/GGFramework-GGResource/commit/91a73f2018767203aa2a4f7c19806d921ebb4505)。编辑器包固定到包含[发布管理器](https://github.com/gonglei007/GGFramework-GGResource/blob/d869c8f184febe2f8f091a21d5a2dda0acb7cc30/documents/release-manager.md)的 Git 提交。原 [Editor preview.8 标签](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.8) 仅适用于旧入口。
+下表列出 Demo 的 UPM 依赖。本地验收使用下方打包命令生成的归档。
+
+运行时和编辑器标签均锁定到 [GGResource 79dbcf7](https://github.com/gonglei007/GGFramework-GGResource/commit/79dbcf79ed9ba4ed2408f26563937f18264c497d)，包含 [JSON 发布管理器](https://github.com/gonglei007/GGFramework-GGResource/blob/79dbcf79ed9ba4ed2408f26563937f18264c497d/documents/release-manager.md)。
 
 若需联调未发布的改动，可在同级目录检出 GGFramework-GGResource，在 Demo 根目录执行以下命令。它会将两个包切换为本地归档，提交前请恢复 Git 引用。
 
@@ -112,8 +152,8 @@ python tools/pack-hot-update.py --use-local-hot-update
 
 | 包 | UPM 来源 | 用途 |
 | --- | --- | --- |
-| GGHotUpdate | [hotupdate-v0.1.0-preview.8](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.8) | 受保护激活、启动恢复与整套回滚 |
-| GGHotUpdate.Editor | [d869c8f](https://github.com/gonglei007/GGFramework-GGResource/commit/d869c8f184febe2f8f091a21d5a2dda0acb7cc30) | JSON 规则、差异预览、版本集发布与兼容范围预检 |
+| GGHotUpdate | [hotupdate-v0.1.0-preview.9](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.9) | 受保护激活、启动恢复与整套回滚 |
+| GGHotUpdate.Editor | [hotupdate-editor-v0.1.0-preview.9](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.9) | JSON 规则、差异预览、版本集发布与兼容范围预检 |
 | GGNetwork Transport | [preview.6 传输层](https://github.com/gonglei007/GGFramework-GGNetwork/releases/tag/transport-v0.1.0-preview.6) | 流式写盘、分段请求与响应限制 |
 | GGLua | [lua-v0.1.0-preview.1](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/lua-v0.1.0-preview.1) | 由 Demo 的 ToLua 插件提供解释器 |
 

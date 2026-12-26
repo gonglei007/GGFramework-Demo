@@ -13,7 +13,7 @@ Windows 的 11 个阶段由 `results.json` 单独记录。Android 构建是同�
 
 ## 真机记录边界
 
-当前每轮要求 90 条启动断言和 96 条热更相关断言。请保留本地同次构建的 `public/android.json` 与 `phone.json`。后者包含已安装 APK 摘要、进程号、停止标志与卸载结果。仅限授权测试机，不上传序列号或私有日志。详见[证据登记和待测项](https://github.com/gonglei007/GameDevMind/blob/main/docs/工程专题/GGFramework完整业务流程与真机验证.md#真机复测)。
+当前每轮要求 90 条启动断言和 102 条热更相关断言。请保留本地同次构建的 `public/android.json` 与 `phone.json`。后者包含已安装 APK 摘要、进程号、停止标志与卸载结果。仅限授权测试机，不上传序列号或私有日志。详见[证据登记和待测项](https://github.com/gonglei007/GameDevMind/blob/main/docs/工程专题/GGFramework完整业务流程与真机验证.md#真机复测)。
 
 从 GGHotUpdate preview.4 起，Android 回环服务的资源索引包含增量 ZIP。APK 检查器要求 table、bundle、asset 三个 v2 描述符都指向 v1 基线，并逐一比对包内 delta.zip 的长度与 SHA-256。运行时的断点、错误响应和限并发验证见[下载回归](hot-release.md)。
 

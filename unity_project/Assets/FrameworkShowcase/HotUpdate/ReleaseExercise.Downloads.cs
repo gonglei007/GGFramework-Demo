@@ -204,6 +204,18 @@ namespace GGFramework.Demo
                     "Release avoids a failed primary across fifty nested payloads with one mirror switch", passed);
             }
 
+            using (var replica = new TransferOrigin { Mode = "missing" })
+            using (var m = Open("lagging", "asset"))
+            {
+                var files = Enumerable.Range(0, 50).ToDictionary(i => "sub/x" + i, i => Bytes(i + 8));
+                replica.Publish("v1", replica.Group("asset", "v1", files, true));
+                var options = new UpdateOptions { Concurrency = 1, RetryBudget = 0, MirrorSwitchBudget = 2 };
+                ShowcaseSmoke.Check(await m.UpdateAsync(replica.Endpoint, options, token) == UpdateStatus.Installed &&
+                    files.Keys.Sum(k => replica.Count("/first/asset/" + k)) == 2 &&
+                    files.Keys.All(k => replica.Count("/asset/" + k) == 1),
+                    "Release repeated 404 responses cool a lagging replica across fifty payloads", passed);
+            }
+
             foreach (string mode in new[] { "missing", "huge", "auth" })
             {
                 using var server = new TransferOrigin { Mode = mode };

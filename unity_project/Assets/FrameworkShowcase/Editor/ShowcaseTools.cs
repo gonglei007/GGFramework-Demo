@@ -197,7 +197,7 @@ namespace GGFramework.Demo.Editor
         {
             if (!SessionState.GetBool(SmokeKey, false)) { EditorApplication.update -= Watchdog; return; }
             EditorApplication.QueuePlayerLoopUpdate();
-            if (EditorApplication.timeSinceStartup > deadline) Finish(false, "Smoke watchdog timeout (100s).");
+            if (EditorApplication.timeSinceStartup > deadline) Finish(false, "Smoke watchdog timeout (100s plus observed hot update progress).");
         }
 
         private static void OnPlayModeChanged(PlayModeStateChange state)
@@ -214,7 +214,11 @@ namespace GGFramework.Demo.Editor
                 }
                 var demo = UnityEngine.Object.FindFirstObjectByType<FrameworkShowcase>();
                 if (demo == null) { Finish(false, "Showcase scene failed to initialize."); return; }
-                demo.StartCoroutine(ShowcaseSmoke.Run(demo, Finish));
+                // The hot-update suite has its own 240s hard limit and 40s stall check.
+                // Credit elapsed time only when new assertions arrive, never on idle frames.
+                double ordinaryDeadline = deadline;
+                demo.StartCoroutine(ShowcaseSmoke.Run(demo, Finish, elapsed =>
+                    deadline = ordinaryDeadline + Math.Min(240, elapsed)));
             }
             if (state == PlayModeStateChange.EnteredEditMode)
             {

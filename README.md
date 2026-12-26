@@ -2,7 +2,9 @@
 
 **Unity 游戏客户端开发者体验大厅**
 
-[热更新 preview.8 验收](documents/hot-release.md#preview8-验收)通过 UPM 直接引用 GGHotUpdate 和 GGHotUpdate.Editor 的 preview.8 Git 标签，覆盖启动确认、主镜像故障和撤回双写失败。
+[热更新 preview.9 本地验收](documents/hot-release.md#preview9-本地验收)覆盖新安装灰度分流、签名包内基线、临时 I/O 失败后的整体恢复、镜像批量缺件和 Lua 提交前验证。
+
+Demo 通过 UPM 直接引用 [GGHotUpdate](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.9) 和 [GGHotUpdate.Editor](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.9) 的 preview.9 标签。首次打开工程需要能访问 GitHub。[preview.8 历史验收](documents/hot-release.md#preview8-验收)覆盖启动确认、主镜像故障和撤回双写失败。
 
 [热更新 preview.7 验证](documents/hot-release.md#preview7-生产保护验证)记录了启动隔离、撤回恢复和健康版本保留。Transport 仍使用 preview.6。[在线体验](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html) · [查看双图](#基础与资源)
 
@@ -54,6 +56,8 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 </details>
 
 ## 体验模块
+
+[热更新发布管理器](documents/hot-release.md#用-json-发布三组资源) 支持在 Unity 编辑器中预览和发布配置表、Bundle 与 Lua。先运行 `GGFramework/Demo/Build Sample Bundles`，再从 `GGFramework/Demo/Hot Update` 依次打开 v1、v2 配置。
 
 按实际界面找入口。左侧选择功能页，右侧向下滚动可以看到同页的其他示例。
 

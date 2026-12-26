@@ -24,31 +24,31 @@
       "hash": "612b956ad348851c8afccf3b1899fc3fa4f208ae"
     },
     "com.gonglei.ggframework.ggclient.flow": {
-      "version": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientFlow#flow-v0.1.0-preview.2",
+      "version": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientFlow#flow-v0.1.0-preview.3",
       "depth": 0,
       "source": "git",
       "dependencies": {
-        "com.gonglei.ggframework.ggclient.runtime": "0.1.2"
+        "com.gonglei.ggframework.ggclient.runtime": "0.1.3"
       },
-      "hash": "22f449fab20a59c8c44c1c653dff9074980e396d"
+      "hash": "284b9b17d03226c0cd9bedf2b5a51b06eb379ca0"
     },
     "com.gonglei.ggframework.ggclient.recovery": {
-      "version": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientRecovery#recovery-v0.1.0-preview.2",
+      "version": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientRecovery#recovery-v0.1.0-preview.3",
       "depth": 0,
       "source": "git",
       "dependencies": {
-        "com.gonglei.ggframework.ggclient.runtime": "0.1.2"
+        "com.gonglei.ggframework.ggclient.runtime": "0.1.3"
       },
-      "hash": "22f449fab20a59c8c44c1c653dff9074980e396d"
+      "hash": "284b9b17d03226c0cd9bedf2b5a51b06eb379ca0"
     },
     "com.gonglei.ggframework.ggclient.runtime": {
-      "version": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientRuntime#runtime-v0.1.2",
+      "version": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientRuntime#runtime-v0.1.3",
       "depth": 0,
       "source": "git",
       "dependencies": {
         "com.gonglei.ggframework.core": "0.4.0-preview.3"
       },
-      "hash": "22f449fab20a59c8c44c1c653dff9074980e396d"
+      "hash": "284b9b17d03226c0cd9bedf2b5a51b06eb379ca0"
     },
     "com.gonglei.ggframework.ggclient.startup": {
       "version": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientStartup#7c3f47e9ca44938930c9030b869ed7c4409cc77c",
@@ -69,7 +69,7 @@
       "hash": "594e914e028749bb8a80cf11234a88ebeee1644b"
     },
     "com.gonglei.ggframework.gghotupdate": {
-      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/HotUpdate#hotupdate-v0.1.0-preview.8",
+      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/HotUpdate#hotupdate-v0.1.0-preview.9",
       "depth": 0,
       "source": "git",
       "dependencies": {
@@ -79,16 +79,17 @@
         "com.unity.modules.jsonserialize": "1.0.0",
         "com.unity.modules.unitywebrequest": "1.0.0"
       },
-      "hash": "91a73f2018767203aa2a4f7c19806d921ebb4505"
+      "hash": "79dbcf79ed9ba4ed2408f26563937f18264c497d"
     },
     "com.gonglei.ggframework.gghotupdate.editor": {
-      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/HotUpdate.Editor#hotupdate-editor-v0.1.0-preview.8",
+      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/HotUpdate.Editor#hotupdate-editor-v0.1.0-preview.9",
       "depth": 0,
       "source": "git",
       "dependencies": {
-        "com.gonglei.ggframework.gghotupdate": "0.1.0-preview.8"
+        "com.unity.nuget.newtonsoft-json": "3.2.2",
+        "com.gonglei.ggframework.gghotupdate": "0.1.0-preview.9"
       },
-      "hash": "91a73f2018767203aa2a4f7c19806d921ebb4505"
+      "hash": "79dbcf79ed9ba4ed2408f26563937f18264c497d"
     },
     "com.gonglei.ggframework.gglua": {
       "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/Lua#lua-v0.1.0-preview.1",
@@ -117,11 +118,11 @@
       "hash": "87067bb990c117f3ac656421df4d5353e82c03c8"
     },
     "com.gonglei.ggframework.ggnetwork.websocket": {
-      "version": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/GGNetwork/Packages/com.gonglei.ggframework.ggnetwork.websocket#websocket-v0.1.0-preview.2",
+      "version": "https://github.com/gonglei007/GGFramework-GGNetwork.git?path=/GGNetwork/Packages/com.gonglei.ggframework.ggnetwork.websocket#websocket-v0.1.0-preview.3",
       "depth": 0,
       "source": "git",
       "dependencies": {},
-      "hash": "f4d6a4f0d26e77d4a8e1508ea1c363fe71b2027c"
+      "hash": "66fe494ebebf26177af9da286a8ec76da3b13292"
     },
     "com.gonglei.ggframework.ggrendering.effects": {
       "version": "https://github.com/gonglei007/GGFramework-GGRendering.git?path=/Effects#1d0365a98800b71782f2237b720e64a0d61dd93b",
@@ -135,11 +136,11 @@
       "hash": "1d0365a98800b71782f2237b720e64a0d61dd93b"
     },
     "com.gonglei.ggframework.ggresource.groups": {
-      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/GGResource/Packages/com.gonglei.ggframework.ggresource.groups#groups-v0.1.0-preview.3",
+      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/GGResource/Packages/com.gonglei.ggframework.ggresource.groups#groups-v0.1.0-preview.4",
       "depth": 0,
       "source": "git",
       "dependencies": {},
-      "hash": "cbb13b0075c82875791f8caee5030547a80f8483"
+      "hash": "23666d35260333ef1fb18737ce052e4328cac673"
     },
     "com.gonglei.ggframework.ggresource.nativebundles": {
       "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/GGResource/Packages/com.gonglei.ggframework.ggresource.nativebundles#666856737c5a4653ebd8dcea181aae4edcd69c79",

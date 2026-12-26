@@ -1,6 +1,7 @@
 .vsconfig
 unity_project/Library
 unity_project/output
+unity_project/Build/ShowcaseReleases/
 unity_project/obj
 unity_project/Assets/StreamingAssets
 unity_project/.vs

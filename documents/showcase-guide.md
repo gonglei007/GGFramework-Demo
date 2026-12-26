@@ -148,7 +148,7 @@ Lua 页每次创建并释放独立解释器，只运行基础 Lua 规则，不�
 
 先执行 **GGFramework → Demo → Build Sample Bundles**，再执行 **Run Smoke Tests** 进入 Play Mode，
 执行实际 API 操作并在结束后退出 Play Mode。结果写入 `unity_project/Logs/showcase-smoke-results.txt`。
-失败时查看已通过项目和失败原因。单步异步等待默认为 15 秒，热更新保留 40 秒无进展和 240 秒总时限。Editor 综合冒烟按通过的断言计进度，100 秒无新增或总耗时达到 300 秒均失败。启动冒烟仍以 100 秒为上限。
+失败时包含已通过项目和失败原因；单步异步等待有 15 秒超时，总体有 100 秒看门狗。
 不要在尚未保存的活动播放会话中执行此命令。
 
 Windows PowerShell 批处理示例（从仓库根执行）：

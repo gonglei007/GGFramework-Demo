@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "output": "Build/ShowcaseReleases",
+  "version": "v2",
+  "groups": [
+    {
+      "group": "table",
+      "version": "v2",
+      "source": "Library/ShowcaseReleaseInputs/v2/table",
+      "include": [
+        "*.csv",
+        "shared.txt"
+      ],
+      "exclude": [
+        "**/debug/**",
+        "**/*.bak"
+      ],
+      "clients": [
+        "1.2.*",
+        "1.3.*"
+      ],
+      "zip": true
+    },
+    {
+      "group": "bundle",
+      "version": "v2",
+      "source": "Library/ShowcaseReleaseInputs/v2/bundle",
+      "include": [
+        "showcasehotfix-v2",
+        "manifest.dat"
+      ],
+      "exclude": [
+        "**/debug/**",
+        "**/*.bak"
+      ],
+      "clients": [
+        "1.2.*",
+        "1.3.*"
+      ],
+      "zip": false
+    },
+    {
+      "group": "asset",
+      "version": "v2",
+      "source": "Library/ShowcaseReleaseInputs/v2/asset",
+      "include": [
+        "Hotfix/**/*.lua",
+        "shared.txt"
+      ],
+      "exclude": [
+        "**/debug/**",
+        "**/*.bak"
+      ],
+      "clients": [
+        "1.2.*",
+        "1.3.*"
+      ],
+      "zip": false
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 {
   "testables": [
+    "com.gonglei.ggframework.gghotupdate.editor",
     "com.gonglei.ggframework.ggdata.config",
     "com.gonglei.ggframework.ggclient.runtime",
     "com.gonglei.ggframework.ggclient.flow",
@@ -16,7 +17,7 @@
   ],
   "dependencies": {
     "com.gonglei.ggframework.gghotupdate": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/HotUpdate#hotupdate-v0.1.0-preview.8",
-    "com.gonglei.ggframework.gghotupdate.editor": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/HotUpdate.Editor#hotupdate-editor-v0.1.0-preview.8",
+    "com.gonglei.ggframework.gghotupdate.editor": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/HotUpdate.Editor#d869c8f184febe2f8f091a21d5a2dda0acb7cc30",
     "com.gonglei.ggframework.gglua": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/Lua#lua-v0.1.0-preview.1",
     "com.gonglei.ggframework.ggdata.config": "https://github.com/gonglei007/GGFramework-GGData.git?path=/Config#config-v0.1.0-preview.1",
     "com.gonglei.ggframework.ggclient.runtime": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientRuntime#runtime-v0.1.2",

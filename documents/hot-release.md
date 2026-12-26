@@ -22,7 +22,7 @@
 
 ## preview.8 验收
 
-Demo 通过 UPM 从 [GGResource 的两个 preview.8 Git 标签](#upm-安装来源)直接安装运行时和编辑器包。首次打开工程时需要能访问 GitHub。下方本地结果使用与 Release 附件相同的归档。
+当时的 Demo 通过 UPM 从 GGResource 的两个 preview.8 Git 标签安装运行时和编辑器包。下方本地结果使用与 Release 附件相同的归档。最新 [UPM 安装来源](#upm-安装来源)已包含编辑器发布窗口，首次打开工程时需要能访问 GitHub。
 
 | 验证步骤 | 应观察到的结果 |
 | --- | --- |
@@ -100,7 +100,7 @@ APK SHA-256 为 `a96c8bcc1a2f3337eb696f900fd791412a004588e59e71a8221ad22dd8e3c0b
 
 ## UPM 安装来源
 
-两个 Git 标签分别定位 HotUpdate 和 HotUpdate.Editor 子目录，锁文件均指向[提交 91a73f2](https://github.com/gonglei007/GGFramework-GGResource/commit/91a73f2018767203aa2a4f7c19806d921ebb4505)。
+运行时继续固定到 preview.8 的[提交 91a73f2](https://github.com/gonglei007/GGFramework-GGResource/commit/91a73f2018767203aa2a4f7c19806d921ebb4505)。编辑器包固定到包含[发布管理器](https://github.com/gonglei007/GGFramework-GGResource/blob/d869c8f184febe2f8f091a21d5a2dda0acb7cc30/documents/release-manager.md)的 Git 提交。原 [Editor preview.8 标签](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.8) 仅适用于旧入口。
 
 若需联调未发布的改动，可在同级目录检出 GGFramework-GGResource，在 Demo 根目录执行以下命令。它会将两个包切换为本地归档，提交前请恢复 Git 引用。
 
@@ -113,7 +113,7 @@ python tools/pack-hot-update.py --use-local-hot-update
 | 包 | UPM 来源 | 用途 |
 | --- | --- | --- |
 | GGHotUpdate | [hotupdate-v0.1.0-preview.8](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.8) | 受保护激活、启动恢复与整套回滚 |
-| GGHotUpdate.Editor | [hotupdate-editor-v0.1.0-preview.8](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.8) | 版本集构建与兼容范围预检 |
+| GGHotUpdate.Editor | [d869c8f](https://github.com/gonglei007/GGFramework-GGResource/commit/d869c8f184febe2f8f091a21d5a2dda0acb7cc30) | JSON 规则、差异预览、版本集发布与兼容范围预检 |
 | GGNetwork Transport | [preview.6 传输层](https://github.com/gonglei007/GGFramework-GGNetwork/releases/tag/transport-v0.1.0-preview.6) | 流式写盘、分段请求与响应限制 |
 | GGLua | [lua-v0.1.0-preview.1](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/lua-v0.1.0-preview.1) | 由 Demo 的 ToLua 插件提供解释器 |
 
@@ -193,6 +193,21 @@ Unity 6000.7.0f1 Windows Editor Play Mode，前后两版均使用回环 HTTP、�
 | 撤销 Lua 组授权或更新时拒绝所有组 | 工厂调用次数证明被拒绝的版本未加载，手动回滚同样遵守授权 |
 
 Android APK 静态检查还要求 baseline、v1、v2 三份描述符均有完整的三个组和正确的客户端范围。此处通过切换管理器的客户端版本模拟 APK 升级，未执行手机覆盖安装。设备运行是独立步骤。
+
+## 用 JSON 发布三组资源
+
+1. 在 Unity 6000.7.0f1 运行 `GGFramework/Demo/Build Sample Bundles`。构建器生成真实 Bundle 和 manifest.dat、CSV、Lua，保留两套输入在 `Library/ShowcaseReleaseInputs/`。重建会刷新样例输入，需要长期保留的修改请放在自己的源目录。
+2. 选择 `GGFramework/Demo/Hot Update/Open v1 Release Profile`，核对 [v1 配置](../unity_project/HotReleaseProfiles/v1.json)。点「预览差异」，检查 table、bundle、asset 三组，再点「发布到本地目录」。首次练习请使用空输出目录。
+3. 打开同一菜单中的 [v2 配置](../unity_project/HotReleaseProfiles/v2.json)，沿用同一输出目录。预览应显示修改 items.csv 和 Hotfix/Reward_HF.lua、删除 obsolete.txt、替换 showcasehotfix-v1 为 showcasehotfix-v2。shared.txt 不重复下载。发布后查看 `Build/ShowcaseReleases/release-sets/current.json`，应选中 v2，v1 快照仍在。
+4. 点「生成下一版」。只想更新表时，保留 table 的新版本，勾选 bundle 和 asset 的「复用已发布快照」并把这两组版本填回 v2。调整表的源目录，预览后另存为自己的 JSON。再次练习可为 v1 和 v2 指定同一个全新输出目录。
+
+窗口发布与运行时样例分开存放。构建脚本读取同一对配置，在隔离目录发布并检查 v1 → v2 差异，随后生成故障样例和旧接口所需的单组描述，复制到 `Assets/StreamingAssets/ShowcaseBundles/Releases`。手工发布不会切换游戏内回环服务。运行时体验见下文。
+
+*** Update File: D:/Works/GGFramework/GGFramework-GGResource/.ci-output/r26/发布管理器验收
+
+Unity 6000.7.0f1 独立克隆使用 [Editor d869c8f](https://github.com/gonglei007/GGFramework-GGResource/commit/d869c8f184febe2f8f091a21d5a2dda0acb7cc30) 和 preview.8 运行时。Edit Mode 通过 309/309，含 11 项发布配置与窗口测试。Editor 和 Windows Player 冒烟分别通过 230 项和 229 项，差异为 Editor 专用的 Simulation 源资源加载。两端的 90 项 Release 断言一致，覆盖 v1 整套激活、v2 增量切换、拒绝错误候选、取消与离线回滚。
+
+批处理依次读取两份 JSON 发布后，三个组的 deltaFrom 都是 v1。实际构建产物通过 GGResource 的 `Tools/HotUpdate/verify_origin.py` 回环验证，包括上传中断保留旧入口、重试、重复发布、回滚与签名入口。未部署到生产源站。
 
 ## 体验步骤
 

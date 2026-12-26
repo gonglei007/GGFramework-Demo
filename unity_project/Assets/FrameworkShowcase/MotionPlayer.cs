@@ -91,6 +91,8 @@ namespace GGFramework.Demo
         void Prepare()
         {
             root = new GameObject("Motion probe");
+            // Do not register any collider at the origin while assembling the fixture.
+            root.SetActive(false);
             var shader = Resources.Load<Shader>("MotionMask");
             if (!shader || !shader.isSupported) throw new InvalidOperationException("Missing motion mask");
             blue = new Material(shader) { color = Color.blue };
@@ -105,7 +107,9 @@ namespace GGFramework.Demo
             var wall = Child("Stop", World, root.transform).AddComponent<BoxCollider>();
             wall.size = new Vector3(.2f, 4, 8);
             wall.transform.position = Vector3.right * 2.6f;
-            panel = Child("Occluder", Panel, root.transform).AddComponent<BoxCollider>();
+            var screen = Child("Occluder", Panel, root.transform);
+            screen.transform.position = new Vector3(8, 0, -2.2f);
+            panel = screen.AddComponent<BoxCollider>();
             panel.size = new Vector3(4, 4, .2f);
             Card(panel.transform, red, new Vector3(4, 4, 1), -.1f);
             arm = Full;
@@ -121,6 +125,13 @@ namespace GGFramework.Demo
             view.targetTexture = target;
             view.aspect = 1;
             pixels = new Texture2D(Size, Size, TextureFormat.RGBA32, false);
+            root.SetActive(true);
+            Physics.SyncTransforms();
+            Vector3 axis = Vector3.up * (actor.height / 2 - actor.radius);
+            if (Physics.CheckCapsule(actor.transform.position - axis, actor.transform.position + axis,
+                    actor.radius, 1 << Panel, QueryTriggerInteraction.Ignore))
+                throw new InvalidOperationException("Camera panel overlaps the spawn capsule");
+            Physics.IgnoreCollision(actor, panel);
         }
 
         void Measure(int round, int tick)

@@ -22,6 +22,14 @@ class ProbeTests(unittest.TestCase):
     def test_script(self):
         validate(fixture(), "a" * 32)
 
+    def test_spawn_overlap_even_if_camera_follows_and_final_pose_recovers(self):
+        # First observations from both rounds of failed Unity job 160452017523.
+        for index, x in ((0, 0.0), (60, 0.62)):
+            with self.subTest(index=index), self.assertRaises(ValueError):
+                sample = fixture()
+                sample["samples"][index].update(x=x, cameraX=x, side=True)
+                validate(sample, "a" * 32)
+
     def test_corrupt_frame(self):
         for tick, key, bad in [(1, "x", 0), (8, "cameraX", .7), (22, "side", False), (22, "x", 2.3),
                                (13, "rawBlue", 99), (14, "red", 5), (17, "blue", 0), (25, "arm", 4),

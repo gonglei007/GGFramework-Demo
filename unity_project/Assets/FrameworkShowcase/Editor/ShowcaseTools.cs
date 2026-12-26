@@ -6,6 +6,33 @@ using UnityEngine;
 
 namespace GGFramework.Demo.Editor
 {
+    // A hot-update exercise alone can run for 240s, with its own 40s stall guard.
+    // Only completed checks buy more time. Frame updates never reset the stall timer.
+    internal sealed class SmokeBudget
+    {
+        readonly double limit;
+        double stall;
+        int last;
+
+        public SmokeBudget(double now, bool startup, int completed)
+        {
+            limit = now + (startup ? 100 : 300);
+            stall = now + 100;
+            last = completed;
+        }
+
+        public bool Expired(double now, int completed)
+        {
+            if (now >= limit || now >= stall) return true;
+            if (completed > last)
+            {
+                last = completed;
+                stall = now + 100;
+            }
+            return false;
+        }
+    }
+
     [InitializeOnLoad]
     public static class ShowcaseTools
     {
@@ -13,14 +40,20 @@ namespace GGFramework.Demo.Editor
         private const string SmokeKey = "GGFramework.ShowcaseSmoke";
         private const string StartupSmokeKey = "GGFramework.StartupSmoke";
         private const string ExitKey = "GGFramework.ShowcaseSmoke.Exit";
-        private static double deadline;
+        private static SmokeBudget budget;
+
+        private static void StartBudget()
+        {
+            budget = new SmokeBudget(EditorApplication.timeSinceStartup,
+                SessionState.GetBool(StartupSmokeKey, false), ShowcaseSmoke.CompletedChecks);
+        }
 
         static ShowcaseTools()
         {
             EditorApplication.playModeStateChanged += OnPlayModeChanged;
             if (SessionState.GetBool(SmokeKey, false))
             {
-                deadline = EditorApplication.timeSinceStartup + 100;
+                StartBudget();
                 EditorApplication.update += Watchdog;
             }
         }
@@ -74,7 +107,7 @@ namespace GGFramework.Demo.Editor
             SessionState.SetBool(SmokeKey, true);
             SessionState.SetBool(StartupSmokeKey, startup);
             SessionState.SetInt(ExitKey, 1);
-            deadline = EditorApplication.timeSinceStartup + 100;
+            StartBudget();
             EditorApplication.update -= Watchdog;
             EditorApplication.update += Watchdog;
             EditorSceneManager.OpenScene(scene);
@@ -197,7 +230,8 @@ namespace GGFramework.Demo.Editor
         {
             if (!SessionState.GetBool(SmokeKey, false)) { EditorApplication.update -= Watchdog; return; }
             EditorApplication.QueuePlayerLoopUpdate();
-            if (EditorApplication.timeSinceStartup > deadline) Finish(false, "Smoke watchdog timeout (100s).");
+            if (budget.Expired(EditorApplication.timeSinceStartup, ShowcaseSmoke.CompletedChecks))
+                Finish(false, $"Smoke watchdog timeout. Completed checks: {ShowcaseSmoke.CompletedChecks}.");
         }
 
         private static void OnPlayModeChanged(PlayModeStateChange state)
@@ -241,6 +275,12 @@ namespace GGFramework.Demo.Editor
 
         private static void Finish(bool success, string report)
         {
+            EditorApplication.update -= Watchdog;
+            if (success && budget.Expired(EditorApplication.timeSinceStartup, ShowcaseSmoke.CompletedChecks))
+            {
+                success = false;
+                report = "Smoke finished after the watchdog deadline.";
+            }
             Directory.CreateDirectory("Logs");
             bool startup = SessionState.GetBool(StartupSmokeKey, false);
             string path = startup ? "Logs/startup-results.txt" : "Logs/showcase-smoke-results.txt";

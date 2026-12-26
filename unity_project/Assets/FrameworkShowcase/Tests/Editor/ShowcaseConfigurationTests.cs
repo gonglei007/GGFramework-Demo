@@ -65,6 +65,28 @@ namespace GGFramework.Demo.Tests
             }
         }
 
+        [Test]
+        public void SmokeWatchdogRequiresProgressAndHonorsAbsoluteDeadline()
+        {
+            var type = Type.GetType("GGFramework.Demo.Editor.SmokeBudget, Assembly-CSharp-Editor", true);
+            var method = type.GetMethod("Expired");
+            object Begin(bool startup) => Activator.CreateInstance(type, new object[] { 0d, startup, 0 });
+            bool Expired(object timer, double time, int count) =>
+                (bool)method.Invoke(timer, new object[] { time, count });
+
+            var stalled = Begin(false);
+            Assert.IsFalse(Expired(stalled, 99, 0));
+            Assert.IsTrue(Expired(stalled, 100, 1)); // late progress cannot rescue a stalled run
+            var startup = Begin(true);
+            Assert.IsFalse(Expired(startup, 90, 1));
+            Assert.IsTrue(Expired(startup, 100, 2));
+            var active = Begin(false);
+            Assert.IsFalse(Expired(active, 90, 1));
+            Assert.IsFalse(Expired(active, 180, 2));
+            Assert.IsFalse(Expired(active, 270, 3));
+            Assert.IsTrue(Expired(active, 300, 4));
+        }
+
         private static object Parse(string type, string json) =>
             Type.GetType("GGFramework.Demo." + type + ", Assembly-CSharp", throwOnError: true)
                 .GetMethod("Parse").Invoke(null, new object[] { json });

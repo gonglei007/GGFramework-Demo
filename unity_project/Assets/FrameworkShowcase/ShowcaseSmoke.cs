@@ -43,10 +43,17 @@ namespace GGFramework.Demo
     /// <summary>Runs against the real scene and APIs in Play Mode, without clicking GUI controls.</summary>
     public static partial class ShowcaseSmoke
     {
+#if UNITY_EDITOR
+        public static int CompletedChecks { get; private set; }
+#endif
+
         internal static void Check(bool value, string name, List<string> passed)
         {
             if (!value) throw new Exception("FAIL: " + name);
             passed.Add("PASS: " + name);
+#if UNITY_EDITOR
+            CompletedChecks++;
+#endif
             Debug.Log("[Showcase smoke] PASS: " + name);
         }
 

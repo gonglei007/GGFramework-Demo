@@ -143,6 +143,8 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 ## 性能实测
 
+[NPC 绕障后怎样停止追击并找到新目标](documents/player-pursuit.md) · 观察路径、角色位置和目标切换。
+
 [角色撞墙后，镜头怎样恢复](documents/player-motion.md) · 对比中心射线与球扫，读回遮挡前后的两组画面。
 
 [断线后，结算成功了吗](documents/settlement-recovery.md) · 用同一 Windows Player 跨服务端重启核对重复领取、旧回执与最终余额。

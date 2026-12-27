@@ -129,3 +129,9 @@ gh run download <run-id> -R gonglei007/GGFramework-Demo -n unity-regression-<SHA
     python verify_upgrade_state.py --isolated-project <副本/unity_project> --editor <Unity.exe> --storage <专用目录> --phase <阶段> --revision <完整提交>
 
 脚本在隔离工程的下载和保护冒烟场景中插入检查，为重启后的模拟服务器启用首次 Range 应答，运行后恢复三个测试源文件。每阶段启动独立 Editor 进程。首次中断下载并保留未确认的 v2，升级后校验断点续传并另建撤回场景，回退和恢复时验证只允许 v1。目录含临时公开校验配置和测试资源，不能指向真实业务数据。这组补充结果与未插桩的 11 阶段回归分别统计。
+
+### 命中特效冷启动检查
+
+Editor 和 Windows Player 均检查真实 Prefab。ShowcaseHit 在第 0 秒只发射一次，根粒子寿命为 0.5525 至 0.85 秒，默认 1.5 秒后回池。异步加载完成时立即检查播放状态。若引擎尚未模拟首帧，探针对当前实例推进 1/60 秒，不重启、不注入粒子。日志中的 `[Hit probe]` 记录帧号、模拟时间和粒子数，零粒子立即失败。
+
+第二次播放完全由引擎驱动，特意等到实例自动回池后再读粒子数，验证晚到的观察者只能看到已回池实例的空粒子列表。原有的提前停止、过期句柄、并发、卸载、取消和短时播放检查仍启用。排查冷启动时使用独立检出和空 Library，并保留阶段日志与 15 秒等待限制。

@@ -46,7 +46,7 @@ class RunnerPaths(unittest.TestCase):
         return Path(data['RunnerRoot']), Path(data['UpmCacheRoot'])
 
     def test_demo_editor_suppresses_mobile_auto_import_only_for_child(self):
-        runner = LAUNCHER.with_name('Invoke-UnityRegression.ps1')
+        runner = LAUNCHER.with_name('RegressionProcess.ps1')
         command = r"""
         $ErrorActionPreference = 'Stop'
         $tree = [System.Management.Automation.Language.Parser]::ParseFile($env:RUNNER, [ref]$null, [ref]$null)

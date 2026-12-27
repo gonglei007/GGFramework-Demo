@@ -7,6 +7,7 @@ param(
     [string]$UnityEditor=$env:GGFRAMEWORK_UNITY_EDITOR
 )
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/RegressionProcess.ps1"
 $project=(Resolve-Path -LiteralPath $ProjectPath).Path
 $lock=Join-Path $project 'Packages/packages-lock.json'
 $hash=(Get-FileHash -LiteralPath $lock).Hash
@@ -31,7 +32,7 @@ for ($attempt=1; $attempt -le 3; $attempt++) {
     $log=Join-Path $LogDirectory "import-$Target-$attempt.log"
     $arguments=@('-batchmode','-nographics','-quit','-job-worker-count','3','-buildTarget',$Target,
         '-projectPath',('"{0}"' -f $project),'-logFile',('"{0}"' -f $log))
-    $process=Start-Process -FilePath $UnityEditor -WindowStyle Hidden -ArgumentList $arguments -PassThru
+    $process=Start-RegressionProcess -Executable $UnityEditor -Arguments $arguments -DemoEditor ($Target -eq 'Win64')
     if (!$process.WaitForExit([int][TimeSpan]::FromMinutes(25).TotalMilliseconds)) {
         $process.Kill($true)
         $process.WaitForExit()

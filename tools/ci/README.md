@@ -136,4 +136,4 @@ Editor 和 Windows Player 均检查真实 Prefab。ShowcaseHit 在第 0 秒只�
 
 第二次播放完全由引擎驱动，特意等到实例自动回池后再读粒子数，验证晚到的观察者只能看到已回池实例的空粒子列表。原有的提前停止、过期句柄、并发、卸载、取消和短时播放检查仍启用。排查冷启动时使用独立检出和空 Library，并保留阶段日志与 15 秒等待限制。
 
-桌面回归仅为 Demo 的 Unity Editor 子进程设置 `UNITY_THISISABUILDMACHINE=1`。Unity Ads 4.16.4 的 `MobileDependencyResolverInstallerUnity` 读取此标记后跳过自动下载与导入，避免在 Play Mode 中重编译并中断协程。启动成功或抛错均恢复原值。其他仓库、Windows Player、交互式 Editor 和独立 Android 构建的环境不变。此项不验证移动广告或渠道 SDK。
+Win64 预导入和桌面回归仅为 Demo 的 Unity Editor 子进程设置 `UNITY_THISISABUILDMACHINE=1`。Unity Ads 4.16.4 的 `MobileDependencyResolverInstallerUnity` 读取此标记后跳过自动下载与导入，避免在 Play Mode 中重编译并中断协程。启动成功或抛错均恢复原值。其他仓库、Windows Player、交互式 Editor 和独立 Android 构建的环境不变。此项不验证移动广告或渠道 SDK。

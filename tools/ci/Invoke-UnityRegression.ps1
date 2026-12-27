@@ -46,6 +46,18 @@ if ($LASTEXITCODE -ne 0) {throw 'Repository revision unavailable'}
 if ($env:GITHUB_SHA -and $env:GITHUB_SHA -ne $commit) {throw 'Checkout differs from the exact CI commit'}
 $record=[ordered]@{schemaVersion=1;repository=$config.repository;commit=$commit;unityVersion=$config.unityVersion;environment=@{os=[Runtime.InteropServices.RuntimeInformation]::OSDescription;architecture=[Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString();editorProductVersion=$editorVersion;batchmode=$true};stages=@()}
 $failure=$null
+function Start-RegressionProcess([string]$Executable, [string[]]$Arguments, [bool]$DemoEditor) {
+    # Unity Ads 4.16.4 can import the mobile resolver and reload scripts during Play Mode.
+    # Set its CI opt-out only for this editor child. PowerShell 7.2 lacks -Environment.
+    $prior = $env:UNITY_THISISABUILDMACHINE
+    try {
+        if ($DemoEditor) { $env:UNITY_THISISABUILDMACHINE = '1' }
+        Start-Process -FilePath $Executable -WindowStyle Hidden -PassThru -ArgumentList $Arguments
+    } finally {
+        if ($DemoEditor) { $env:UNITY_THISISABUILDMACHINE = $prior }
+    }
+}
+
 function Complete-EditorChildren([int]$EditorPid,[DateTimeOffset]$Started,[DateTimeOffset]$Finished,[string]$EditorLog) {
     # A root process can exit before ILPP/UPM children. Reusing the project immediately
     # can make Unity's Mono KillLingeringILPPRunner race an already-exiting child.
@@ -127,7 +139,8 @@ try {
         $started=[DateTimeOffset]::UtcNow
         # ArgumentList is quoted because Windows Start-Process otherwise splits paths with spaces.
         $quoted=@($arguments|ForEach-Object {'"'+$_.Replace('"','\"')+'"'})
-        $process=Start-Process -FilePath $exe -WindowStyle Hidden -PassThru -ArgumentList $quoted
+        $demoEditor = $config.repository -eq 'gonglei007/GGFramework-Demo' -and $stage.kind -ne 'player'
+        $process=Start-RegressionProcess -Executable $exe -Arguments $quoted -DemoEditor $demoEditor
         $timedOut=!$process.WaitForExit($ProcessTimeoutSeconds*1000)
         if ($timedOut) {$process.Kill($true);$process.WaitForExit()}
         $finished=[DateTimeOffset]::UtcNow

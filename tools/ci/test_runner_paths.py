@@ -45,6 +45,36 @@ class RunnerPaths(unittest.TestCase):
         self.assertEqual(data['UnityProbeLength'], 213)
         return Path(data['RunnerRoot']), Path(data['UpmCacheRoot'])
 
+    def test_demo_editor_suppresses_mobile_auto_import_only_for_child(self):
+        runner = LAUNCHER.with_name('Invoke-UnityRegression.ps1')
+        command = r"""
+        $ErrorActionPreference = 'Stop'
+        $tree = [System.Management.Automation.Language.Parser]::ParseFile($env:RUNNER, [ref]$null, [ref]$null)
+        $fn = $tree.Find({param($a) $a -is [System.Management.Automation.Language.FunctionDefinitionAst] -and
+            $a.Name -eq 'Start-RegressionProcess'}, $true)
+        . ([scriptblock]::Create($fn.Extent.Text))
+        function Start-Process($FilePath,$WindowStyle,[switch]$PassThru,$ArgumentList) {
+            if ($env:UNITY_THISISABUILDMACHINE -ne $expected) { throw 'wrong child environment' }
+            if ($FilePath -eq 'fail') { throw 'launch failed' }
+            if ($ArgumentList.Count -ne 2 -or $WindowStyle -ne 'Hidden' -or !$PassThru) {throw 'launch arguments'}
+            return 42
+        }
+        foreach ($old in @($null, 'existing')) {
+            $env:UNITY_THISISABUILDMACHINE = $old
+            foreach ($demoEditor in $true,$false) {
+                $expected = if ($demoEditor) { '1' } else { $old }
+                if ((Start-RegressionProcess 'ok' @('a','b c') $demoEditor) -ne 42) { throw 'missing process' }
+                if ($env:UNITY_THISISABUILDMACHINE -ne $old) {throw 'leaked to parent'}
+                try {Start-RegressionProcess 'fail' @('a') $demoEditor; throw 'failure swallowed'}
+                catch {if ($_.Exception.Message -ne 'launch failed') {throw}}
+                if ($env:UNITY_THISISABUILDMACHINE -ne $old) {throw 'leaked after failure'}
+            }
+        }
+        Write-Output 'Child environment restored'
+        """
+        subprocess.run(['pwsh', '-NoProfile', '-Command', command], check=True,
+                       env={**os.environ, 'RUNNER': str(runner)})
+
     def test_editor_teardown_waits_for_owned_workers_and_lingering_state(self):
         runner = LAUNCHER.with_name('Invoke-UnityRegression.ps1')
         # Load just the teardown function. No Unity instance or real process is touched.

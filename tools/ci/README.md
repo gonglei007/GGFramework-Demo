@@ -1,8 +1,12 @@
 # Unity 自动化回归与一次性 CI runner
 
+连续打开同一工程时，先等上个编辑器的导入子进程结束，再按本工程的日志路径等待仍在运行的 Unity Data Store 服务。普通退出预留 3 秒，导入器报告延迟退出时预留 10 秒。服务超过 90 秒仍占用工程则失败，不终止其他工程或回放已失败的测试。若在 PlayMode 启动前退出，先查工程内的 `Logs/Editor-UDS.log` 和 `Logs/UDS-Service.log`，再判断是否执行到了用例。
+
 [Windows Player 性能与渲染对照](../../documents/player-performance.md)使用桌面 11 阶段构建的同一 Player，另行启动 D3D11 进程。独立检查通过后将 performance.json 放入同一份公开归档。
 
 [结算断线联调](../../documents/settlement-recovery.md)随后用同一构建另启无图形 Windows Player，核对两次服务端异常退出和三次账本快照，归档 `settlement.json`。托管作业运行的 Python 客户端只验证剧本，不算 Player 实跑。
+
+[声音并发与切场释放](../../documents/player-audio.md)在 NPC 追击后启动独立 Player。两轮暂停顺序、四次场景卸载与两种片段归属均通过后发布 `audio.json`。
 
 [NPC 寻路与目标恢复](../../documents/player-pursuit.md)在角色与相机测试之后启动独立 Player。两轮反向追击均通过后发布 `pursuit.json`。
 

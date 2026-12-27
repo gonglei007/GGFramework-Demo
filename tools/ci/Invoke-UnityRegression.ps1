@@ -69,11 +69,23 @@ function Complete-EditorChildren([int]$EditorPid,[DateTimeOffset]$Started,[DateT
             if (!$owned.WaitForExit(10000)) {throw 'Owned Unity helper did not finish teardown'}
         }
     }
+    # A worker may start the shared service, so it need not be a direct editor child.
+    # Match this project's exact UDS log argument and wait only. Never kill a service.
+    $udsLog=(Join-Path $project 'Logs/UDS-Service.log').Replace('\','/')
+    $udsPattern='(?:^|\s)--uds-log-file\s+"?'+[regex]::Escape($udsLog)+'"?(?:\s|$)'
+    foreach ($service in Get-CimInstance Win32_Process -Filter "Name='Unity.DataStore.exe'") {
+        if (!$service.CommandLine -or $service.CommandLine.Replace('\','/') -notmatch $udsPattern) {continue}
+        $store=Get-Process -Id $service.ProcessId -ErrorAction SilentlyContinue
+        if ($store -and !$store.WaitForExit(90000)) {throw 'Unity Data Store still holds this project'}
+    }
     # A late worker can already be gone from CIM while shared state is being released.
     if ((Test-Path -LiteralPath $EditorLog) -and
         (Select-String -LiteralPath $EditorLog -Quiet -Pattern 'Worker process still running after shutdown timeout|Lingering sessions upon destruction of worker manager')) {
         Write-Output 'Waiting for Unity to release shared project state after a slow import worker shutdown.'
         Start-Sleep -Seconds 10
+    } else {
+        # Allow outstanding shared-memory handles to close even on a clean editor exit.
+        Start-Sleep -Seconds 3
     }
 }
 Push-Location $repo

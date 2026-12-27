@@ -86,6 +86,12 @@ namespace GGFramework.Demo
         private void Awake()
         {
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "--audio-regression") >= 0)
+            {
+                enabled = false;
+                gameObject.AddComponent<AudioProbePlayer>();
+                return;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "--pursuit-regression") >= 0)
             {
                 enabled = false;

@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 import unittest
 
-from verify_results import check_startup
+from verify_results import check_shop, check_startup
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -44,6 +44,23 @@ class ShowcaseEvidenceTests(unittest.TestCase):
             for omitted in witnesses:
                 with self.assertRaises(ValueError):
                     check_startup(["PASS: " + name for name in required if name != omitted], required)
+
+    def test_shop_limits_cancellation_and_fallback_evidence(self):
+        stages = json.loads((ROOT / 'ci/unity-regression.json').read_text(encoding='utf-8'))['stages']
+        editor, player = [[name for name in s['reports'][0]['required'] if name.startswith('Shop batch ')]
+                          for s in stages if s['name'] in ('editor-smoke', 'player-smoke')]
+        self.assertEqual(editor, player)
+        self.assertEqual(len(set(editor)), 8)
+        rows = ['PASS: ' + name for name in editor]
+        check_shop(rows, editor)
+        for row in rows:
+            with self.assertRaises(ValueError):
+                check_shop([r for r in rows if r != row], editor)
+            with self.assertRaises(ValueError):
+                check_shop(rows + [row], editor)
+        # A missing optional assembly must not silently pass the installed-package job.
+        with self.assertRaises(ValueError):
+            check_shop([row.replace('CsAsync', 'coroutine fallback') for row in rows], editor)
 
     def test_both_clients_require_three_ordered_rounds(self):
         stages = json.loads((ROOT / 'ci/unity-regression.json').read_text(encoding='utf-8'))['stages']

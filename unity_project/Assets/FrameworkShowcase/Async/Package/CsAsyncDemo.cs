@@ -46,6 +46,26 @@ namespace GGFramework.Demo.Orchestration
             return summary;
         }
 
+        public async Task RunLimitedAsync(MonoBehaviour owner, int count, int limit,
+            Action<int, Action<Exception>> start, CancellationToken token)
+        {
+            using var flow = UnityFlow.For(owner, token);
+            var runner = new BatchRunner(new CsAsync.ParallelOptions { MaxConcurrency = limit });
+            for (int i = 0; i < count; i++)
+            {
+                int index = i;
+                runner.AddTask(done => _ = DispatchAsync(index, done));
+            }
+            await runner.RunAsync(flow.Token);
+
+            // Keep the worker slot until the main-thread loader calls done, not just until dispatch.
+            async Task DispatchAsync(int index, Action<Exception> done)
+            {
+                try { await flow.InvokeAsync(() => start(index, done)).ConfigureAwait(false); }
+                catch (Exception error) { done(error); }
+            }
+        }
+
         public async Task LoadAsync(MonoBehaviour owner, Batch batch, CancellationToken token)
         {
             using var flow = UnityFlow.For(owner, token);

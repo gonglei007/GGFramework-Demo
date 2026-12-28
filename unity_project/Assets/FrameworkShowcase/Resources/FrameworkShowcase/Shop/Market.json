@@ -1,0 +1,13 @@
+{
+  "version": "Market",
+  "items": [
+    { "id": "kit", "name": "星露药剂", "price": 20, "icon": "Tonic", "related": "gem" },
+    { "id": "gem", "name": "潮汐水晶", "price": 90, "icon": "Crystal" },
+    { "id": "guard", "name": "远航护盾", "price": 65, "icon": "Shield" },
+    { "id": "star", "name": "晨星徽记", "price": 120, "icon": "Star" },
+    { "id": "elixir", "name": "夜航药剂", "price": 35, "icon": "Tonic" },
+    { "id": "prism", "name": "月光棱晶", "price": 105, "icon": "Crystal" },
+    { "id": "aegis", "name": "港湾护盾", "price": 80, "icon": "Shield" },
+    { "id": "compass", "name": "星图罗盘", "price": 150, "icon": "Star" }
+  ]
+}

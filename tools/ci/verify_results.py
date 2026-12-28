@@ -59,6 +59,12 @@ def check_startup(assertions, required):
         raise ValueError('Expected every startup assertion exactly once')
 
 
+def check_shop(assertions, required):
+    for name in required:
+        if name.startswith("Shop batch ") and assertions.count("PASS: " + name) != 1:
+            raise ValueError("Expected one exact shop batch assertion: " + name)
+
+
 def text_result(path: Path, minimum: int, required: list[str], success_header: bool = True) -> dict:
     content = path.read_text(encoding='utf-8-sig')
     lines = content.splitlines()
@@ -136,6 +142,7 @@ def verify(contract: dict, record: dict, private: Path) -> dict:
             result = (nunit_result(path, report['minimum']) if report['kind'] == 'nunit' else
                       text_result(path, report['minimum'], report.get('required', []), report.get('successHeader', True)))
             if spec['name'] in ('editor-smoke', 'player-smoke'):
+                check_shop(result['assertions'], report['required'])
                 for witness in report['required']:
                     if witness.startswith('Release ') and result['assertions'].count('PASS: ' + witness) != 1:
                         raise ValueError('Expected one exact hot release assertion: ' + witness)

@@ -376,6 +376,28 @@ Editor 启动日志还记录了 Unity Search 建索引时的 `ArgumentOutOfRange
 - 商店等待时不计入持有数，快速换表、关页与重开后只持有当前图标。并发播放同键特效时只持有一份 Prefab，加载期间卸场能取消等待。
 - 旧 `Listen` 与新订阅并存时，取消其一不影响另一份交付。`Retain` 与 `Release` 不会扣除句柄持有。最后一个句柄归还后条目移除。既有热更拒绝损坏的 v3、v2 丢失时回退 v1 均通过。
 
+## 商店图标批次验收
+
+2026-12-28，基于 Demo `58e01da` 的两个独立克隆应用同一批商店改动，使用 Unity 6000.7.0f1 构建 Windows x64 Mono Player 并运行[商店冒烟](../unity_project/Assets/FrameworkShowcase/ShowcaseSmoke.Shop.cs)。两个克隆都使用 GGResource Groups `groups-v0.1.0-preview.5` 和 GGData Config `config-v0.1.0-preview.1`。
+
+| 调度路径 | Editor · D3D11 | Windows Player · 无图形设备 | 其中商店断言 |
+| --- | --- | --- | --- |
+| CsAsync `unity-v0.1.0-preview.1` | 269 项通过 | 268 项通过 | 每端 19/19 |
+| 移除 CsAsync 后使用协程 | 269 项通过 | 268 项通过 | 每端 19/19 |
+
+每端原有 11 项覆盖两版商品、无效表回退、等待与持有、快速换表、关页和重开。新增的 8 项按以下条件核对。
+
+1. 暂留首批时，2 项正在加载，6 项排队，持有 0。
+2. 放行后完成 8 项，并发峰值为 2。核对报告中的调度路径。
+3. 首张图标缺失时，7 项成功、1 项失败，等待归零，缺图项无持有。
+4. 重新加载后旧副本销毁，8 项均持有新图标。
+5. 串行模式峰值为 1。
+6. 并发 4 时达到 4 个名额，共用同一源图的两件商品分别持有独立副本。
+7. 完成 2 项、在途 2 项时取消。已持有的副本销毁，迟到结果被丢弃，剩余 4 项未启动。
+8. 暂留时退出并立即重开，旧批次无残留句柄，2 个旧回调未覆盖新批次。
+
+无包克隆仅从清单和锁文件移除 `com.gonglei.csasync`。核对两种构建的程序集和四份报告，完整依赖要求 CsAsync 调度，协程复验只替换调度路径一项预期。两个 Editor 日志均出现既有的 `UnityEditor.Search.SearchDatabase` 索引异常，冒烟均完成并正常退出。本次为本地冒烟，未执行远端 11 阶段回归或 Android 构建。[操作步骤](config-shop.md#图标批次)
+
 ## GGData Config 配置商店
 
 2026-12-20，Windows / Unity 6000.7.0f1。在 [Demo `aaf2e45`](https://github.com/gonglei007/GGFramework-Demo/commit/aaf2e45b09cf3832322e4a8f4f13c50d6a9b0fd3) 的独立克隆接入[商店](config-shop.md)。[Config 预览标签](https://github.com/gonglei007/GGFramework-GGData/releases/tag/config-v0.1.0-preview.1)解析到 [`594e914`](https://github.com/gonglei007/GGFramework-GGData/commit/594e914e028749bb8a80cf11234a88ebeee1644b)，已比对安装内容和原有锁文件。仅新增 Config，沿用项目的 Newtonsoft JSON 3.2.2。

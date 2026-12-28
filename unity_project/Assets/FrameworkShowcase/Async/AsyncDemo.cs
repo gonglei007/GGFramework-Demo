@@ -9,6 +9,8 @@ namespace GGFramework.Demo.Orchestration
     public interface IAsyncDemo
     {
         Task<string> PrepareAsync(MonoBehaviour owner, CancellationToken token);
+        Task RunLimitedAsync(MonoBehaviour owner, int count, int limit,
+            Action<int, Action<Exception>> start, CancellationToken token);
         Task LoadAsync(MonoBehaviour owner, Batch batch, CancellationToken token);
     }
 

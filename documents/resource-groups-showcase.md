@@ -13,7 +13,7 @@
 | --- | --- | --- |
 | [本地缓存](../unity_project/Assets/FrameworkShowcase/ResourceGroups/FrameworkShowcase.LocalResources.cs) | 首次读取成功后或缓存命中时，每次获取一个独立句柄。GUI 用 `FindAsset` 借用文本，`Find` 保留条目计数。 | 每次弹出一个句柄，引用数按 1 → 2 → 1 → 0 变化。缺失请求不消耗原持有。退出时归还所有剩余句柄。 |
 | [大厅与房间](../unity_project/Assets/FrameworkShowcase/ResourceGroups/FrameworkShowcase.ResourceGroups.cs) | 导入对象由 Bundle 持有。先借用并核对两个条目，再为运行时共享副本各取一个句柄，大厅另持有专属副本。 | 先归还对应句柄，再清组。释放大厅后房间仍可读，房间退出后才销毁共享副本并卸载两个 Bundle。 |
-| [商店](config-shop.md) | 每个商品先订阅，再异步读取。等待时不持有对象。错误表保留原句柄。 | 换表或关页先推进代次，取消等待或归还持有，再清组。迟到结果不能写回。 |
+| [商店](config-shop.md) | 获得并发名额后才订阅，等待时不持有对象。缺图只取消该项，错误表保留原句柄。 | 换表、取消或关页先使批次失效，取消等待或归还持有，再清组。迟到结果不能写回。 |
 | [特效](effects-showcase.md) | 读取前订阅，成功后把句柄交给 Prefab 租约。同一特效的多个实例共享这一份持有。 | 加载失败或提前卸场时撤销等待，已交付的租约随播放器清理。 |
 
 `AcquireAsset` 只负责订阅与持有。缓存命中可以在函数返回前同步交付，所以 `HoldCached` 只用于已发布的对象，意外未命中时立即撤销等待。异步消费者要在启动读取之前保存好句柄。取消一个句柄不影响其他等待者，也不会停止底层 I/O。组退出后不要再借用旧对象。

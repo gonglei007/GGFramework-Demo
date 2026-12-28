@@ -1,7 +1,9 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using GGFramework.Core;
+using System.Threading;
+using System.Threading.Tasks;
+using GGFramework.Demo.Orchestration;
 using GGFramework.GGData.Config;
 using GGFramework.GGResource.Groups;
 using Newtonsoft.Json;
@@ -36,20 +38,17 @@ namespace GGFramework.Demo
         private const string ShopPath = "FrameworkShowcase/Shop/";
         private readonly ConfigTable<ShopProduct> products = new ConfigTable<ShopProduct>(
             p => p.Id, ShopProduct.Validate, p => p.Related == null ? null : new[] { p.Related });
-        private readonly GenerationScope shopGeneration = new GenerationScope();
-        private readonly List<IDisposable> iconLeases = new List<IDisposable>();
-        private readonly Dictionary<string, Texture2D> shopIcons = new Dictionary<string, Texture2D>();
         private string shopStatus;
         private Vector2 tabScroll;
 
         internal ConfigSnapshot<ShopProduct> Catalog => products.Current;
         internal string ShopStatus => shopStatus;
-        internal int ShopHolds => shopIcons.Count;
-        internal int ShopPending => iconLeases.Count - ShopHolds;
+        internal int ShopHolds => ShopBatch?.Icons.Count ?? 0;
+        internal int ShopPending => ShopBatch == null ? 0 : ShopBatch.Total - ShopBatch.Completed;
         internal int IconHolds(string id) =>
             localResourceGroups?.Inspect(ShopGroup, ResourceTag.Other, id)?.HoldCount ?? 0;
         internal int IgnoredShopIcons { get; private set; }
-        internal Texture2D IconFor(string id) => shopIcons.TryGetValue(id, out var tex) ? tex : null;
+        internal Texture2D IconFor(string id) => ShopBatch != null && ShopBatch.Icons.TryGetValue(id, out var tex) ? tex : null;
 
         internal void SelectShowcaseTab(int tab)
         {
@@ -63,7 +62,7 @@ namespace GGFramework.Demo
             else BindShop();
         }
 
-        internal bool LoadCatalog(string name)
+        internal bool LoadCatalog(string name, int pauseAfter = -1)
         {
             if (selected != ShopTab || disposed) return false;
             var asset = Resources.Load<TextAsset>(ShopPath + name);
@@ -73,68 +72,168 @@ namespace GGFramework.Demo
                 Log(shopStatus);
                 return false;
             }
-            BindShop();
+            BindShop(pauseAfter: pauseAfter);
             Log(shopStatus);
             return true;
         }
 
-        private void BindShop()
+        internal sealed class IconBatch
         {
-            ClearShop();
-            shopStatus = $"当前表 {Catalog.Version} · {Catalog.Items.Count} 件商品";
-            var generation = shopGeneration.Capture();
-            foreach (var item in Catalog.Items)
+            internal readonly CancellationTokenSource Stop = new CancellationTokenSource();
+            internal readonly List<IDisposable> Leases = new List<IDisposable>();
+            internal readonly Dictionary<string, Texture2D> Icons = new Dictionary<string, Texture2D>();
+            internal readonly HashSet<string> Failed = new HashSet<string>();
+            internal readonly int Total, Limit;
+            internal readonly bool MissingFirst;
+            internal int Started, Completed, Peak, PauseAfter;
+            internal int Running => Started - Completed;
+
+            internal IconBatch(int count, int limit, bool missingFirst, int pauseAfter)
             {
-                string id = item.Id;
-                var handle = localResourceGroups.AcquireAsset(ShopGroup, ResourceTag.Other, id, asset =>
-                {
-                    if (generation.IsCurrent) shopIcons[id] = (Texture2D)asset;
-                });
-                iconLeases.Add(handle);
-                StartCoroutine(ReadShopIcon(item, generation, handle));
+                Total = count;
+                Limit = limit;
+                MissingFirst = missingFirst;
+                PauseAfter = pauseAfter;
             }
         }
 
-        private IEnumerator ReadShopIcon(ShopProduct item, GenerationToken generation, IDisposable handle)
+        private int shopLimit = 2;
+        internal IconBatch ShopBatch { get; private set; }
+
+        internal void BindShop(bool missingFirst = false, int pauseAfter = -1)
         {
-            var request = Resources.LoadAsync<Texture2D>(ShopPath + item.Icon);
+            ClearShop();
+            var items = Catalog.Items;
+            var batch = ShopBatch = new IconBatch(items.Count, shopLimit, missingFirst, pauseAfter);
+            shopStatus = $"当前表 {Catalog.Version} · {items.Count} 件商品";
+            if (AsyncDemo.Provider != null)
+                _ = ScheduleIconsAsync(batch, items);
+            else
+                StartCoroutine(ScheduleIcons(batch, items));
+        }
+
+        internal void SetShopLimit(int limit)
+        {
+            if (limit != 1 && limit != 2 && limit != 4) throw new ArgumentOutOfRangeException(nameof(limit));
+            shopLimit = limit;
+            if (selected == ShopTab && Catalog != null) BindShop();
+        }
+
+        private async Task ScheduleIconsAsync(IconBatch batch, IReadOnlyList<ShopProduct> items)
+        {
+            try
+            {
+                await AsyncDemo.Provider.RunLimitedAsync(this, batch.Total, batch.Limit,
+                    (index, done) => StartIcon(batch, items[index], index, done), batch.Stop.Token);
+            }
+            catch (OperationCanceledException) when (batch != ShopBatch) { }
+            catch (Exception error) { FailShopBatch(batch, error); }
+        }
+
+        private IEnumerator ScheduleIcons(IconBatch batch, IReadOnlyList<ShopProduct> items)
+        {
+            while (batch == ShopBatch && batch.Started < batch.Total)
+            {
+                if (batch.Running >= batch.Limit) { yield return null; continue; }
+                int index = batch.Started;
+                try { StartIcon(batch, items[index], index, error => FailShopBatch(batch, error)); }
+                catch (Exception error) { FailShopBatch(batch, error); }
+            }
+        }
+
+        private void FailShopBatch(IconBatch batch, Exception error)
+        {
+            if (error == null || batch != ShopBatch) return;
+            ClearShop();
+            Log(shopStatus = "图标批次失败 · " + error.Message);
+        }
+
+        private void StartIcon(IconBatch batch, ShopProduct item, int index, Action<Exception> done)
+        {
+            if (batch != ShopBatch) { done(new OperationCanceledException()); return; }
+            var handle = localResourceGroups.AcquireAsset(ShopGroup, ResourceTag.Other, item.Id, asset =>
+            {
+                if (batch == ShopBatch) batch.Icons[item.Id] = (Texture2D)asset;
+            });
+            batch.Leases.Add(handle);
+            batch.Started++;
+            batch.Peak = Math.Max(batch.Peak, batch.Running);
+            string path = batch.MissingFirst && index == 0 ? "__missing_icon__" : item.Icon;
+            var request = Resources.LoadAsync<Texture2D>(ShopPath + path);
+            StartCoroutine(ReadShopIcon(batch, item, request, handle, done));
+        }
+
+        private IEnumerator ReadShopIcon(IconBatch batch, ShopProduct item, ResourceRequest request,
+            IDisposable handle, Action<Exception> done)
+        {
             yield return request;
-            // Even cached icons arrive later than a same-frame table change.
-            if (!generation.IsCurrent)
+            // Keep fast local reads visible. Pausing delivery also makes the cancellation race repeatable.
+            float readyAt = Time.realtimeSinceStartup + 0.25f;
+            while (batch == ShopBatch && (Time.realtimeSinceStartup < readyAt ||
+                   (batch.PauseAfter >= 0 && batch.Completed >= batch.PauseAfter)))
+                yield return null;
+
+            if (batch != ShopBatch)
             {
                 IgnoredShopIcons++;
-                yield break;
+                yield break; // The scheduler has already cancelled this wait.
             }
-            if (!(request.asset is Texture2D source) || !source || !source.isReadable)
+
+            try
             {
-                iconLeases.Remove(handle);
-                handle.Dispose();
-                shopStatus = "请检查图标文件及 Read/Write 导入设置 · " + item.Icon;
-                Log(shopStatus);
-                yield break;
+                if (request.asset is Texture2D source && source && source.isReadable)
+                {
+                    // Only the runtime copy belongs to Groups, never the shared Resources texture.
+                    var icon = Instantiate(source);
+                    icon.name = item.Icon;
+                    icon.filterMode = FilterMode.Point;
+                    localResourceGroups.RegisterAsset(ShopGroup, ResourceTag.Other, ShopPath, item.Id, icon);
+                }
+                else
+                {
+                    // A missing icon is a single item outcome. Let the rest of the queue run.
+                    batch.Failed.Add(item.Id);
+                    batch.Leases.Remove(handle);
+                    handle.Dispose();
+                    Log("图标缺失或未启用 Read/Write · " + item.Id);
+                }
+                batch.Completed++;
             }
-            // Groups owns only the runtime copy, never the shared Resources source.
-            var icon = Instantiate(source);
-            icon.name = item.Icon;
-            icon.filterMode = FilterMode.Point;
-            localResourceGroups.RegisterAsset(ShopGroup, ResourceTag.Other, ShopPath, item.Id, icon);
+            catch (Exception error) { done(error); yield break; }
+            done(null);
+        }
+
+        internal void CancelShopBatch()
+        {
+            int completed = ShopBatch.Completed;
+            ClearShop();
+            shopStatus = $"已取消 · 完成 {completed}/{Catalog.Items.Count} · 已释放本批图标";
         }
 
         private void ClearShop()
         {
-            shopGeneration.Advance();
-            shopIcons.Clear();
+            var batch = ShopBatch;
+            if (batch == null) return;
+            ShopBatch = null; // Invalidate before cancellation or release can run a callback.
             var cleanup = new ShowcaseCleanup();
-            foreach (var handle in iconLeases) cleanup.Run("Shop icon", handle.Dispose);
-            iconLeases.Clear();
+            cleanup.Run("Shop cancel", batch.Stop.Cancel);
+            cleanup.Run("Shop token", batch.Stop.Dispose);
+            batch.Icons.Clear();
+            foreach (var handle in batch.Leases) cleanup.Run("Shop icon", handle.Dispose);
+            batch.Leases.Clear();
             cleanup.Run("Shop group", () => localResourceGroups?.Clear(ShopGroup));
             cleanup.ThrowIfFailed();
         }
 
-        private void DisposeShop()
+        internal IEnumerator QuickShopSwap()
         {
-            try { ClearShop(); }
-            finally { shopGeneration.Dispose(); }
+            if (!LoadCatalog("V1", pauseAfter: 0)) yield break;
+            var batch = ShopBatch;
+            while (batch == ShopBatch && batch.Started < Math.Min(batch.Limit, batch.Total))
+                yield return null;
+            if (batch != ShopBatch) yield break;
+            batch.PauseAfter = -1;
+            LoadCatalog("V2");
         }
 
         private void DrawConfigShop()
@@ -143,16 +242,48 @@ namespace GGFramework.Demo
             GUILayout.BeginHorizontal();
             Button("载入 V1", () => LoadCatalog("V1"));
             Button("更新 V2", () => LoadCatalog("V2"));
-            Button("快速 V1 → V2", () => { LoadCatalog("V1"); LoadCatalog("V2"); });
+            Button("快速 V1 → V2", () => StartCoroutine(QuickShopSwap()));
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             Button("重复 ID", () => LoadCatalog("Duplicate"));
             Button("缺少价格", () => LoadCatalog("Missing"));
             Button("引用不存在", () => LoadCatalog("Broken"));
             GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            Button("8 件集市", () => LoadCatalog("Market"));
+            Button("并发 1", () => SetShopLimit(1), Catalog != null);
+            Button("并发 2", () => SetShopLimit(2), Catalog != null);
+            Button("并发 4", () => SetShopLimit(4), Catalog != null);
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            Button("重新加载", () => BindShop(), Catalog != null);
+            Button("模拟首图缺失", () => BindShop(true), Catalog != null);
+            if (ShopBatch != null && ShopBatch.PauseAfter >= 0)
+                Button("继续交付", () => ShopBatch.PauseAfter = -1);
+            else
+                Button("暂留首批", () => BindShop(pauseAfter: 0), Catalog != null);
+            Button("取消批次", CancelShopBatch, ShopPending > 0);
+            GUILayout.EndHorizontal();
             GUILayout.Space(8);
             GUILayout.Label(shopStatus, textStyle);
-            GUILayout.Label($"等待图标 {ShopPending}    已持有 {ShopHolds}    已忽略旧回调 {IgnoredShopIcons}", smallStyle);
+            var batch = ShopBatch;
+            string mode = AsyncDemo.Provider == null ? "协程" : "CsAsync";
+            if (batch != null)
+            {
+                GUILayout.Label($"{mode} · 并发上限 {batch.Limit}    完成 {batch.Completed}/{batch.Total}    排队 {batch.Total - batch.Started}    加载中 {batch.Running}    峰值 {batch.Peak}", smallStyle);
+                var bar = GUILayoutUtility.GetRect(0, 7, GUILayout.ExpandWidth(true));
+                if (Event.current.type == EventType.Repaint)
+                {
+                    Fill(bar, new Color(0.12f, 0.17f, 0.23f));
+                    float unit = bar.width / batch.Total;
+                    bar.width = unit * ShopHolds;
+                    Fill(bar, new Color(0.18f, 0.75f, 0.72f));
+                    bar.x += bar.width;
+                    bar.width = unit * batch.Failed.Count;
+                    Fill(bar, new Color(1f, 0.63f, 0.28f));
+                }
+                GUILayout.Label($"已持有 {ShopHolds}    失败 {batch.Failed.Count}    已忽略旧回调 {IgnoredShopIcons}", smallStyle);
+            }
             var view = Catalog;
             if (view == null) return;
             foreach (var row in view.Items)
@@ -160,7 +291,7 @@ namespace GGFramework.Demo
                 GUILayout.BeginHorizontal(GUI.skin.box);
                 var icon = IconFor(row.Id);
                 if (icon) GUILayout.Label(icon, GUILayout.Width(70), GUILayout.Height(70));
-                else GUILayout.Label("加载中", smallStyle, GUILayout.Width(70), GUILayout.Height(70));
+                else GUILayout.Label(batch == null ? "已停止" : batch.Failed.Contains(row.Id) ? "缺图" : "加载中", smallStyle, GUILayout.Width(70), GUILayout.Height(70));
                 GUILayout.BeginVertical();
                 GUILayout.Label(row.Name, headingStyle);
                 string more = row.Related == null ? "" : "    推荐搭配 · " + view.Get(row.Related).Name;

@@ -6,6 +6,38 @@ using UnityEngine;
 
 namespace GGFramework.Demo.Editor
 {
+    // A stage boundary with newly verified checks can renew the window. Frames, duplicate
+    // notifications and late completions cannot buy time. Hot progress is cumulative, not a delta.
+    internal sealed class SmokeDeadline
+    {
+        private const double Window = 100;
+        private readonly double ordinaryLimit;
+        private int verified;
+        internal double Deadline { get; private set; }
+        internal double HotSeconds { get; private set; }
+
+        internal SmokeDeadline(double start)
+        {
+            Deadline = start + Window;
+            ordinaryLimit = start + 2 * Window;
+        }
+
+        internal void Advance(double now, int checks)
+        {
+            if (now >= Deadline || checks <= verified) return;
+            verified = checks;
+            Deadline = Math.Min(now + Window, ordinaryLimit + HotSeconds);
+        }
+
+        internal void ObserveHot(double now, double elapsed)
+        {
+            if (now >= Deadline || !(elapsed > HotSeconds)) return;
+            double credit = Math.Min(240, elapsed);
+            Deadline += credit - HotSeconds;
+            HotSeconds = credit;
+        }
+    }
+
     [InitializeOnLoad]
     public static class ShowcaseTools
     {
@@ -13,14 +45,51 @@ namespace GGFramework.Demo.Editor
         private const string SmokeKey = "GGFramework.ShowcaseSmoke";
         private const string StartupSmokeKey = "GGFramework.StartupSmoke";
         private const string ExitKey = "GGFramework.ShowcaseSmoke.Exit";
-        private static double deadline;
+        private static SmokeDeadline watchdog;
+        private static bool finished;
+        private static string phase;
+        private static double started, phaseStarted, lastTick, maxGap;
+        private static int phaseChecks;
+
+        private static void BeginTiming()
+        {
+            started = phaseStarted = lastTick = EditorApplication.timeSinceStartup;
+            watchdog = new SmokeDeadline(started);
+            finished = false;
+            phase = "play-mode";
+            phaseChecks = 0;
+            maxGap = 0;
+        }
+
+        private static void Tick(double now)
+        {
+            maxGap = Math.Max(maxGap, now - lastTick);
+            lastTick = now;
+        }
+
+        private static void Stage(string next, int checks)
+        {
+            if (finished) return;
+            double now = EditorApplication.timeSinceStartup;
+            Tick(now);
+            double remaining = watchdog.Deadline - now;
+            bool terminal = next == "success" || next == "failure";
+            if (!terminal && remaining <= 0) throw new TimeoutException(TimeoutMessage(now));
+            if (!terminal) watchdog.Advance(now, checks);
+            Debug.LogFormat(LogType.Log, LogOption.NoStacktrace, null, "{0}", FormattableString.Invariant(
+                $"[SmokeTiming] phase={phase} next={next} totalMs={(now - started) * 1000:F0} phaseMs={(now - phaseStarted) * 1000:F0} gapMs={maxGap * 1000:F0} checks={checks} delta={checks - phaseChecks} leftMs={remaining * 1000:F0} hotMs={watchdog.HotSeconds * 1000:F0}"));
+            phase = next;
+            phaseStarted = now;
+            phaseChecks = checks;
+            maxGap = 0;
+        }
 
         static ShowcaseTools()
         {
             EditorApplication.playModeStateChanged += OnPlayModeChanged;
             if (SessionState.GetBool(SmokeKey, false))
             {
-                deadline = EditorApplication.timeSinceStartup + 100;
+                BeginTiming();
                 EditorApplication.update += Watchdog;
             }
         }
@@ -74,7 +143,7 @@ namespace GGFramework.Demo.Editor
             SessionState.SetBool(SmokeKey, true);
             SessionState.SetBool(StartupSmokeKey, startup);
             SessionState.SetInt(ExitKey, 1);
-            deadline = EditorApplication.timeSinceStartup + 100;
+            BeginTiming();
             EditorApplication.update -= Watchdog;
             EditorApplication.update += Watchdog;
             EditorSceneManager.OpenScene(scene);
@@ -193,11 +262,16 @@ namespace GGFramework.Demo.Editor
             }
         }
 
+        private static string TimeoutMessage(double now) => FormattableString.Invariant(
+            $"Smoke watchdog timeout phase={phase} totalMs={(now - started) * 1000:F0} phaseMs={(now - phaseStarted) * 1000:F0} boundaryChecks={phaseChecks} gapMs={maxGap * 1000:F0}");
+
         private static void Watchdog()
         {
             if (!SessionState.GetBool(SmokeKey, false)) { EditorApplication.update -= Watchdog; return; }
-            EditorApplication.QueuePlayerLoopUpdate();
-            if (EditorApplication.timeSinceStartup > deadline) Finish(false, "Smoke watchdog timeout (100s plus observed hot update progress).");
+            double now = EditorApplication.timeSinceStartup;
+            Tick(now);
+            if (now >= watchdog.Deadline) Finish(false, TimeoutMessage(now));
+            else EditorApplication.QueuePlayerLoopUpdate();
         }
 
         private static void OnPlayModeChanged(PlayModeStateChange state)
@@ -216,9 +290,8 @@ namespace GGFramework.Demo.Editor
                 if (demo == null) { Finish(false, "Showcase scene failed to initialize."); return; }
                 // The hot-update suite has its own 240s hard limit and 40s stall check.
                 // Credit elapsed time only when new assertions arrive, never on idle frames.
-                double ordinaryDeadline = deadline;
-                demo.StartCoroutine(ShowcaseSmoke.Run(demo, Finish, elapsed =>
-                    deadline = ordinaryDeadline + Math.Min(240, elapsed)));
+                demo.StartCoroutine(ShowcaseSmoke.RunEditor(demo, Finish, elapsed =>
+                    watchdog.ObserveHot(EditorApplication.timeSinceStartup, elapsed), Stage));
             }
             if (state == PlayModeStateChange.EnteredEditMode)
             {
@@ -245,6 +318,16 @@ namespace GGFramework.Demo.Editor
 
         private static void Finish(bool success, string report)
         {
+            if (finished) return;
+            double now = EditorApplication.timeSinceStartup;
+            if (success && now >= watchdog.Deadline)
+            {
+                success = false;
+                report = TimeoutMessage(now);
+            }
+            Stage(success ? "success" : "failure", phaseChecks);
+            finished = true;
+            EditorApplication.update -= Watchdog;
             Directory.CreateDirectory("Logs");
             bool startup = SessionState.GetBool(StartupSmokeKey, false);
             string path = startup ? "Logs/startup-results.txt" : "Logs/showcase-smoke-results.txt";

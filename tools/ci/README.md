@@ -2,6 +2,12 @@
 
 Android 开发包校验通过后，仅清理本次创建的隔离检出目录。若目录仍被占用，间隔 3 秒重试，最多等待 30 次。每次都重新检查父目录、目录名与重解析点。持续占用仍会阻止发布，清理期间不重跑构建或终止其他进程。
 
+## Editor 冒烟计时
+
+完整的 `editor-smoke` 从进入播放模式开始计时。首次等待窗口为 100 秒。切换阶段且累计通过数增加时，下一阶段最多还有 100 秒，普通流程累计最多 200 秒。重复通知、空帧、已超期的回调不能续期。热更新只按新检查通过时已观察到的累计时间补偿一次，保留 40 秒停滞和 240 秒总限。含补偿的上限为 440 秒。单项超时、独立启动检查和 Player 测试保持原有判定。
+
+排查时先看 `editor-smoke` 的进程起止与退出码，再看 `results.json` 的 `smokeTiming`。每行记录结束阶段、累计与阶段毫秒数、最长 Editor 更新间隔、边界累计通过数及增量、续期前余量和已累计的热更新补偿。最长间隔包含同步工作和系统调度，不能单独证明网络阻塞。失败时 `failure.json` 保留已写入的计时行，原始 `editor-smoke.log` 可按 `[SmokeTiming]` 或 `Smoke watchdog timeout` 查找。中途失败的通过数只统计到上一阶段边界。
+
 ## HTTP 503 手动重试诊断
 
 Windows Player 可单独运行 `GGFrameworkDemo.exe -batchmode -nographics --showcase-smoke --showcase-http-probe --showcase-output <独立目录> -logFile <日志路径>`。Editor 在构建样例资源后，给 `-executeMethod GGFramework.Demo.Editor.ShowcaseTools.RunSmokeTests` 增加 `--showcase-http-probe`。此模式只跑 100 轮首发、手动重试、取消，每次都校验 HTTP 和 JSON 的 503、弹窗和服务端计数，不能替代完整回归。完整回归保留一轮同样的检查。

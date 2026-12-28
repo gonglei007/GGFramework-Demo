@@ -136,6 +136,12 @@ try {
         $finished=[DateTimeOffset]::UtcNow
         if ($stage.kind -ne 'player') {Complete-EditorChildren $process.Id $started $finished $log}
         $entry=[ordered]@{name=$name;startedUtc=$started.ToString('o');finishedUtc=$finished.ToString('o');exitCode=$process.ExitCode;timedOut=$timedOut;producedFiles=@()}
+        # Keep bounded numeric timing records even when the editor aborts before writing SUCCESS.
+        if ($name -eq 'editor-smoke' -and (Test-Path -LiteralPath $log)) {
+            $timingPattern='^\[SmokeTiming\] phase=[a-z-]{1,24} next=[a-z-]{1,24} totalMs=\d+ phaseMs=\d+ gapMs=\d+ checks=\d+ delta=\d+ leftMs=-?\d+ hotMs=\d+$'
+            $entry.smokeTiming=@(Select-String -LiteralPath $log -Pattern $timingPattern -CaseSensitive |
+                Select-Object -First 64 -ExpandProperty Line)
+        }
         foreach ($file in $stage.producedFiles) {
             $path=Join-Path $project $file
             if (!(Test-Path -LiteralPath $path)) {throw "$name did not produce $file"}

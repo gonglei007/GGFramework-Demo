@@ -59,6 +59,37 @@ def check_startup(assertions, required):
         raise ValueError('Expected every startup assertion exactly once')
 
 
+SMOKE_PHASES = (
+    "play-mode core optional-core shop effects resources bundles groups files dns legacy-http "
+    "legacy-download legacy-package hot-update budget navigation channel auth ownership websocket "
+    "http lua complete success"
+).split()
+
+
+def smoke_timing(lines, passed):
+    if len(lines) != len(SMOKE_PHASES) - 1:
+        raise ValueError("Missing or duplicate Editor smoke timing")
+    rows = []
+    total = checks = hot = 0
+    for phase, next_phase, line in zip(SMOKE_PHASES, SMOKE_PHASES[1:], lines):
+        prefix = f"[SmokeTiming] phase={phase} next={next_phase} "
+        fields = ("totalMs", "phaseMs", "gapMs", "checks", "delta", "leftMs", "hotMs")
+        values = re.fullmatch(re.escape(prefix) + " ".join(k + "=([0-9]+)" for k in fields), line)
+        if not values:
+            raise ValueError(f"Invalid Editor smoke timing at {phase}")
+        row = dict(zip(fields, map(int, values.groups())))
+        if (abs(row["totalMs"] - total - row["phaseMs"]) > 1
+                or row["gapMs"] > row["phaseMs"] + 1
+                or row["checks"] != checks + row["delta"]
+                or not hot <= row["hotMs"] <= 240000):
+            raise ValueError(f"Inconsistent Editor smoke timing at {phase}")
+        total, checks, hot = row["totalMs"], row["checks"], row["hotMs"]
+        rows.append(dict(phase=phase, **row))
+    if checks != passed:
+        raise ValueError("Editor smoke timing does not match report")
+    return rows
+
+
 def check_shop(assertions, required):
     for name in required:
         if name.startswith("Shop batch ") and assertions.count("PASS: " + name) != 1:
@@ -152,6 +183,8 @@ def verify(contract: dict, record: dict, private: Path) -> dict:
             entry['reports'].append(result)
         if spec['name'] == 'core-editmode':
             check_controls(entry, private)
+        if spec["name"] == "editor-smoke" and contract["repository"] == "gonglei007/GGFramework-Demo":
+            entry["smokeTiming"] = smoke_timing(stage.get("smokeTiming", []), entry["reports"][0]["passedAssertions"])
         summary['stages'].append(entry)
     return summary
 

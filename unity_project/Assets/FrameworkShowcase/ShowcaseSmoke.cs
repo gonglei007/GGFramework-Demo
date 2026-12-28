@@ -81,12 +81,22 @@ namespace GGFramework.Demo
         public static IEnumerator Run(FrameworkShowcase demo, Action<bool, string> finished) =>
             Run(demo, finished, null);
 
-        public static IEnumerator Run(FrameworkShowcase demo, Action<bool, string> finished, Action<float> hotProgress)
+        public static IEnumerator Run(FrameworkShowcase demo, Action<bool, string> finished, Action<float> hotProgress) =>
+            RunSuite(demo, finished, hotProgress, null);
+
+#if UNITY_EDITOR
+        public static IEnumerator RunEditor(FrameworkShowcase demo, Action<bool, string> finished,
+            Action<float> hotProgress, Action<string, int> stage) =>
+            RunSuite(demo, finished, hotProgress, stage);
+#endif
+
+        private static IEnumerator RunSuite(FrameworkShowcase demo, Action<bool, string> finished,
+            Action<float> hotProgress, Action<string, int> stage)
         {
             var passed = new List<string>();
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "--showcase-http-probe") >= 0)
                 return RunExercise(ProbeRetries(demo, passed), passed, finished);
-            return RunExercise(Exercise(demo, passed, hotProgress), passed, finished);
+            return RunExercise(Exercise(demo, passed, hotProgress, stage), passed, finished);
         }
 
         private static IEnumerator ExpectUnavailable(FrameworkShowcase demo, int expected, string step)
@@ -173,8 +183,10 @@ namespace GGFramework.Demo
             }
         }
 
-        private static IEnumerator Exercise(FrameworkShowcase demo, List<string> passed, Action<float> hotProgress)
+        private static IEnumerator Exercise(FrameworkShowcase demo, List<string> passed,
+            Action<float> hotProgress, Action<string, int> stage)
         {
+            stage?.Invoke("core", passed.Count);
             Check(!demo.ChangeFlow(FrameworkShowcase.Flow.Running), "FSM guard rejects without coins", passed);
             demo.PublishCoin();
             Check(demo.Coins == 1, "Typed event delivers payload", passed);
@@ -192,12 +204,16 @@ namespace GGFramework.Demo
             yield return Until(() => demo.BackgroundCompletions == 1 && demo.CoroutineCompletions == 1, "Async completion");
             Check(GGFramework.Core.MainThreadDispatcher.IsMainThread, "Async completion observed on main thread", passed);
 
+            stage?.Invoke("optional-core", passed.Count);
             yield return ExerciseOptionalCore(demo, passed);
             CheckLegacyGroups(passed);
+            stage?.Invoke("shop", passed.Count);
             yield return ExerciseShop(demo, passed);
+            stage?.Invoke("effects", passed.Count);
             yield return ExerciseHitEffects(demo, passed);
             yield return ExerciseVisualEffects(demo, passed);
 
+            stage?.Invoke("resources", passed.Count);
             demo.LoadResource();
             yield return Until(() => !demo.ResourceBusy, "Unity Resources load");
             var source = Resources.Load<TextAsset>("FrameworkShowcase/Config");
@@ -235,6 +251,7 @@ namespace GGFramework.Demo
                 demo.CachedResource.HoldCount == 1 && demo.CachedResource.Asset is TextAsset reloaded &&
                 reloaded && reloaded != source && reloaded.text == source.text,
                 "Successful Resources reload recovers after a miss", passed);
+            stage?.Invoke("bundles", passed.Count);
             demo.ReleaseResource();
 #if UNITY_EDITOR
             demo.LoadSimulation();
@@ -245,6 +262,7 @@ namespace GGFramework.Demo
             yield return Until(() => !demo.BundleBusy, "Real AssetBundle");
             Check(demo.BundleResult.StartsWith("AssetBundle 加载成功"), "Manifest and real AssetBundle: " + demo.BundleResult, passed);
 
+            stage?.Invoke("groups", passed.Count);
             demo.StartGroupExperience();
             yield return Until(() => !demo.GroupsBusy, "Parallel group loads");
             Check(demo.GroupsLoaded && demo.BothGroupBatchesPending,
@@ -258,20 +276,28 @@ namespace GGFramework.Demo
             yield return Until(() => !demo.GroupsBusy, "Final group release");
             Check(demo.RoomReleaseVerified && demo.RoomHolds == 0, "Final group release destroys the shared asset and unloads both bundles", passed);
 
+            stage?.Invoke("files", passed.Count);
             yield return ExerciseFileDownloads(System.IO.Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles"), passed);
 
+            stage?.Invoke("dns", passed.Count);
             yield return ExerciseHttpDns(System.IO.Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles"), passed);
+            stage?.Invoke("legacy-http", passed.Count);
             yield return ExerciseLegacyHttp(System.IO.Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles"), passed);
+            stage?.Invoke("legacy-download", passed.Count);
             yield return ExerciseLegacyDownloadSystem(System.IO.Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles"), passed);
+            stage?.Invoke("legacy-package", passed.Count);
             yield return ExerciseLegacyPackageDownloads(System.IO.Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles"), passed);
 
+            stage?.Invoke("hot-update", passed.Count);
             demo.RunHotUpdate();
             yield return WaitForHotUpdate(demo, hotProgress);
             if (!demo.HotUpdateSucceeded) throw new Exception(demo.HotUpdateReport);
             passed.AddRange(demo.HotUpdateChecks);
 
+            stage?.Invoke("budget", passed.Count);
             yield return ExerciseBudget(demo, passed);
 
+            stage?.Invoke("navigation", passed.Count);
             var homeCard = demo.VisiblePageCard;
             var badge = demo.SharedBadge;
             demo.OpenInventory();
@@ -314,6 +340,7 @@ namespace GGFramework.Demo
 
             yield return demo.VerifyInventoryReopen(passed);
 
+            stage?.Invoke("channel", passed.Count);
             int beforeLogin = demo.UserEventCount;
             demo.Login(true);
             yield return Until(() => demo.LastUserEvent == ChannelSdkEventKind.LoginFailed, "Injected channel login failure");
@@ -349,10 +376,14 @@ namespace GGFramework.Demo
             Check(demo.SimulatedSDK.UID == uid && demo.LastUserEvent == ChannelSdkEventKind.LoginSucceeded &&
                 demo.UserEventCount == beforeLogout + 2, "Channel SDK can relogin with the saved UID", passed);
 
+            stage?.Invoke("auth", passed.Count);
             yield return demo.VerifyGameServerAuth(passed);
+            stage?.Invoke("ownership", passed.Count);
             yield return demo.VerifyOwnershipBoundaries(passed);
+            stage?.Invoke("websocket", passed.Count);
             yield return demo.VerifyWebSocket(passed);
 
+            stage?.Invoke("http", passed.Count);
             demo.SendRequest("success");
             yield return Until(() => demo.NetworkCode == 200, "HTTP success");
             Check(!demo.NetworkBusy && demo.NetworkHttpStatus == 200, "Real loopback HTTP 200", passed);
@@ -380,8 +411,10 @@ namespace GGFramework.Demo
             demo.SendRequest("success");
             yield return Until(() => demo.NetworkCode == 200, "HTTP recovery");
             Check(!demo.HasNetworkDialog, "HTTP recovers after failure", passed);
+            stage?.Invoke("lua", passed.Count);
             demo.RunLua();
             Check(demo.LuaResult == "Lua reward: 256", "ToLua executes editable rule and returns result", passed);
+            stage?.Invoke("complete", passed.Count);
         }
 
         private static IEnumerator ExerciseOptionalCore(FrameworkShowcase demo, List<string> passed)

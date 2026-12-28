@@ -8,6 +8,23 @@ import unittest
 from verify_results import nunit_result, text_result, validate_contract, verify
 
 
+class SmokeTimingTests(unittest.TestCase):
+    def test_order_counts_intervals_and_untrusted_log_suffix(self):
+        from verify_results import SMOKE_PHASES, smoke_timing
+        lines = [f"[SmokeTiming] phase={name} next={after} totalMs={i} phaseMs=1 gapMs=1 "
+                 f"checks={i} delta=1 leftMs=99999 hotMs=0"
+                 for i, (name, after) in enumerate(zip(SMOKE_PHASES, SMOKE_PHASES[1:]), 1)]
+        self.assertEqual(smoke_timing(lines, len(lines))[-1]["phase"], "complete")
+        for bad in (lines[:-1], lines + lines[:1], lines[::-1],
+                    [lines[0] + " extra"] + lines[1:],
+                    [lines[0].replace("gapMs=1", "gapMs=8")] + lines[1:],
+                    [lines[0].replace("delta=1", "delta=3")] + lines[1:]):
+            with self.assertRaises(ValueError):
+                smoke_timing(bad, len(lines))
+        with self.assertRaises(ValueError):
+            smoke_timing(lines, len(lines) + 1)
+
+
 class EvidenceTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()

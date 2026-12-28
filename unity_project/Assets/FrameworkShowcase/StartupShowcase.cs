@@ -91,6 +91,12 @@ namespace GGFramework.Demo
         private void Awake()
         {
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "--leases-regression") >= 0)
+            {
+                enabled = false;
+                gameObject.AddComponent<LeasePlayer>();
+                return;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "--lifecycle-regression") >= 0)
             {
                 enabled = false;

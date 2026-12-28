@@ -1,5 +1,7 @@
 # Unity 自动化回归与一次性 CI runner
 
+Android 开发包校验通过后，仅清理本次创建的隔离检出目录。若目录仍被占用，间隔 3 秒重试，最多等待 30 次。每次都重新检查父目录、目录名与重解析点。持续占用仍会阻止发布，清理期间不重跑构建或终止其他进程。
+
 ## HTTP 503 手动重试诊断
 
 Windows Player 可单独运行 `GGFrameworkDemo.exe -batchmode -nographics --showcase-smoke --showcase-http-probe --showcase-output <独立目录> -logFile <日志路径>`。Editor 在构建样例资源后，给 `-executeMethod GGFramework.Demo.Editor.ShowcaseTools.RunSmokeTests` 增加 `--showcase-http-probe`。此模式只跑 100 轮首发、手动重试、取消，每次都校验 HTTP 和 JSON 的 503、弹窗和服务端计数，不能替代完整回归。完整回归保留一轮同样的检查。
@@ -13,6 +15,8 @@ Windows Player 可单独运行 `GGFrameworkDemo.exe -batchmode -nographics --sho
 [Windows Player 性能与渲染对照](../../documents/player-performance.md)使用桌面 11 阶段构建的同一 Player，另行启动 D3D11 进程。独立检查通过后将 performance.json 放入同一份公开归档。
 
 [结算断线联调](../../documents/settlement-recovery.md)随后用同一构建另启无图形 Windows Player，核对两次服务端异常退出和三次账本快照，归档 `settlement.json`。托管作业运行的 Python 客户端只验证剧本，不算 Player 实跑。
+
+[共享资源与异步取消](../../documents/player-leases.md)在场景检查后另启 Player。两种归还顺序和迟到结果均通过后发布 `leases.json`。
 
 [场景生命周期与状态恢复](../../documents/player-lifecycle.md)在声音检查后另启 Player。核验六次卸载、对象复用和两次回访，发布 `lifecycle.json`。
 

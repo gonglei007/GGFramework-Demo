@@ -84,7 +84,32 @@ namespace GGFramework.Demo
         public static IEnumerator Run(FrameworkShowcase demo, Action<bool, string> finished, Action<float> hotProgress)
         {
             var passed = new List<string>();
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "--showcase-http-probe") >= 0)
+                return RunExercise(ProbeRetries(demo, passed), passed, finished);
             return RunExercise(Exercise(demo, passed, hotProgress), passed, finished);
+        }
+
+        private static IEnumerator ExpectUnavailable(FrameworkShowcase demo, int expected, string step)
+        {
+            // A completed connection error cannot turn into a 503 on a later frame.
+            yield return Until(() => !demo.NetworkBusy, step);
+            if (!demo.HasUnavailableResponse || demo.UnavailableRequests != expected)
+                throw new InvalidOperationException($"{step}: expected HTTP/JSON 503 with retry and {expected} requests; {demo.HttpDiagnostic}");
+        }
+
+        private static IEnumerator ProbeRetries(FrameworkShowcase demo, List<string> passed)
+        {
+            const int rounds = 100;
+            for (int i = 0; i < rounds; i++)
+            {
+                int before = demo.UnavailableRequests;
+                demo.SendRequest("unavailable");
+                yield return ExpectUnavailable(demo, before + 1, $"First 503 round {i}");
+                demo.ResolveNetworkDialog(true);
+                yield return ExpectUnavailable(demo, before + 2, $"Retried HTTP 503 round {i}");
+                demo.ResolveNetworkDialog(false);
+            }
+            Check(!demo.HasNetworkDialog && !demo.NetworkBusy, "100 manual HTTP 503 retries completed", passed);
         }
 
         internal static IEnumerator RunExercise(IEnumerator exercise, List<string> passed, Action<bool, string> finished)
@@ -335,11 +360,13 @@ namespace GGFramework.Demo
             yield return Until(() => demo.NetworkCode == 409, "HTTP business failure");
             Check(demo.HasNetworkDialog && demo.NetworkHttpStatus == 200, "Business error feedback", passed);
             demo.ResolveNetworkDialog(false);
+            int beforeUnavailable = demo.UnavailableRequests;
             demo.SendRequest("unavailable");
-            yield return Until(() => demo.NetworkCode == 503 && demo.HasNetworkDialog, "HTTP 503");
+            yield return ExpectUnavailable(demo, beforeUnavailable + 1, "HTTP 503");
+            Check(demo.HasUnavailableResponse, "HTTP 503 validates status payload and manual retry", passed);
             int attempts = demo.UnavailableRequests;
             demo.ResolveNetworkDialog(true);
-            yield return Until(() => demo.NetworkCode == 503 && demo.HasNetworkDialog, "Retried HTTP 503");
+            yield return ExpectUnavailable(demo, attempts + 1, "Retried HTTP 503");
             Check(demo.NetworkHttpStatus == 503 && demo.UnavailableRequests == attempts + 1,
                 "Manual HTTP retry sends exactly one request", passed);
             demo.ResolveNetworkDialog(false);

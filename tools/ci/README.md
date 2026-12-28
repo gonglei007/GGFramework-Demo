@@ -1,5 +1,13 @@
 # Unity 自动化回归与一次性 CI runner
 
+## HTTP 503 手动重试诊断
+
+Windows Player 可单独运行 `GGFrameworkDemo.exe -batchmode -nographics --showcase-smoke --showcase-http-probe --showcase-output <独立目录> -logFile <日志路径>`。Editor 在构建样例资源后，给 `-executeMethod GGFramework.Demo.Editor.ShowcaseTools.RunSmokeTests` 增加 `--showcase-http-probe`。此模式只跑 100 轮首发、手动重试、取消，每次都校验 HTTP 和 JSON 的 503、弹窗和服务端计数，不能替代完整回归。完整回归保留一轮同样的检查。
+
+按 `[LoopbackHttp]` 的 `port` 和 `id` 配对。时刻是同一服务实例启动后的单调毫秒数，缺失为 `-1`。客户端记录派发、发送、回调及结束，`retry=1` 表示手动重试。服务端记录接入、请求行、头、正文、写入起止和退出。`id=0` 的未关联错误不能直接归因到某次重试。服务端写完不保证客户端收到，需核对 `status` 和 `result`。503 的 `ProtocolError` 符合预期，连接错误会立即报出终态。时序日志不打印请求头内容或正文。回环服务从接入开始，对请求行、请求头与正文共用 10 秒上限，分片不会重新计时。客户端 10 秒与冒烟等待 15 秒不变。
+
+## 执行环境
+
 连续打开同一工程时，先等上个编辑器的导入子进程结束，再按本工程的日志路径等待仍在运行的 Unity Data Store 服务。普通退出预留 3 秒，导入器报告延迟退出时预留 10 秒。服务超过 90 秒仍占用工程则失败，不终止其他工程或回放已失败的测试。若在 PlayMode 启动前退出，先查工程内的 `Logs/Editor-UDS.log` 和 `Logs/UDS-Service.log`，再判断是否执行到了用例。
 
 [Windows Player 性能与渲染对照](../../documents/player-performance.md)使用桌面 11 阶段构建的同一 Player，另行启动 D3D11 进程。独立检查通过后将 performance.json 放入同一份公开归档。

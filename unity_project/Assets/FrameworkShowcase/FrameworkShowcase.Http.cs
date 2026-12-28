@@ -12,6 +12,12 @@ namespace GGFramework.Demo
     public partial class FrameworkShowcase
     {
         private RawHttpClient httpClient;
+        private int httpSequence;
+        private string lastHttpResult;
+        internal bool HasUnavailableResponse => !NetworkBusy && HasNetworkDialog &&
+            NetworkHttpStatus == 503 && NetworkCode == 503 && retryRoute == "unavailable";
+        internal string HttpDiagnostic => $"id={httpSequence} http={NetworkHttpStatus} code={NetworkCode} " +
+            $"result={lastHttpResult} busy={NetworkBusy} dialog={HasNetworkDialog} canRetry={retryRoute != null} count={UnavailableRequests}";
         private CancellationTokenSource httpAttempt;
         private string retryRoute;
         private string dialogMessage;
@@ -22,7 +28,9 @@ namespace GGFramework.Demo
         public int NetworkCode { get; private set; }
         internal int UnavailableRequests => server?.UnavailableRequests ?? 0;
 
-        public void SendRequest(string route)
+        public void SendRequest(string route) => SendRequest(route, false);
+
+        private void SendRequest(string route, bool retry)
         {
             if (disposed || server == null || NetworkBusy || HasNetworkDialog) return;
             if (route != "success" && route != "business-error" && route != "unavailable")
@@ -30,25 +38,46 @@ namespace GGFramework.Demo
 
             httpClient ??= new RawHttpClient();
             NetworkHttpStatus = NetworkCode = 0;
+            lastHttpResult = "pending";
             var attempt = new CancellationTokenSource();
             httpAttempt = attempt;
             Log("HTTP POST " + route);
-            _ = SendLoopbackAsync(route, attempt);
+            _ = SendLoopbackAsync(route, attempt, ++httpSequence, retry);
         }
 
-        private async Task SendLoopbackAsync(string route, CancellationTokenSource attempt)
+        private async Task SendLoopbackAsync(string route, CancellationTokenSource attempt, int id, bool retry)
         {
+            var host = server;
+            long start = host.HttpTime;
+            long sent = -1, received = -1;
+            long status = 0;
+            string outcome = "not-sent";
             try
             {
-                var uri = new Uri(new Uri(server.Address), route);
-                var headers = new Dictionary<string, string> { ["Content-Type"] = "application/json; charset=utf-8" };
+                var uri = new Uri(new Uri(host.Address), route);
+                var headers = new Dictionary<string, string>
+                {
+                    ["Content-Type"] = "application/json; charset=utf-8",
+                    ["X-Showcase-Attempt"] = id.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                };
                 using var request = httpClient.Create(new RawHttpRequest(
-                    uri.AbsoluteUri, "POST", Encoding.UTF8.GetBytes("{}"), headers, timeoutSeconds: 10));
+                    uri.AbsoluteUri, "POST", Encoding.UTF8.GetBytes("{}"), headers, timeoutSeconds: ShowcaseServer.HttpTimeoutSeconds));
+                host.TraceHttp($"dispatch id={id} route={route} retry={(retry ? 1 : 0)} start={start}");
+                sent = host.HttpTime;
                 var reply = await request.SendAsync(attempt.Token);
+                received = host.HttpTime;
+                status = reply.StatusCode;
+                outcome = reply.Result.ToString();
                 if (!ReferenceEquals(httpAttempt, attempt)) return;
 
-                NetworkHttpStatus = NetworkCode = (int)reply.StatusCode;
-                if (reply.StatusCode == 0) throw new IOException(reply.Error ?? "HTTP 请求失败。");
+                NetworkHttpStatus = (int)reply.StatusCode;
+                if (reply.StatusCode == 0 || reply.Result == UnityEngine.Networking.UnityWebRequest.Result.ConnectionError)
+                {
+                    // Only this side-effect-free fixture allows manual recovery after a
+                    // connection failure. Never replay an ambiguous POST automatically.
+                    if (route == "unavailable") retryRoute = route;
+                    throw new IOException(reply.Error ?? "HTTP 请求失败。");
+                }
 
                 if (!(ShowcaseServer.ReadJsonObject(reply.Text) is JObject json) ||
                     !int.TryParse(json["code"]?.ToString(), out var code))
@@ -67,14 +96,22 @@ namespace GGFramework.Demo
             {
                 if (ReferenceEquals(httpAttempt, attempt))
                 {
+                    outcome += "/" + error.GetType().Name;
                     dialogMessage = error.Message;
                     Log("HTTP 请求失败：" + error.Message);
                 }
             }
             finally
             {
-                if (ReferenceEquals(httpAttempt, attempt)) httpAttempt = null;
+                bool current = ReferenceEquals(httpAttempt, attempt);
+                if (current)
+                {
+                    httpAttempt = null;
+                    lastHttpResult = outcome;
+                }
                 attempt.Dispose();
+                host.TraceHttp($"client id={id} route={route} retry={(retry ? 1 : 0)} start={start} send={sent} " +
+                    $"callback={received} end={host.HttpTime} status={status} result={outcome} current={(current ? 1 : 0)} dialog={(current && HasNetworkDialog ? 1 : 0)}");
             }
         }
 
@@ -84,7 +121,7 @@ namespace GGFramework.Demo
             retryRoute = null;
             dialogMessage = null;
             Log(retry ? "手动重试" : "取消重试");
-            if (retry && route != null) SendRequest(route);
+            if (retry && route != null) SendRequest(route, true);
         }
 
         public void CancelRequest()

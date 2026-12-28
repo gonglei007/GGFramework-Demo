@@ -35,24 +35,40 @@ namespace GGFramework.Demo
                         ShowcaseHotUpdateFixture.ResolveFile(bundleDirectory, version, name));
             listener = new TcpListener(IPAddress.Loopback, 0);
             listener.Start();
-            Address = "http://127.0.0.1:" + ((IPEndPoint)listener.LocalEndpoint).Port + "/";
+            port = ((IPEndPoint)listener.LocalEndpoint).Port;
+            Address = "http://127.0.0.1:" + port + "/";
             worker = new Thread(Serve) { IsBackground = true, Name = "Showcase HTTP" };
             worker.Start();
         }
+
+        // A single monotonic millisecond clock per server; never log headers, bodies or URLs.
+        internal const int HttpTimeoutSeconds = 10;
+        private readonly int port;
+        private readonly System.Diagnostics.Stopwatch httpClock = System.Diagnostics.Stopwatch.StartNew();
+        internal long HttpTime => httpClock.ElapsedMilliseconds;
+        internal void TraceHttp(string fields) => UnityEngine.Debug.LogFormat(UnityEngine.LogType.Log,
+            UnityEngine.LogOption.NoStacktrace, null, "[LoopbackHttp] port={0} {1}",
+            port, fields);
 
         private void Serve()
         {
             while (!stopped)
             {
+                long accept = -1, line = -1, headers = -1, bodyRead = -1, write = -1, sent = -1;
+                int id = 0;
+                bool expectContinue = false;
+                string failure = null;
                 try
                 {
                     using (var client = listener.AcceptTcpClient())
                     {
+                        accept = HttpTime;
                         client.ReceiveTimeout = 1500;
                         client.SendTimeout = 1500;
                         using (var stream = client.GetStream())
                         {
-                            string first = ReadHeaderLine(stream);
+                            string first = ReadHeaderLine(stream, client.Client, accept);
+                            line = HttpTime;
                             string[] request = first.Split(' ');
                             bool legacyHttp = request.Length >= 2 &&
                                 request[1].StartsWith("/legacy-http-check/", StringComparison.Ordinal);
@@ -63,7 +79,7 @@ namespace GGFramework.Demo
                             string authorization = null;
                             string requestedHost = null;
                             int headerCount = 0;
-                            while ((header = ReadHeaderLine(stream)).Length > 0)
+                            while ((header = ReadHeaderLine(stream, client.Client, accept)).Length > 0)
                             {
                                 if (++headerCount > 64) throw new IOException("Too many fixture headers.");
                                 if (legacyHeaders != null)
@@ -72,7 +88,11 @@ namespace GGFramework.Demo
                                     if (separator > 0)
                                         legacyHeaders[header.Substring(0, separator)] = header.Substring(separator + 1).Trim();
                                 }
-                                if (header.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))
+                                if (header.StartsWith("X-Showcase-Attempt:", StringComparison.OrdinalIgnoreCase))
+                                    int.TryParse(header.Substring("X-Showcase-Attempt:".Length).Trim(), out id);
+                                else if (header.StartsWith("Expect:", StringComparison.OrdinalIgnoreCase))
+                                    expectContinue = header.Substring(7).Trim().Equals("100-continue", StringComparison.OrdinalIgnoreCase);
+                                else if (header.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))
                                 {
                                     if (!int.TryParse(header.Substring(15).Trim(), out length) || length < 0 || length > 65536)
                                         throw new IOException("Invalid fixture request size.");
@@ -82,13 +102,16 @@ namespace GGFramework.Demo
                                 else if (header.StartsWith("Host:", StringComparison.OrdinalIgnoreCase))
                                     requestedHost = header.Substring("Host:".Length).Trim();
                             }
+                            headers = HttpTime;
                             var payload = new byte[length];
                             for (int offset = 0; offset < length;)
                             {
+                                WaitForInput(client.Client, accept);
                                 int read = stream.Read(payload, offset, length - offset);
                                 if (read == 0) throw new EndOfStreamException();
                                 offset += read;
                             }
+                            bodyRead = HttpTime;
                             if (request.Length >= 2 && request[0] == "GET" && request[1].StartsWith("/httpdns-check/", StringComparison.Ordinal))
                             {
                                 SendDnsFixture(stream, request[1], requestedHost);
@@ -134,23 +157,55 @@ namespace GGFramework.Demo
                             string body = error ? "{\"code\":503,\"msg\":\"Fixture unavailable; cancel or retry\"}"
                                 : business ? "{\"code\":409,\"msg\":\"Demo inventory is full\"}"
                                 : "{\"code\":200,\"msg\":\"Loopback request succeeded\",\"coins\":128}";
+                            write = HttpTime;
                             WriteResponse(stream, error ? "503 Service Unavailable" : "200 OK",
                                 "application/json; charset=utf-8", Encoding.UTF8.GetBytes(body));
+                            sent = HttpTime;
                         }
                     }
                 }
                 catch (Exception e) when (e is IOException || e is SocketException || e is ObjectDisposedException)
                 {
-                    // A canceled request or listener shutdown is normal for this fixture.
+                    var socket = e as SocketException ?? e.InnerException as SocketException;
+                    failure = socket?.SocketErrorCode.ToString() ?? e.GetType().Name;
+                }
+                finally
+                {
+                    if (id > 0 || (failure != null && accept >= 0 && !stopped))
+                        TraceHttp($"server id={id} accept={accept} line={line} headers={headers} expect={(expectContinue ? 1 : 0)} " +
+                            $"body={bodyRead} write={write} sent={sent} end={HttpTime} error={failure ?? "none"}");
                 }
             }
         }
 
-        private static string ReadHeaderLine(NetworkStream stream)
+        private void WaitForInput(Socket socket, long accepted)
+        {
+            // One absolute budget across all fragments. Poll in short slices so Dispose
+            // can stop the single worker even if the peer abandons a partial request.
+            while (!stopped)
+            {
+                long remaining = accepted + HttpTimeoutSeconds * 1000L - HttpTime;
+                if (remaining <= 0) throw new SocketException((int)SocketError.TimedOut);
+                if (socket.Poll((int)Math.Min(remaining, 100) * 1000, SelectMode.SelectRead)) return;
+            }
+            throw new ObjectDisposedException(nameof(ShowcaseServer));
+        }
+
+        private string ReadHeaderLine(NetworkStream stream, Socket socket, long accepted)
         {
             var line = new StringBuilder();
+            // The same deadline covers the first byte, split headers and the body.
+            // One reader owns this socket. Poll only when its buffered bytes run out.
+            int available = 0;
             while (line.Length < 8192)
             {
+                if (available == 0)
+                {
+                    WaitForInput(socket, accepted);
+                    available = socket.Available;
+                    if (available == 0) throw new EndOfStreamException();
+                }
+                available--;
                 int value = stream.ReadByte();
                 if (value < 0) throw new EndOfStreamException();
                 if (value == '\n') return line.ToString();

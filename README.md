@@ -145,6 +145,8 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 ## 性能实测
 
+[回到原房间，复用的角色该恢复谁的状态](documents/player-lifecycle.md) · 跟踪六次切场、同一角色和两次回访。
+
 [只有两个音效声部，第三声会打断谁](documents/player-audio.md) · 检查并发轮转、暂停续播和切场释放。
 
 [NPC 绕障后怎样停止追击并找到新目标](documents/player-pursuit.md) · 观察路径、角色位置和目标切换。

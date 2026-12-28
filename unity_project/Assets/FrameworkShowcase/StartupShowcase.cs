@@ -86,6 +86,12 @@ namespace GGFramework.Demo
         private void Awake()
         {
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "--lifecycle-regression") >= 0)
+            {
+                enabled = false;
+                gameObject.AddComponent<LifecyclePlayer>();
+                return;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "--audio-regression") >= 0)
             {
                 enabled = false;

@@ -1,5 +1,7 @@
 # Unity 自动化回归与一次性 CI runner
 
+Android 开发包校验通过后，仅清理本次创建的隔离检出目录。若目录仍被占用，间隔 3 秒重试，最多等待 30 次。每次都重新检查父目录、目录名与重解析点。持续占用仍会阻止发布，清理期间不重跑构建或终止其他进程。
+
 ## HTTP 503 手动重试诊断
 
 Windows Player 可单独运行 `GGFrameworkDemo.exe -batchmode -nographics --showcase-smoke --showcase-http-probe --showcase-output <独立目录> -logFile <日志路径>`。Editor 在构建样例资源后，给 `-executeMethod GGFramework.Demo.Editor.ShowcaseTools.RunSmokeTests` 增加 `--showcase-http-probe`。此模式只跑 100 轮首发、手动重试、取消，每次都校验 HTTP 和 JSON 的 503、弹窗和服务端计数，不能替代完整回归。完整回归保留一轮同样的检查。

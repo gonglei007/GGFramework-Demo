@@ -58,13 +58,8 @@ try {
     & $PythonExecutable "$PSScriptRoot/android_regression.py" --unity $unity.FullName --apk "$output/private/Showcase.apk" --report "$output/public/android.json"
     if ($LASTEXITCODE) {throw 'Android artifact checks failed'}
     # Only discard this process's newly created checkout, never the project or output directory.
-    $resolved=(Resolve-Path -LiteralPath $stage).Path
-    if ((Split-Path $resolved -Parent) -ne (Resolve-Path -LiteralPath $stageRoot).Path.TrimEnd('\') -or
-        (Split-Path $resolved -Leaf) -notmatch '^gg-a-[0-9a-f]{10}$' -or
-        ((Get-Item -LiteralPath $resolved).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-        throw 'Unexpected staging location'
-    }
-    Remove-Item -LiteralPath $resolved -Recurse -Force
+    . "$PSScriptRoot/AndroidCheckout.ps1"
+    Remove-AndroidRegressionCheckout -Stage $stage -StageRoot $stageRoot
 } finally {
     $env:GGF_ANDROID_COMMIT=$envBefore
 }

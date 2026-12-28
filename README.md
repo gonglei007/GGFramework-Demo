@@ -145,6 +145,8 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 ## 性能实测
 
+[退出后才到的登录回调，会改掉新会话吗](documents/player-middleware.md) · 验证初始化重试、跨线程回调和宿主退出。
+
 [关掉地图，任务栏还能读到共享配置吗](documents/player-leases.md) · 复核等待取消、迟到结果和最后一次归还。
 
 [回到原房间，复用的角色该恢复谁的状态](documents/player-lifecycle.md) · 跟踪六次切场、同一角色和两次回访。

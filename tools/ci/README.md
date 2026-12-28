@@ -18,6 +18,8 @@ Windows Player 可单独运行 `GGFrameworkDemo.exe -batchmode -nographics --sho
 
 [插件初始化与回调隔离](../../documents/player-middleware.md)在资源检查后另启 Player。核验两种退出时点、旧结果重放和宿主清理，发布 `middleware.json`。
 
+[纹理导入与恢复](../../documents/editor-import.md)在插件检查后启动两次 Editor。核对候选尺寸、目标回滚和重开后的预制体引用，发布 `import.json`。
+
 [共享资源与异步取消](../../documents/player-leases.md)在场景检查后另启 Player。两种归还顺序和迟到结果均通过后发布 `leases.json`。
 
 [场景生命周期与状态恢复](../../documents/player-lifecycle.md)在声音检查后另启 Player。核验六次卸载、对象复用和两次回访，发布 `lifecycle.json`。

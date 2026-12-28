@@ -14,6 +14,8 @@ Windows Player 可单独运行 `GGFrameworkDemo.exe -batchmode -nographics --sho
 
 [结算断线联调](../../documents/settlement-recovery.md)随后用同一构建另启无图形 Windows Player，核对两次服务端异常退出和三次账本快照，归档 `settlement.json`。托管作业运行的 Python 客户端只验证剧本，不算 Player 实跑。
 
+[共享资源与异步取消](../../documents/player-leases.md)在场景检查后另启 Player。两种归还顺序和迟到结果均通过后发布 `leases.json`。
+
 [场景生命周期与状态恢复](../../documents/player-lifecycle.md)在声音检查后另启 Player。核验六次卸载、对象复用和两次回访，发布 `lifecycle.json`。
 
 [声音并发与切场释放](../../documents/player-audio.md)在 NPC 追击后启动独立 Player。两轮暂停顺序、四次场景卸载与两种片段归属均通过后发布 `audio.json`。

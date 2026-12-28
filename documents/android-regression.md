@@ -11,6 +11,8 @@
 
 Windows 的 11 个阶段由 `results.json` 单独记录。Android 构建是同一 Unity 作业的后续必过步骤，CI 不连接手机，归档 results.json、performance.json 与 android.json。真机结果以对应版本的 `phone.json` 为准。旧版报告只覆盖启动套件，不能作为 Lua 热更新证据。
 
+[70c0c9a 的 Android APK 检查](showcase-verification.md#70c0c9a-android-apk-检查)通过了 ARM64 IL2CPP 构建、96 项测试资源、原生库导出和签名校验。`deviceRun.result` 为 `NotRun`，CsAsync 的运行结果来自 Editor 和 Windows Player。
+
 ## 真机记录边界
 
 当前每轮要求 97 条启动断言和 115 条热更相关断言。请保留本地同次构建的 `public/android.json` 与 `phone.json`。后者包含已安装 APK 摘要、进程号、停止标志与卸载结果。仅限授权测试机，不上传序列号或私有日志。详见[证据登记和待测项](https://github.com/gonglei007/GameDevMind/blob/main/docs/工程专题/GGFramework完整业务流程与真机验证.md#真机复测)。

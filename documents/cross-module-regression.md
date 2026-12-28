@@ -7,6 +7,7 @@
 | 要复现的问题 | Editor 菜单和工程内报告 | 开发版 Windows Player |
 |---|---|---|
 | 重连时退出、登出或换号 | Run Startup Smoke Tests · `Logs/startup-results.txt` | `--showcase-startup` |
+| [CsAsync 串行启动、限流加载、切页取消和主线程更新](showcase-verification.md#70c0c9a-远端验收) | 同一次启动回归，核对 6 条 `PASS: CsAsync` | `--showcase-startup` |
 | 并发刷新和支付请求的重放边界 | 同一次启动回归 | 同一次启动回归 |
 | 热更新候选失败后还有哪些内容可用 | Run Smoke Tests · `Logs/showcase-smoke-results.txt` | `--showcase-smoke` |
 

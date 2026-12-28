@@ -22,6 +22,29 @@
 
 安装和移除包时，Editor 启动日志均出现 `UnityEditor.Search.SearchDatabase` 的 `ArgumentOutOfRangeException`，两次均完成检查。此记录仅覆盖本地启动与运行期回归。
 
+### 70c0c9a 远端验收
+
+2026-12-28（北京时间），[Demo 70c0c9a](https://github.com/gonglei007/GGFramework-Demo/commit/70c0c9a92bdc5985938bddecbef84650eb84819b) 在 `main` 上的 [GitHub Actions 第 2 次运行](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52277331504/attempts/2)通过。[Windows 上的 Unity 作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52277331504/job/161678638577)使用 Unity 6000.7.0f1，桌面回归 **11/11 阶段通过**。Editor 启动与运行期 **97/97**，Windows x64 Mono Player 启动与运行期 **97/97**，两端新增的 CsAsync 断言各 **6/6**。
+
+[首次运行](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52277331504/attempts/1)在 `editor-lifecycle` 启动时遇到 Unity Data Store 共享内存初始化异常，尚未执行生命周期用例。换用新的独立工作目录后，原提交完整重跑通过。
+
+对照[该提交的 CI 清单](https://github.com/gonglei007/GGFramework-Demo/blob/70c0c9a92bdc5985938bddecbef84650eb84819b/ci/unity-regression.json)和 `results.json`，两端原有 91 项全部保留，97 项顺序一致。下表序号从 1 开始，对应 `editor-startup` 和 `player-startup` 中的[六项编排检查](https://github.com/gonglei007/GGFramework-Demo/blob/70c0c9a92bdc5985938bddecbef84650eb84819b/unity_project/Assets/FrameworkShowcase/FrameworkShowcase.Async.cs)，每项在每端恰好通过一次。
+
+| 序号 | 验证结果 | Editor | Windows Player |
+| --- | --- | --- | --- |
+| 8 | 串行读取 Config、校验初始金币 128、生成摘要。大厅收到摘要并自动选中编排面板。 | 通过 | 通过 |
+| 9 | 暂留首批回调时，4 项资源任务只启动 2 项，并发峰值为 2。 | 通过 | 通过 |
+| 10 | GGUI 从主页切到背包后，旧页 2 项排队任务未启动，2 个迟到结果均未写入 UI。 | 通过 | 通过 |
+| 11 | 背包页加载 4 项真实文本资源，按输入顺序交付背包清单、Config、StartupSettings 和 EffectRecipes。 | 通过 | 通过 |
+| 12 | 新批次仅更新一次 UI，更新线程与 Unity 主线程一致。 | 通过 | 通过 |
+| 13 | 离开体验标签后取消批次并释放任务槽，2 个迟到结果均未写入 UI。 | 通过 | 通过 |
+
+#### 70c0c9a Android APK 检查
+
+同一作业在桌面回归后单独构建 Android ARM64（`arm64-v8a`）IL2CPP 开发包。`android.json` 确认 96 项测试资源、ToLua 和 `libggreward.so` 原生库导出、APK 签名检查均通过。APK 共 44,209,219 字节，SHA-256 为 `60d1c8517587dfa3b0ba10f26819dd2585ce1e5062f26466b5c3d80220aceb53`。
+
+设备运行状态为 `NotRun`。本次未在手机上运行 CsAsync 示例，[真机切后台和切网](android-regression.md#i3-03-真机切后台与切网)仍待验。
+
 ## I3-03 重连中结束会话
 
 [复现入口与通过条件](cross-module-regression.md#i3-03-重连中结束会话)在[重试等待的 10 条检查](#i3-03-重连等待与旧回调隔离)之外，新增 8 条重连成功后等待补拉的检查。两端启动契约各 82 条，下方保留 [53d2de2 的 74 项远端验收](#53d2de2-远端验收)和当时的独立克隆记录。重点复核旧等待是否结束、迟到回复能否通过原分发队列、换号后旧资源是否释放。测试范围为桌面，移动设备切网、后台与系统杀进程待验。

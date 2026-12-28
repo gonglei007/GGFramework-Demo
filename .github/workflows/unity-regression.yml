@@ -103,6 +103,11 @@ jobs:
           $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"
           & $env:GGFRAMEWORK_PYTHON tools/ci/import_recovery.py --output $reportRoot
           if ($LASTEXITCODE) {throw 'Import recovery failed'}
+      - name: Verify interchangeable loaders, client scopes and teardown after a release fault
+        run: |
+          $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"
+          & $env:GGFRAMEWORK_PYTHON tools/ci/scopes.py --output $reportRoot
+          if ($LASTEXITCODE) {throw 'Scope probe failed'}
       - name: Build and inspect the Android ARM64 IL2CPP development APK
         run: |
           $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"

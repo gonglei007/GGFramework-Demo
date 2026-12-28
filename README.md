@@ -151,6 +151,8 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 [退出后才到的登录回调，会改掉新会话吗](documents/player-middleware.md) · 验证初始化重试、跨线程回调和宿主退出。
 
+[导入失败后，预制体还能读到旧图吗](documents/editor-import.md) · 在两个 Editor 进程中检查尺寸拦截、回滚和重试。
+
 [关掉地图，任务栏还能读到共享配置吗](documents/player-leases.md) · 复核等待取消、迟到结果和最后一次归还。
 
 [回到原房间，复用的角色该恢复谁的状态](documents/player-lifecycle.md) · 跟踪六次切场、同一角色和两次回访。

@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Timers;
 
-namespace CsAsync
+namespace CsAsync.Legacy
 {
     class EachTest
     {

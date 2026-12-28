@@ -13,6 +13,7 @@ using System.Net;
 using System.Net.Sockets;
 //using CI.HttpClient;
 //using GOLib.Tool;
+using Waterfall = CsAsync.Legacy.Waterfall;
 using CsAsync;
 using System.Security.Cryptography;
 using GO;

@@ -438,13 +438,19 @@
       "reports": [
         {
           "source": "Logs/startup-results.txt",
-          "minimum": 91,
+          "minimum": 97,
           "required": [
             "Default entry opens ClientStartup alone before choosing a mode",
             "Startup activates and reads v2",
             "Normal startup enters the lobby",
             "Lobby receives live startup data exactly once",
             "Lobby unload releases handed-off data",
+            "CsAsync serial configuration reaches the selected lobby panel",
+            "CsAsync holds exactly two of four resource slots",
+            "CsAsync switching GGUI pages cancels queued work and ignores late results",
+            "CsAsync loads real text assets in input order",
+            "CsAsync publishes once on the Unity main thread",
+            "CsAsync leaving the tab cancels the page batch",
             "Startup rejects corrupt v3 and reads retained v1",
             "Fallback startup enters the lobby",
             "Initialization failure releases prepared data and skips the lobby",
@@ -865,13 +871,19 @@
       "reports": [
         {
           "source": "startup-results.txt",
-          "minimum": 91,
+          "minimum": 97,
           "required": [
             "Default entry opens ClientStartup alone before choosing a mode",
             "Startup activates and reads v2",
             "Normal startup enters the lobby",
             "Lobby receives live startup data exactly once",
             "Lobby unload releases handed-off data",
+            "CsAsync serial configuration reaches the selected lobby panel",
+            "CsAsync holds exactly two of four resource slots",
+            "CsAsync switching GGUI pages cancels queued work and ignores late results",
+            "CsAsync loads real text assets in input order",
+            "CsAsync publishes once on the Unity main thread",
+            "CsAsync leaving the tab cancels the page batch",
             "Startup rejects corrupt v3 and reads retained v1",
             "Fallback startup enters the lobby",
             "Initialization failure releases prepared data and skips the lobby",

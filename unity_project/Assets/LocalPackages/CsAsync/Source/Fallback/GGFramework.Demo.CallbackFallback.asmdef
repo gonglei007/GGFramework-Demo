@@ -1,0 +1,13 @@
+{
+  "name": "GGFramework.Demo.CallbackFallback",
+  "defineConstraints": [
+    "!DEMO_CSASYNC"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.gonglei.csasync",
+      "expression": "0.1.0-preview.1",
+      "define": "DEMO_CSASYNC"
+    }
+  ]
+}

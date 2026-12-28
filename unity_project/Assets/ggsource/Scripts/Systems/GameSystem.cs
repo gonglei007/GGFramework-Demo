@@ -6,6 +6,7 @@ using MonsterLove.StateMachine;
 using LuaFramework;
 using SimpleJson;
 using CsAsync;
+using Waterfall = CsAsync.Legacy.Waterfall;
 using GGFramework;
 using GGFramework.GGTask;
 

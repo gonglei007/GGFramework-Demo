@@ -62,6 +62,7 @@ namespace GGFramework.Demo
             pageCard = null;
             if (CurrentPage == null) return;
             pageScope = runtime.SessionContext.CreateChild("Page/" + CurrentPage.Name);
+            pageScope.Defer("Cancel CsAsync page", CancelAsyncPage);
             pageCard = OwnCard(pageScope, "page", CurrentPage.Name == "Home" ? "主页" : "背包");
         }
 

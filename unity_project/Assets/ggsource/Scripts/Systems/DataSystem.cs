@@ -16,6 +16,7 @@ using Newtonsoft.Json.Linq;
 using UnityEditor;
 #endif
 using CsAsync;
+using Whilst = CsAsync.Legacy.Whilst;
 
 /**
  * 数据管理系统。

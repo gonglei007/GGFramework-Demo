@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Timers;
 
-namespace CsAsync
+namespace CsAsync.Legacy
 {
     class WaterfallTest
     {

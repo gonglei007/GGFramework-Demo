@@ -1,4 +1,5 @@
 using System;
+using GGFramework.Demo.Orchestration;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -17,7 +18,7 @@ namespace GGFramework.Demo
         public const string ScenePath = "Assets/FrameworkShowcase/Scenes/ClientStartup.unity";
         public const string LobbyPath = "Assets/FrameworkShowcase/Scenes/FrameworkShowcase.unity";
 
-        private enum Mode { Normal, Fallback, FailInitialization, Held, Online, RejectAuthentication, OnlineFailInitialization, OnlineHeld }
+        private enum Mode { Normal, Orchestrated, Fallback, FailInitialization, Held, Online, RejectAuthentication, OnlineFailInitialization, OnlineHeld }
 
         internal sealed class LobbyData : IDisposable
         {
@@ -32,6 +33,7 @@ namespace GGFramework.Demo
             }
 
             public string Version { get; }
+            public string AsyncSummary { get; set; }
             public int Coins { get; }
             public int Reward { get; }
             public string Text => payload.text;
@@ -287,13 +289,18 @@ namespace GGFramework.Demo
             return Task.CompletedTask;
         }
 
-        private Task InitializeLobby(StartupContext _)
+        private async Task InitializeLobby(StartupContext context)
         {
             if (current.Published == null || current.Published.IsDisposed)
                 throw new InvalidOperationException("Startup has no verified data version.");
             if (current.Mode == Mode.FailInitialization || current.Mode == Mode.OnlineFailInitialization)
                 throw new InvalidOperationException("Simulated lobby initialization failure.");
-            return Task.CompletedTask;
+
+            var request = current;
+            if (request.Mode != Mode.Orchestrated) return;
+            string summary = await AsyncDemo.Provider.PrepareAsync(this, context.CancellationToken);
+            if (!context.IsCurrent || current != request) throw new OperationCanceledException();
+            request.Published.AsyncSummary = summary;
         }
 
         private async Task PrepareAsync(Request request, StartupContext context)
@@ -494,6 +501,7 @@ namespace GGFramework.Demo
                 GUILayout.Label(current.Prepared.IsDisposed ? "Prepared data released." : "Prepared data ready.");
             GUI.enabled = !entering;
             if (GUILayout.Button("Start offline · activate v2")) Present(Mode.Normal);
+            if (AsyncDemo.Provider != null && GUILayout.Button("Start offline + CsAsync · serial tasks")) Present(Mode.Orchestrated);
             if (GUILayout.Button("Start online · sign in")) Present(Mode.Online);
             string fallbackLabel = settings.AllowFallback ? "Reject corrupt update · use v1" : "Reject corrupt update · stop";
             if (GUILayout.Button(fallbackLabel)) Present(Mode.Fallback);
@@ -555,6 +563,14 @@ namespace GGFramework.Demo
                 "Lobby receives live startup data exactly once", rows);
             await SceneManager.UnloadSceneAsync(scene);
             Require(normal.Published.IsDisposed, "Lobby unload releases handed-off data", rows);
+
+            if (AsyncDemo.Provider != null)
+            {
+                var serial = new Request(Mode.Orchestrated);
+                (scene, lobby) = await LoadLobbyAsync(serial, await Begin(serial));
+                try { await lobby.VerifyAsyncPanel(message => rows.Add("PASS: " + message)); }
+                finally { await SceneManager.UnloadSceneAsync(scene); }
+            }
 
             var fallback = new Request(Mode.Fallback);
             var fallbackResult = await Begin(fallback);

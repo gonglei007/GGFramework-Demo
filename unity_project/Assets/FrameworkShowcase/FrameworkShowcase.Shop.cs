@@ -56,6 +56,7 @@ namespace GGFramework.Demo
             contentScroll = Vector2.zero;
             if (tab == selected) return;
             if (selected == ShopTab) ClearShop();
+            if (selected == AsyncTab) CancelAsyncPage();
             selected = tab;
             if (tab != ShopTab) return;
             if (Catalog == null) LoadCatalog("V1");

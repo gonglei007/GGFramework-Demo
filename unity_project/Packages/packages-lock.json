@@ -1,5 +1,12 @@
 {
   "dependencies": {
+    "com.gonglei.csasync": {
+      "version": "https://github.com/gonglei007/CsAsync.git?path=/Packages/com.gonglei.csasync#unity-v0.1.0-preview.1",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "ea1a65365a822fab68c40e3d864da93a4cb1dd8a"
+    },
     "com.gonglei.ggframework.core": {
       "version": "https://github.com/gonglei007/GGFramework-Core.git#v0.4.0-preview.3",
       "depth": 0,

@@ -62,6 +62,11 @@ namespace GGFramework.Demo
                 authSession = session;
             }
             StartupData = data;
+            if (data.AsyncSummary != null)
+            {
+                Log("CsAsync · " + data.AsyncSummary);
+                SelectShowcaseTab(AsyncTab);
+            }
         }
 
         private void Awake()

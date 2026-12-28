@@ -93,6 +93,12 @@ namespace GGFramework.Demo
         private void Awake()
         {
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "--scopes-regression") >= 0)
+            {
+                enabled = false;
+                gameObject.AddComponent<ScopesPlayer>();
+                return;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "--middleware-regression") >= 0)
             {
                 enabled = false;

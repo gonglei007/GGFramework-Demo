@@ -153,6 +153,8 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 [导入失败后，预制体还能读到旧图吗](documents/editor-import.md) · 在两个 Editor 进程中检查尺寸拦截、回滚和重试。
 
+[换掉读取实现，旧页面还会收到事件吗](documents/player-scopes.md) · 验证内存和文件读取替换、页面隔离和异常退出清理。
+
 [关掉地图，任务栏还能读到共享配置吗](documents/player-leases.md) · 复核等待取消、迟到结果和最后一次归还。
 
 [回到原房间，复用的角色该恢复谁的状态](documents/player-lifecycle.md) · 跟踪六次切场、同一角色和两次回访。

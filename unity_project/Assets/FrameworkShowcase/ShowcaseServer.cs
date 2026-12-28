@@ -56,7 +56,7 @@ namespace GGFramework.Demo
             {
                 long accept = -1, line = -1, headers = -1, bodyRead = -1, write = -1, sent = -1;
                 int id = 0;
-                bool expectContinue = false;
+                bool expectContinue = false, login = false;
                 string failure = null;
                 try
                 {
@@ -124,10 +124,26 @@ namespace GGFramework.Demo
                             }
                             if (request.Length >= 2 && request[0] == "POST" && request[1].StartsWith("/ggaccount/", StringComparison.Ordinal))
                             {
+                                login = request[1] == ShowcaseAuthFixture.Login;
                                 var decoded = ReadJsonObject(Encoding.UTF8.GetString(payload));
                                 var (status, response) = Auth.Post(request[1], authorization, decoded);
-                                WriteResponse(stream, status, "application/json; charset=utf-8",
-                                    Encoding.UTF8.GetBytes(response.ToString(Formatting.None)));
+                                write = HttpTime;
+                                var bytes = Encoding.UTF8.GetBytes(response.ToString(Formatting.None));
+                                if (login)
+                                {
+                                    // Submit a small login reply in one write, within the
+                                    // remaining transport budget, without replaying Auth.Post.
+                                    long left = accept + HttpTimeoutSeconds * 1000L - HttpTime;
+                                    if (left <= 0) throw new SocketException((int)SocketError.TimedOut);
+                                    client.SendTimeout = (int)left;
+                                    var headersBytes = ResponseHeaders(status, "application/json; charset=utf-8", bytes.Length);
+                                    var packet = new byte[headersBytes.Length + bytes.Length];
+                                    headersBytes.CopyTo(packet, 0);
+                                    bytes.CopyTo(packet, headersBytes.Length);
+                                    stream.Write(packet, 0, packet.Length);
+                                }
+                                else WriteResponse(stream, status, "application/json; charset=utf-8", bytes);
+                                sent = HttpTime;
                                 continue;
                             }
                             if (request.Length >= 2 && request[1].StartsWith("/hot-update/", StringComparison.Ordinal))
@@ -171,7 +187,10 @@ namespace GGFramework.Demo
                 }
                 finally
                 {
-                    if (id > 0 || (failure != null && accept >= 0 && !stopped))
+                    if (login)
+                        TraceHttp($"login accept={accept} body={bodyRead} write={write} sent={sent} end={HttpTime} " +
+                            $"requests={Auth.LoginRequests} error={failure ?? "none"}");
+                    else if (id > 0 || (failure != null && accept >= 0 && !stopped))
                         TraceHttp($"server id={id} accept={accept} line={line} headers={headers} expect={(expectContinue ? 1 : 0)} " +
                             $"body={bodyRead} write={write} sent={sent} end={HttpTime} error={failure ?? "none"}");
                 }
@@ -246,10 +265,13 @@ namespace GGFramework.Demo
 
         private static void WriteHeaders(NetworkStream stream, string status, string contentType, int length)
         {
-            byte[] headers = Encoding.ASCII.GetBytes("HTTP/1.1 " + status + "\r\nContent-Type: " + contentType +
-                "\r\nContent-Length: " + length + "\r\nConnection: close\r\n\r\n");
+            byte[] headers = ResponseHeaders(status, contentType, length);
             stream.Write(headers, 0, headers.Length);
         }
+
+        private static byte[] ResponseHeaders(string status, string contentType, int length) =>
+            Encoding.ASCII.GetBytes("HTTP/1.1 " + status + "\r\nContent-Type: " + contentType +
+                "\r\nContent-Length: " + length + "\r\nConnection: close\r\n\r\n");
 
         public void Dispose()
         {

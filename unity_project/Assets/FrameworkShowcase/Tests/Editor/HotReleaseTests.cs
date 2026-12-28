@@ -12,6 +12,39 @@ namespace GGFramework.Demo.Tests
 {
     public sealed class HotReleaseTests
     {
+        [TestCase("transient", 2)]
+        [TestCase("busy", 5)]
+        [TestCase("mismatch", 1)]
+        public void FixturePointerRequiresConfirmedSelection(string fault, int expectedAttempts)
+        {
+            var type = Type.GetType("GGFramework.Demo.Editor.BuildHotReleases, Assembly-CSharp-Editor", true);
+            var method = type.GetMethod("SelectFixture", System.Reflection.BindingFlags.Static |
+                System.Reflection.BindingFlags.NonPublic);
+            var select = (Func<string, string, Action, string>)method.CreateDelegate(typeof(Func<string, string, Action, string>));
+            string root = Directory.CreateDirectory(Path.Combine(Application.temporaryCachePath, Guid.NewGuid().ToString("N"))).FullName;
+            try
+            {
+                string descriptor = Path.Combine(root, "v2.json");
+                string current = Path.Combine(root, "current.json");
+                File.WriteAllText(descriptor, "v2");
+                File.WriteAllText(current, "v1");
+                int attempts = 0;
+                void Activate()
+                {
+                    attempts++;
+                    if (fault == "busy" || fault == "transient" && attempts == 1)
+                        throw new IOException("Pointer busy");
+                    if (fault != "mismatch") File.Copy(descriptor, current, true);
+                }
+                if (fault == "busy") Assert.Throws<IOException>(() => select(root, descriptor, Activate));
+                else if (fault == "mismatch") Assert.Throws<InvalidDataException>(() => select(root, descriptor, Activate));
+                else Assert.That(select(root, descriptor, Activate), Is.EqualTo(current));
+                Assert.That(attempts, Is.EqualTo(expectedAttempts));
+                Assert.That(File.ReadAllText(current), Is.EqualTo(fault == "transient" ? "v2" : "v1"));
+            }
+            finally { Directory.Delete(root, true); }
+        }
+
         [Test]
         public void PublisherRequiresOneVersionAcceptedByAllGroups()
         {

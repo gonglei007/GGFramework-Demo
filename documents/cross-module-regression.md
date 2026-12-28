@@ -10,7 +10,13 @@
 | 并发刷新和支付请求的重放边界 | 同一次启动回归 | 同一次启动回归 |
 | 热更新候选失败后还有哪些内容可用 | Run Smoke Tests · `Logs/showcase-smoke-results.txt` | `--showcase-smoke` |
 
-Player 由 **Build Windows Showcase** 构建。每次追加 `--showcase-output` 和独立输出目录。CI 中对应 `editor-startup`、`player-startup`、`editor-smoke`、`player-smoke`。前两项在当前契约各要求 90 条完整启动断言，后两项各包含 103 条以 `Release ` 开头的断言。多个场景共用同一轮，不能累加阶段总数。
+Player 由 **Build Windows Showcase** 构建。每次追加 `--showcase-output` 和独立输出目录。CI 中对应 `editor-startup`、`player-startup`、`editor-smoke`、`player-smoke`。前两项在当前契约各要求 91 条完整启动断言，后两项各包含 109 条以 `Release ` 开头的断言。多个场景共用同一轮，不能累加阶段总数。
+
+### 慢盘和并发构建下的故障定位
+
+- 热更新通过受保护内容检查后，再从登录请求发出时计算 15 秒回包期限。检查六轮 `Release protected login` 的登录次数均为 1，两个 OnlineHeld 回包必须成功才可触发取消。检查回环日志的端口、接入、写入、返回和失败类型，禁止自动重发登录。
+- 构建样例时，若版本已落盘但 `current.json` 暂时受占用，重选时重新验证目标，读回指针与描述文件比较。只在单写者的临时样例目录内重试，退避为 100、200、400、800 毫秒。持续占用或内容不符都应失败。
+- 启动报告需同时包含 `Lobby detaches` 和 `Lobby still clears`。先同步检查资源所有权和事件，再在原 5 秒内等待场景、播放、租约和 Unity 对象全部释放。超时日志按对象指出残留。
 
 ## 从登录到连续重玩
 

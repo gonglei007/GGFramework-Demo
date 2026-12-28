@@ -13,23 +13,33 @@ namespace GGFramework.Demo.Editor
         // version before Windows allows it to replace current.json.
         private static string PublishFixture(string root, string descriptor, Action publish, Action select)
         {
-            string current = Path.Combine(root, "current.json");
             if (File.Exists(descriptor)) throw new IOException("Duplicate fixture: " + descriptor);
+            return SelectFixture(root, descriptor, () =>
+            {
+                // A failed pointer swap can leave the immutable version committed.
+                if (File.Exists(descriptor)) select();
+                else publish();
+            });
+        }
+
+        // Only for the private, single-writer fixture tree. Never delete the old
+        // pointer on failure. Rollback / RollbackSet revalidate the target each time.
+        private static string SelectFixture(string root, string descriptor, Action select)
+        {
+            string current = Path.Combine(root, "current.json");
             for (int attempt = 0; ; attempt++)
             {
                 try
                 {
-                    if (File.Exists(descriptor))
-                        select(); // Rollback / RollbackSet revalidates the immutable files.
-                    else
-                        publish();
+                    select();
                     if (File.ReadAllText(descriptor) != File.ReadAllText(current))
                         throw new InvalidDataException("Fixture selection mismatch: " + descriptor);
                     return current;
                 }
                 catch (IOException error) when (attempt < 4 && error.GetType() == typeof(IOException))
                 {
-                    Debug.LogWarning($"Retry fixture selection {attempt + 1}: {error.Message}");
+                    Debug.LogWarning($"Retry fixture selection {Path.GetFileName(root)} #{attempt + 1} " +
+                        $"in {100 << attempt}ms (0x{error.HResult:X8})");
                     System.Threading.Thread.Sleep(100 << attempt);
                 }
             }
@@ -98,6 +108,7 @@ namespace GGFramework.Demo.Editor
             string output = work + "/published";
             string target = Path.Combine(bundles, "Releases");
             string sets = Path.Combine(output, "release-sets");
+            Exception buildError = null;
             try
             {
                 for (int i = 1; i <= 4; i++)
@@ -122,7 +133,8 @@ namespace GGFramework.Demo.Editor
                         if (i <= 2)
                         {
                             // Legacy single-group routes have their own pointers and delta baselines.
-                            ReleasePublisher.Rollback(output, group, version);
+                            SelectFixture(root, Path.Combine(root, version, "release.json"),
+                                () => ReleasePublisher.Rollback(output, group, version));
                         }
                         else
                             PublishGroup(new ReleaseBuild { source = Path.Combine(source, group), output = output,
@@ -146,7 +158,8 @@ namespace GGFramework.Demo.Editor
                 Set("bad-bundle", "v1", "v3", "v1");
                 Set("bad-digest", "v1", "v1", "v3");
                 Set("bad-lua", "v1", "v1", "v4");
-                ReleasePublisher.RollbackSet(output, "v2");
+                SelectFixture(sets, Path.Combine(sets, "v2.json"),
+                    () => ReleasePublisher.RollbackSet(output, "v2"));
                 // A pre-framework descriptor and two-column plist, with no SHA-256 extensions.
                 string old = Path.Combine(output, "legacy");
                 Directory.CreateDirectory(old);
@@ -171,7 +184,20 @@ namespace GGFramework.Demo.Editor
                     File.Copy(path, file, true);
                 }
             }
-            finally { if (Directory.Exists(work)) Directory.Delete(work, true); }
+            catch (Exception error)
+            {
+                buildError = error;
+                throw;
+            }
+            finally
+            {
+                // An open pointer can also block cleanup. Keep both failure sites.
+                try { if (Directory.Exists(work)) Directory.Delete(work, true); }
+                catch (Exception cleanupError) when (buildError != null)
+                {
+                    throw new AggregateException("Fixture build and cleanup failed.", buildError, cleanupError);
+                }
+            }
         }
     }
 }

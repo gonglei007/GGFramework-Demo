@@ -51,7 +51,11 @@ namespace GGFramework.Demo
             {
                 Mode = mode;
                 if (mode == Mode.Held || mode == Mode.OnlineHeld) Gate = new TaskCompletionSource<bool>();
-                if (mode == Mode.OnlineHeld) ReplyHeld = new TaskCompletionSource<bool>();
+                if (mode == Mode.OnlineHeld)
+                {
+                    LoginStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    ReplyHeld = new TaskCompletionSource<bool>();
+                }
             }
 
             public Mode Mode { get; }
@@ -62,6 +66,7 @@ namespace GGFramework.Demo
             public bool IsOnline => Mode == Mode.Online || Mode == Mode.RejectAuthentication ||
                 Mode == Mode.OnlineFailInitialization || Mode == Mode.OnlineHeld;
             public TaskCompletionSource<bool> Gate { get; }
+            public TaskCompletionSource<bool> LoginStarted { get; }
             public TaskCompletionSource<bool> ReplyHeld { get; }
             public bool Discarded { get; set; }
             public LobbyData Prepared { get; set; }
@@ -159,8 +164,9 @@ namespace GGFramework.Demo
             }, context => CreateStartupSession(request(), context), session => request().AuthenticatedSession = session);
 
         internal static async Task VerifyProtectedLoginAsync(Uri endpoint, string root,
-            GGFramework.GGHotUpdate.ReleaseProtection policy, CancellationToken token)
+            GGFramework.GGHotUpdate.ReleaseProtection policy, CancellationToken token, List<string> passed)
         {
+            int round = 0;
             foreach (var mode in new[] { Mode.Online, Mode.RejectAuthentication, Mode.RejectAuthentication,
                 Mode.OnlineHeld, Mode.OnlineHeld, Mode.Online })
             {
@@ -182,10 +188,12 @@ namespace GGFramework.Demo
                 var task = check.RunAsync();
                 if (mode == Mode.OnlineHeld)
                 {
-                    var signalled = await Task.WhenAny(attempt.ReplyHeld.Task, task, Task.Delay(15000, token));
-                    check.Cancel();
-                    attempt.Gate.TrySetResult(true);
-                    if (signalled != attempt.ReplyHeld.Task) throw new InvalidOperationException("Missing held login");
+                    try { await WaitForLoginReplyAsync(attempt, task, token); }
+                    finally
+                    {
+                        try { check.Cancel(); }
+                        finally { attempt.Gate.TrySetResult(true); }
+                    }
                 }
                 var result = await task;
                 if (result.State == StartupState.Succeeded)
@@ -198,6 +206,12 @@ namespace GGFramework.Demo
                 if (result.State != expected || !attempt.Authenticating ||
                     mode == Mode.RejectAuthentication && result.Stage != "Authenticate game server")
                     throw new InvalidOperationException("Unexpected protected login result: " + mode, result.Error);
+                // Each attempt completes a distinct health check. Do not let six
+                // successful content loads look like one stalled download.
+                ShowcaseSmoke.Check(attempt.AuthServer?.Auth.LoginRequests == 1 &&
+                    (mode != Mode.OnlineHeld || attempt.AuthenticatedSession == null &&
+                     attempt.CreatedSession.State == GameServerSessionState.SignedOut),
+                    $"Release protected login {++round} {mode} reached the server exactly once", passed);
             }
         }
 
@@ -228,8 +242,20 @@ namespace GGFramework.Demo
 
             public async Task<GameServerHttpResponse> PostAsync(Uri uri, string json, string bearerToken, CancellationToken token)
             {
-                var response = await inner.PostAsync(uri, json, bearerToken, token);
-                if (uri.AbsolutePath == ShowcaseAuthFixture.Login && !request.ReplyHeld.Task.IsCompleted)
+                if (uri.AbsolutePath != ShowcaseAuthFixture.Login)
+                    return await inner.PostAsync(uri, json, bearerToken, token);
+                var server = request.AuthServer;
+                long start = server.HttpTime;
+                request.LoginStarted.TrySetResult(true);
+                GameServerHttpResponse response;
+                try { response = await inner.PostAsync(uri, json, bearerToken, token); }
+                catch (Exception error)
+                {
+                    server.TraceHttp($"held-login start={start} end={server.HttpTime} error={error.GetType().Name}");
+                    throw;
+                }
+                server.TraceHttp($"held-login start={start} end={server.HttpTime} status={response.StatusCode}");
+                if (!request.ReplyHeld.Task.IsCompleted)
                 {
                     request.ReplyHeld.SetResult(response.IsSuccess);
                     await request.Gate.Task;
@@ -619,15 +645,26 @@ namespace GGFramework.Demo
                     request.Published.IsDisposed && request.CreatedSession.State == GameServerSessionState.SignedOut,
                     "A failed handoff release is reported once and other startup resources are released", rows);
 
-                var deadline = Time.realtimeSinceStartupAsDouble + 5;
-                while (effects.Scene.isLoaded && Time.realtimeSinceStartupAsDouble < deadline)
+                // The registries must be empty immediately. Scene unload and
+                // Unity's deferred Destroy calls can complete in different frames.
+                bool Detached() => lobby.Events.SubscriberCount<FrameworkShowcase.CoinEvent>() == 0 &&
+                    lobby.BudgetCache.Count == 0 && lobby.Coins == coins &&
+                    lobby.ActiveCount == 0 && lobby.InactiveCount == 0 &&
+                    badge.HoldCount == 0 && pageCard.HoldCount == 0;
+                Require(Detached(), "Lobby detaches subscriptions and resource ownership during shutdown", rows);
+                double started = Time.realtimeSinceStartupAsDouble;
+                while (effects.Scene.isLoaded || playback.IsPlaying || effects.Leases != 0 ||
+                    texture || token || badge.Asset || pageCard.Asset)
+                {
+                    if (Time.realtimeSinceStartupAsDouble - started >= 5)
+                        throw new TimeoutException($"Lobby cleanup incomplete: scene={effects.Scene.isLoaded} " +
+                            $"playing={playback.IsPlaying} leases={effects.Leases} texture={(bool)texture} " +
+                            $"token={(bool)token} badge={(bool)badge.Asset} card={(bool)pageCard.Asset}");
                     await Awaitable.NextFrameAsync();
-                await Awaitable.NextFrameAsync();
-                Require(!effects.Scene.isLoaded && !playback.IsPlaying && effects.Leases == 0 &&
-                    lobby.Events.SubscriberCount<FrameworkShowcase.CoinEvent>() == 0 &&
-                    !texture && lobby.BudgetCache.Count == 0 && lobby.Coins == coins &&
-                    !token && lobby.ActiveCount == 0 && lobby.InactiveCount == 0,
-                    "Lobby still clears effects, cache, event listeners and pooled objects after a release failure", rows);
+                }
+                Debug.Log($"[Lobby cleanup] released in {(Time.realtimeSinceStartupAsDouble - started) * 1000:F0}ms");
+                Require(Detached() && !effects.Scene.isLoaded && !playback.IsPlaying && effects.Leases == 0 &&
+                    !texture && !token, "Lobby still clears effects, cache, event listeners and pooled objects after a release failure", rows);
                 Require(!badge.Asset && badge.HoldCount == 0 && !pageCard.Asset && pageCard.HoldCount == 0,
                     "Scope cleanup survives a throwing handoff and repeated shutdown", rows);
             }
@@ -703,10 +740,36 @@ namespace GGFramework.Demo
                 !SceneManager.GetSceneByPath(settings.LobbyScene).isLoaded, message, rows);
         }
 
-        private static async Task WaitForLoginReplyAsync(Request request, Task<StartupStatus> running)
+        private static async Task WaitForLoginReplyAsync(Request request, Task<StartupStatus> running,
+            CancellationToken token = default)
         {
-            if (await Task.WhenAny(request.ReplyHeld.Task, running) != request.ReplyHeld.Task || !await request.ReplyHeld.Task)
-                throw new InvalidOperationException("The fixture did not produce a successful held login response.");
+            // Content loading has its own deadline. Only a dispatched login uses
+            // the reply budget. Never replay a login if its response is lost.
+            using var timer = CancellationTokenSource.CreateLinkedTokenSource(token);
+            var expired = Task.Delay(Timeout.Infinite, timer.Token);
+            try
+            {
+                await Task.WhenAny(request.LoginStarted.Task, running, expired);
+                token.ThrowIfCancellationRequested();
+                if (!running.IsCompleted)
+                {
+                    timer.CancelAfter(15000);
+                    await Task.WhenAny(request.ReplyHeld.Task, running, expired);
+                }
+                token.ThrowIfCancellationRequested();
+                int count = request.AuthServer?.Auth.LoginRequests ?? 0;
+                if (running.IsCompleted)
+                {
+                    var result = await running;
+                    throw new InvalidOperationException(
+                        $"Startup ended before held login: {result.State} stage={result.Stage} requests={count}", result.Error);
+                }
+                if (!request.ReplyHeld.Task.IsCompleted)
+                    throw new TimeoutException($"Held login response exceeded 15s after dispatch; requests={count}");
+                if (!await request.ReplyHeld.Task || count != 1)
+                    throw new InvalidOperationException($"Expected one successful held login; requests={count}");
+            }
+            finally { timer.Cancel(); }
         }
 
         private static async Task WaitForPreparationAsync(Request request, Task<StartupStatus> attempt)

@@ -163,6 +163,8 @@ class AndroidTests(unittest.TestCase):
                         "Release renews identical signed content without staging or replacing the runtime",
                         "Release rejects stale edges while restoring authenticated local content",
                         "Release transport deadline leaves local recovery usable",
+                        "Release protected login 4 OnlineHeld reached the server exactly once",
+                        "Release protected login 5 OnlineHeld reached the server exactly once",
                         "Release protected login survives repeated authentication rejection and cancellation",
                         "Release protected startup retains real content under a persistent root",
                         "Release set prunes retired installations after healing a stale mirror",

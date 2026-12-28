@@ -282,6 +282,12 @@
             "Release renews identical signed content without staging or replacing the runtime",
             "Release rejects stale edges while restoring authenticated local content",
             "Release transport deadline leaves local recovery usable",
+            "Release protected login 1 Online reached the server exactly once",
+            "Release protected login 2 RejectAuthentication reached the server exactly once",
+            "Release protected login 3 RejectAuthentication reached the server exactly once",
+            "Release protected login 4 OnlineHeld reached the server exactly once",
+            "Release protected login 5 OnlineHeld reached the server exactly once",
+            "Release protected login 6 Online reached the server exactly once",
             "Release protected login survives repeated authentication rejection and cancellation",
             "Release fences both failed withdrawal writes until storage recovers",
             "Release primary journal survives an unwritable withdrawal intent across restart",
@@ -432,7 +438,7 @@
       "reports": [
         {
           "source": "Logs/startup-results.txt",
-          "minimum": 90,
+          "minimum": 91,
           "required": [
             "Default entry opens ClientStartup alone before choosing a mode",
             "Startup activates and reads v2",
@@ -457,6 +463,7 @@
             "Retry hands off only the new online session",
             "Lobby owns live resources before a simulated release failure",
             "A failed handoff release is reported once and other startup resources are released",
+            "Lobby detaches subscriptions and resource ownership during shutdown",
             "Lobby still clears effects, cache, event listeners and pooled objects after a release failure",
             "Runtime initialization failure rolls back the partial module",
             "Runtime restart ignores the previous session callback",
@@ -744,6 +751,12 @@
             "Release renews identical signed content without staging or replacing the runtime",
             "Release rejects stale edges while restoring authenticated local content",
             "Release transport deadline leaves local recovery usable",
+            "Release protected login 1 Online reached the server exactly once",
+            "Release protected login 2 RejectAuthentication reached the server exactly once",
+            "Release protected login 3 RejectAuthentication reached the server exactly once",
+            "Release protected login 4 OnlineHeld reached the server exactly once",
+            "Release protected login 5 OnlineHeld reached the server exactly once",
+            "Release protected login 6 Online reached the server exactly once",
             "Release protected login survives repeated authentication rejection and cancellation",
             "Release fences both failed withdrawal writes until storage recovers",
             "Release primary journal survives an unwritable withdrawal intent across restart",
@@ -852,7 +865,7 @@
       "reports": [
         {
           "source": "startup-results.txt",
-          "minimum": 90,
+          "minimum": 91,
           "required": [
             "Default entry opens ClientStartup alone before choosing a mode",
             "Startup activates and reads v2",
@@ -877,6 +890,7 @@
             "Retry hands off only the new online session",
             "Lobby owns live resources before a simulated release failure",
             "A failed handoff release is reported once and other startup resources are released",
+            "Lobby detaches subscriptions and resource ownership during shutdown",
             "Lobby still clears effects, cache, event listeners and pooled objects after a release failure",
             "Runtime initialization failure rolls back the partial module",
             "Runtime restart ignores the previous session callback",

@@ -573,7 +573,7 @@ namespace GGFramework.Demo
             }
 
             origin.PublishDescriptor(a);
-            await StartupShowcase.VerifyProtectedLoginAsync(origin.Endpoint, Dir("login"), policy, token);
+            await StartupShowcase.VerifyProtectedLoginAsync(origin.Endpoint, Dir("login"), policy, token, passed);
             ShowcaseSmoke.Check(true, "Release protected login survives repeated authentication rejection and cancellation", passed);
             Action confirm = null;
             IDisposable owner = null;

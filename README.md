@@ -169,6 +169,7 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 ## 验证记录
 
+- **2026-12-28 · 配置商店图标批次**　[41fa7ff GitHub Actions](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52310390281/attempts/2) 通过桌面回归 11/11 阶段。Editor 冒烟 269 项，Windows Player 冒烟 268 项，[商店各 19/19，含新增 CsAsync 各 8/8](documents/showcase-verification.md#41fa7ff-远端验收)。[Android 开发包检查](documents/showcase-verification.md#41fa7ff-android-apk-检查)通过，未运行真机。
 - **2026-12-28 · CsAsync 远端验收**　[70c0c9a GitHub Actions](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52277331504/attempts/2) 通过桌面回归 11/11 阶段。Editor 和 Windows Player 启动与运行期各 97/97，含 [CsAsync 各 6/6](documents/showcase-verification.md#70c0c9a-远端验收)。[Android 开发包检查](documents/showcase-verification.md#70c0c9a-android-apk-检查)通过，未运行真机。
 - **2026-12-28 · CsAsync 可选编排**　[独立克隆验收](documents/showcase-verification.md#csasync-可选编排)通过 Editor 和 Windows Player 启动与运行期各 97/97，移除包后 Editor 通过 91/91。
 - **2026-12-23 · I3-03 重连复核**　[ab1a179 GitHub Actions](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51258942925) 通过 11/11 阶段。Editor 与 Windows Player 启动与运行期各 82/82，含[重连等待各 10/10、补拉交接各 8/8](documents/showcase-verification.md#ab1a179-远端验收)。Android 开发包检查通过，[真机切后台和切网](documents/android-regression.md#i3-03-真机切后台与切网)待验。

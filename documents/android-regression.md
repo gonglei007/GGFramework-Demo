@@ -11,6 +11,8 @@
 
 Windows 的 11 个阶段由 `results.json` 单独记录。Android 构建是同一 Unity 作业的后续必过步骤，CI 不连接手机，归档 results.json、performance.json 与 android.json。真机结果以对应版本的 `phone.json` 为准。旧版报告只覆盖启动套件，不能作为 Lua 热更新证据。
 
+[41fa7ff 的 Android APK 检查](showcase-verification.md#41fa7ff-android-apk-检查)通过了 ARM64 IL2CPP 构建、96 项测试资源、原生库导出和签名校验。设备运行状态为 `NotRun`，商店 19/19 的结果仅覆盖 Editor 和 Windows Player。
+
 [70c0c9a 的 Android APK 检查](showcase-verification.md#70c0c9a-android-apk-检查)通过了 ARM64 IL2CPP 构建、96 项测试资源、原生库导出和签名校验。`deviceRun.result` 为 `NotRun`，CsAsync 的运行结果来自 Editor 和 Windows Player。
 
 ## 真机记录边界

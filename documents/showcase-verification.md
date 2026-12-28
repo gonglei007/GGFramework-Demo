@@ -398,6 +398,36 @@ Editor 启动日志还记录了 Unity Search 建索引时的 `ArgumentOutOfRange
 
 无包克隆仅从清单和锁文件移除 `com.gonglei.csasync`。核对两种构建的程序集和四份报告，完整依赖要求 CsAsync 调度，协程复验只替换调度路径一项预期。两个 Editor 日志均出现既有的 `UnityEditor.Search.SearchDatabase` 索引异常，冒烟均完成并正常退出。本次为本地冒烟，未执行远端 11 阶段回归或 Android 构建。[操作步骤](config-shop.md#图标批次)
 
+### 41fa7ff 远端验收
+
+2026-12-28（北京时间），[Demo 41fa7ff](https://github.com/gonglei007/GGFramework-Demo/commit/41fa7ffe3a9de27b4f7af95ea73a144423e45221) 在 `main` 上的 [GitHub Actions 第 2 次运行](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52310390281/attempts/2)通过。[实际 Unity 作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52310390281/job/161810475754)使用 Windows 和 Unity 6000.7.0f1，桌面回归 **11/11 阶段通过**。
+
+| 报告 | 冒烟通过项数 | 其中商店 | 其中新增 CsAsync |
+| --- | ---: | ---: | ---: |
+| Editor · `editor-smoke` | 269 | 19/19 | 8/8 |
+| Windows x64 Mono Player · `player-smoke` | 268 | 19/19 | 8/8 |
+
+[首次运行](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52310390281/attempts/1)在 Editor 冒烟第 105 项后触发 100 秒总超时。当时 8 项新增商店检查均已通过。更换一次性 runner 和独立工作目录后，原提交按相同的超时与断言要求完整复跑通过，包括旧版 PackageSystem 下载失败时只回调一次并保留暂存文件和已安装文件的检查。
+
+对照[该提交的 CI 清单](https://github.com/gonglei007/GGFramework-Demo/blob/41fa7ffe3a9de27b4f7af95ea73a144423e45221/ci/unity-regression.json)和归档 `results.json`，两端的 19 项商店断言顺序一致，每项恰好通过一次。序号从 1 开始。第 19～29 项保留了原有的配置校验、换表回退、图标持有与退出释放检查。第 30～37 项验证 [CsAsync 图标批次](https://github.com/gonglei007/GGFramework-Demo/blob/41fa7ffe3a9de27b4f7af95ea73a144423e45221/unity_project/Assets/FrameworkShowcase/ShowcaseSmoke.Shop.cs)。本次远端使用已装包路径，移除包后的协程验证见[独立克隆记录](#商店图标批次验收)。
+
+| 序号 | 两端均通过的检查 |
+| ---: | --- |
+| 30 | 暂留首批时，8 项中 2 项加载中、6 项排队，尚未持有图标。 |
+| 31 | 放行后由 CsAsync 限流调度，峰值为 2，8 项全部完成并持有图标。 |
+| 32 | 首张图标缺失时，其余 7 项仍成功，失败项无持有，等待归零。 |
+| 33 | 重新加载后旧副本销毁，8 项均持有新图标，失败计数归零。 |
+| 34 | 并发上限设为 1 时，实测峰值为 1，8 项全部完成。 |
+| 35 | 并发上限设为 4 时，实测峰值为 4。共用源图的商品各持有独立副本。 |
+| 36 | 完成 2 项、在途 2 项时取消，释放已持有的副本，丢弃 2 个迟到结果，剩余 4 项未启动。 |
+| 37 | 暂留首批时退出并立即重开，旧批次的句柄全部释放，2 个迟到回调未覆盖新批次。 |
+
+#### 41fa7ff Android APK 检查
+
+同一作业在桌面回归后单独构建 Android ARM64（`arm64-v8a`）IL2CPP 开发包。首次导入 GGClient Recovery 时遇到网络错误，自动重试后 26 个 Git 包全部就绪。`android.json` 确认构建成功，96 项测试资源、ToLua 和 `libggreward.so` 原生库导出及 APK 签名检查均通过。
+
+APK 共 44,232,037 字节，SHA-256 为 `acbea98d1bd22b62938a2647e423ed0677082be6a96e3e02846bd4a42e78e5a1`。设备运行状态为 `NotRun`，本次未在手机上运行商店用例。[真机切后台和切网](android-regression.md#i3-03-真机切后台与切网)仍待验。
+
 ## GGData Config 配置商店
 
 2026-12-20，Windows / Unity 6000.7.0f1。在 [Demo `aaf2e45`](https://github.com/gonglei007/GGFramework-Demo/commit/aaf2e45b09cf3832322e4a8f4f13c50d6a9b0fd3) 的独立克隆接入[商店](config-shop.md)。[Config 预览标签](https://github.com/gonglei007/GGFramework-GGData/releases/tag/config-v0.1.0-preview.1)解析到 [`594e914`](https://github.com/gonglei007/GGFramework-GGData/commit/594e914e028749bb8a80cf11234a88ebeee1644b)，已比对安装内容和原有锁文件。仅新增 Config，沿用项目的 Newtonsoft JSON 3.2.2。

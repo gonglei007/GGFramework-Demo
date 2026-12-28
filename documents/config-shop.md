@@ -39,6 +39,8 @@ Demo 默认安装 [CsAsync unity-v0.1.0-preview.1](https://github.com/gonglei007
 
 ## 检查与回退
 
+[41fa7ff 远端验收](showcase-verification.md#41fa7ff-远端验收)中，Editor 和 Windows Player 的商店检查各通过 19/19。复核图标批次时，在两份冒烟报告中查看第 30～37 项。
+
 [装包与无包的双端验收记录](showcase-verification.md#商店图标批次验收)
 
 [双端冒烟](../unity_project/Assets/FrameworkShowcase/ShowcaseSmoke.Shop.cs)用真实异步请求覆盖三张有效表、三种错误表、快速换表、并发上限、部分失败、取消清理和重开。Editor 和 Windows Player 报告各应出现 8 条 `PASS: Shop batch`。完整 CI 要求使用 CsAsync，移除包后的独立复验应看到 `coroutine fallback`。[生命周期检查](../unity_project/Assets/FrameworkShowcase/ShowcaseLifecycleChecks.cs)验证大厅退出销毁商店图标。升级回退时成组还原 [上一版 Demo](https://github.com/gonglei007/GGFramework-Demo/tree/aaf2e45b09cf3832322e4a8f4f13c50d6a9b0fd3) 的消费代码、资源、manifest、锁文件和回归契约。历史存档与音频包无需变更。

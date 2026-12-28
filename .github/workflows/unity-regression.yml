@@ -93,6 +93,11 @@ jobs:
           $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"
           & $env:GGFRAMEWORK_PYTHON tools/ci/leases.py --output $reportRoot
           if ($LASTEXITCODE) {throw 'Shared lease probe failed'}
+      - name: Verify channel initialization, callback isolation and Unity host teardown
+        run: |
+          $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"
+          & $env:GGFRAMEWORK_PYTHON tools/ci/middleware.py --output $reportRoot
+          if ($LASTEXITCODE) {throw 'Middleware probe failed'}
       - name: Build and inspect the Android ARM64 IL2CPP development APK
         run: |
           $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"

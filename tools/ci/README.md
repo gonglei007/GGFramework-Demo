@@ -6,6 +6,8 @@
 
 [结算断线联调](../../documents/settlement-recovery.md)随后用同一构建另启无图形 Windows Player，核对两次服务端异常退出和三次账本快照，归档 `settlement.json`。托管作业运行的 Python 客户端只验证剧本，不算 Player 实跑。
 
+[场景生命周期与状态恢复](../../documents/player-lifecycle.md)在声音检查后另启 Player。核验六次卸载、对象复用和两次回访，发布 `lifecycle.json`。
+
 [声音并发与切场释放](../../documents/player-audio.md)在 NPC 追击后启动独立 Player。两轮暂停顺序、四次场景卸载与两种片段归属均通过后发布 `audio.json`。
 
 [NPC 寻路与目标恢复](../../documents/player-pursuit.md)在角色与相机测试之后启动独立 Player。两轮反向追击均通过后发布 `pursuit.json`。

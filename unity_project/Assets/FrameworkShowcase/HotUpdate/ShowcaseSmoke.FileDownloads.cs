@@ -19,7 +19,8 @@ namespace GGFramework.Demo
             {
                 using var server = new ShowcaseServer(bundleDirectory);
                 using var owner = new FileDownloadClient(maxRetries: 1, retryDelaySeconds: .75);
-                using var singleAttempt = new FileDownloadClient(maxRetries: 0);
+                const int singleAttemptTimeout = 25;
+                using var singleAttempt = new FileDownloadClient(timeoutSeconds: singleAttemptTimeout, maxRetries: 0);
                 string url = server.Address + "download-check/";
                 string path = Path.Combine(directory, "payload.bin");
                 string completed = null;
@@ -50,9 +51,13 @@ namespace GGFramework.Demo
                     "File download cancels during retry wait without another request", passed);
 
                 completed = "pending";
-                var failed = singleAttempt.Download(url + "failed", path, complete: value => completed = value);
-                yield return Until(() => failed.IsDone, "Failed file download cleanup");
-                Check(completed == null && !HasParts(directory) && File.ReadAllText(path) == "last-good",
+                int failureCallbacks = 0, responseLength = -1;
+                var failed = singleAttempt.Download(url + "failed", path, total: length => responseLength = length,
+                    complete: value => { failureCallbacks++; completed = value; });
+                // Allow the transport deadline plus driver cleanup. A timeout alone must not pass for the fixture's 404.
+                yield return Until(() => failed.IsDone, "Failed file download cleanup", singleAttemptTimeout + 5);
+                Check(server.DownloadFailureRequests == 1 && responseLength == 0 && failureCallbacks == 1 &&
+                    completed == null && !HasParts(directory) && File.ReadAllText(path) == "last-good",
                     "File download failure preserves the original file and removes its temporary file", passed);
 
                 var exiting = owner.Download(url + "exit", path, complete: _ => cancelledCompletions++);

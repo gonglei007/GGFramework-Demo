@@ -26,6 +26,25 @@ class ShowcaseEvidenceTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     check_startup([r for r in rows if r != row] + replacement, required)
 
+    def test_csasync_tag_and_evidence_are_pinned(self):
+        packages = ROOT / "unity_project/Packages"
+        package = "com.gonglei.csasync"
+        url = "https://github.com/gonglei007/CsAsync.git?path=/Packages/com.gonglei.csasync#unity-v0.1.0-preview.1"
+        manifest = json.loads((packages / "manifest.json").read_text(encoding="utf-8"))
+        lock = json.loads((packages / "packages-lock.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["dependencies"][package], url)
+        self.assertEqual(lock["dependencies"][package], dict(
+            version=url, source="git", depth=0, dependencies={},
+            hash="ea1a65365a822fab68c40e3d864da93a4cb1dd8a"))
+        stages = json.loads((ROOT / "ci/unity-regression.json").read_text(encoding="utf-8"))["stages"]
+        for stage in ("editor-startup", "player-startup"):
+            required = next(s for s in stages if s["name"] == stage)["reports"][0]["required"]
+            witnesses = [name for name in required if name.startswith("CsAsync ")]
+            self.assertEqual(len(witnesses), 6)
+            for omitted in witnesses:
+                with self.assertRaises(ValueError):
+                    check_startup(["PASS: " + name for name in required if name != omitted], required)
+
     def test_both_clients_require_three_ordered_rounds(self):
         stages = json.loads((ROOT / 'ci/unity-regression.json').read_text(encoding='utf-8'))['stages']
         for stage in ('editor-startup', 'player-startup'):

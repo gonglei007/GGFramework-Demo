@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using UnityEngine;
 //using UnityEngine.Networking;
 using CsAsync;
+using Whilst = CsAsync.Legacy.Whilst;
 //using AssetBundles;
 using SimpleJson;
 using LuaInterface;

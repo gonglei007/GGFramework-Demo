@@ -2,6 +2,26 @@
 
 2026-12-22 [热更新本地预览回归](hot-release.md) 通过 EditMode 267 项、Editor 冒烟 151 项和 Windows Player 冒烟 150 项。两个冒烟报告均含 11 项新增检查。
 
+## CsAsync 可选编排
+
+2026-12-28 在独立克隆中使用 Unity 6000.7.0f1 和仓库的 CI 启动环境，按[体验步骤](client-startup-showcase.md#csasync-异步编排)验证启动与运行期。UPM 将 [unity-v0.1.0-preview.1](https://github.com/gonglei007/CsAsync/releases/tag/unity-v0.1.0-preview.1) 解析为 `ea1a653`。
+
+| 环境 | 启动与运行期 | CsAsync |
+| --- | --- | --- |
+| Editor · D3D11 | 97/97 | 6/6 |
+| Windows Player · Mono，无图形设备 | 97/97 | 6/6 |
+| Windows Player · Mono，D3D11 | 97/97 | 6/6 |
+| 移除包后的 Editor · D3D11 | 91/91 | 采用接入前的断言清单，启用回调兼容程序集 |
+
+1. 串行读取 Config、校验初始金币 128、生成摘要并交给大厅，自动选中编排面板。
+2. 暂留首批回调时，4 项任务中恰有 2 项占用名额。
+3. 从主页切到背包后，旧页面的 2 项排队任务未启动，2 个迟到结果没有写入 UI。
+4. 新页面加载 4 项真实文本资源，并按输入顺序交付结果。
+5. 新批次只写入一次 UI，更新线程与 Unity 主线程一致。
+6. 离开体验标签也会取消批次，释放任务槽，迟到结果不会更新面板。
+
+安装和移除包时，Editor 启动日志均出现 `UnityEditor.Search.SearchDatabase` 的 `ArgumentOutOfRangeException`，两次均完成检查。此记录仅覆盖本地启动与运行期回归。
+
 ## I3-03 重连中结束会话
 
 [复现入口与通过条件](cross-module-regression.md#i3-03-重连中结束会话)在[重试等待的 10 条检查](#i3-03-重连等待与旧回调隔离)之外，新增 8 条重连成功后等待补拉的检查。两端启动契约各 82 条，下方保留 [53d2de2 的 74 项远端验收](#53d2de2-远端验收)和当时的独立克隆记录。重点复核旧等待是否结束、迟到回复能否通过原分发队列、换号后旧资源是否释放。测试范围为桌面，移动设备切网、后台与系统杀进程待验。

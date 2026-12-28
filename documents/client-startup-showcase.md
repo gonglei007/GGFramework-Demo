@@ -20,6 +20,25 @@ Windows x64 Player 通过 **Build Windows Showcase** 构建。直接运行 `GGFr
 
 ClientStartup 运行阶段、管理交接资源并隔离旧尝试。Demo 提供回环服务、热更适配和大厅跳转，每次尝试使用独立的临时版本目录。选择联机时，Demo 才创建包含 GGUser 认证阶段的流程；进入大厅后由交接对象持有该会话。已发布的 [ClientStartup `v0.1.0-preview.1`](https://github.com/gonglei007/GGFramework-GGClient/releases/tag/v0.1.0-preview.1) 对应上一轮启动体验。
 
+## CsAsync 异步编排
+
+Demo 的 [manifest](../unity_project/Packages/manifest.json) 和 [UPM 锁文件](../unity_project/Packages/packages-lock.json) 已固定 [unity-v0.1.0-preview.1](https://github.com/gonglei007/CsAsync/releases/tag/unity-v0.1.0-preview.1)，对应 [ea1a653](https://github.com/gonglei007/CsAsync/commit/ea1a65365a822fab68c40e3d864da93a4cb1dd8a)。原离线、联机和模块直达入口保持原有流程。
+
+1. 在启动页选择 **Start offline + CsAsync · serial tasks**。GGClient 仍负责更新、取消、失败清理和大厅交接。初始化阶段额外用 Waterfall 串行读取 Config、校验初始金币、生成大厅摘要。当前配置的初始金币为 128，展示值独立于热更和账号余额。
+2. 大厅自动打开 **CsAsync 编排**。从其他模式进入时也可在 **开始体验** 或左侧标签打开。点击 **并行加载 4 项资源**，观察最多两个任务同时占用名额。页面文本、Config、StartupSettings、EffectRecipes 都来自真实的本地 Resources，结果按输入顺序发布。任务在交付前额外等待 350 毫秒，方便观察名额变化，计数包含等待交付的任务。
+3. 点击 **暂留首批回调**，等待显示 2/4，再按 **切换主页 / 背包，取消旧批次并重新加载**。GGUI 切页时 GGClient 释放旧页面的子作用域，取消等待，并放行被暂留的回调。旧批次有 2 项未启动、2 个迟到结果、0 次界面写入。新批次只在 Unity 主线程写入一次，面板显示更新线程与主线程编号。切到其他体验标签也会取消未完批次。
+4. 通过 **GGFramework → Demo → Run Startup Smoke Tests** 或 Windows Player 的 `--showcase-startup --showcase-output <目录>` 运行回归。在报告中查找六条 `PASS: CsAsync`。完整依赖下 CI 要求每条恰好出现一次。
+
+### 可选依赖的边界
+
+[编排适配器](../unity_project/Assets/FrameworkShowcase/Async/Package/CsAsyncDemo.cs) 将 Unity API 放进 `UnityFlow.Step` 或 `InvokeAsync`，并将页面取消令牌传给 `CollectAsync`。取消停止等待和排队，已发出的 `ResourceRequest` 仍能完成。面板只读取打包进 Resources 的文本，未取得 GGResource 的持有句柄。
+
+移除 `Packages/manifest.json` 中的 `com.gonglei.csasync` 并等待 UPM 刷新后，启动按钮和大厅标签自动隐藏。旧 ggsource 同步执行器隔离在 `CsAsync.Legacy`，未装包时启用兼容的 `CsAsync.TaskCallback`，保留 ToLua 的类型名。恢复依赖时使用下面的固定 Git URL，不要再额外导入 DLL。
+
+```text
+https://github.com/gonglei007/CsAsync.git?path=/Packages/com.gonglei.csasync#unity-v0.1.0-preview.1
+```
+
 ## 运行、切场与恢复
 
 在大厅的 **开始体验 → GGClient · 运行、切场与恢复** 打开运行面板。建议先离线体验切场和回退，再联机体验资料请求重试和切换账号。

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace CsAsync
+namespace CsAsync.Legacy
 {
 
     /// <summary>

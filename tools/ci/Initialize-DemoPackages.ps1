@@ -33,7 +33,12 @@ for ($attempt=1; $attempt -le 3; $attempt++) {
     $arguments=@('-batchmode','-nographics','-quit','-job-worker-count','3','-buildTarget',$Target,
         '-projectPath',('"{0}"' -f $project),'-logFile',('"{0}"' -f $log))
     $process=Start-RegressionProcess -Executable $UnityEditor -Arguments $arguments -DemoEditor ($Target -eq 'Win64')
-    if (!$process.WaitForExit([int][TimeSpan]::FromMinutes(25).TotalMilliseconds)) {
+    $finished=$process.WaitForExit([int][TimeSpan]::FromMinutes(25).TotalMilliseconds)
+    if (!$finished -and (Test-ImportShutdown $log $process.StartTime.ToUniversalTime())) {
+        Write-Output "Unity $Target import $attempt requested shutdown; waiting up to 90s for the exit code"
+        $finished=$process.WaitForExit(90000)
+    }
+    if (!$finished) {
         $process.Kill($true)
         $process.WaitForExit()
         throw "Unity $Target package import $attempt timed out after 25 minutes"

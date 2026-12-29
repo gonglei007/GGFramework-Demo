@@ -88,6 +88,10 @@ class RunnerPaths(unittest.TestCase):
         $project = Join-Path $PWD 'host project'
         $now = [DateTimeOffset]::UtcNow
         function Get-CimInstance($Filter) {
+            if ($Filter -eq "Name='Unity.exe'") {
+                [pscustomobject]@{ProcessId=11;CommandLine=('-projectPath "' + $project + '-other"')}
+                return
+            }
             if ($Filter -eq "Name='Unity.DataStore.exe'") {
                 $log = Join-Path $project 'Logs/UDS-Service.log'
                 [pscustomobject]@{ProcessId=5;CommandLine=('--uds-log-file "' + $log + '" --other')}
@@ -96,6 +100,11 @@ class RunnerPaths(unittest.TestCase):
                 return
             }
             if ($Filter -ne 'ParentProcessId=73') { throw 'Expected an editor-scoped query' }
+            foreach ($id in 12..13) {
+                [pscustomobject]@{Name='dotnet.exe';ProcessId=$id;ExecutablePath=$UnityEditor
+                    CreationDate=$now.UtcDateTime
+                    CommandLine=if ($id -eq 12) {'dotnet "C:\a\VBCSCompiler.dll" -shutdown'} else {'dotnet C:\a\VBCSCompiler.dll'}}
+            }
             foreach ($id in 1..5) {
                 [pscustomobject]@{
                     Name = if ($id -eq 2) { 'Unity.DataStore.exe' } elseif ($id -eq 5) { 'UnityAutoQuitter.exe' } else { 'Unity.exe' }
@@ -122,12 +131,30 @@ class RunnerPaths(unittest.TestCase):
         Complete-EditorChildren 73 $now $now 'editor.log' | Out-Null
         Set-Content -LiteralPath 'editor.log' -Value 'Worker process still running after shutdown timeout'
         Complete-EditorChildren 73 $now $now 'editor.log' | Out-Null
-        if (($script:events -join ',') -ne 'wait-1,wait-2,wait-8,wait-8,wait-5,settle-3,wait-1,wait-2,wait-8,wait-8,wait-5,settle-10') { throw "Unexpected teardown $script:events" }
+        $base='wait-12,wait-1,wait-2,wait-8,wait-8,wait-5'
+        $expected=$base+',settle-5,wait-5,'+$base+(',settle-5,wait-5'*6)
+        if (($script:events -join ',') -ne $expected) { throw "Unexpected teardown $script:events" }
         """
         check = subprocess.run(['pwsh', '-NoProfile', '-NonInteractive', '-Command', command],
                                env={**os.environ, 'RUNNER': str(runner)}, cwd=self.base,
                                capture_output=True, text=True, errors='replace', timeout=30)
         self.assertEqual(check.returncode, 0, check.stderr)
+
+    def test_import_exit_grace_only_for_fresh_shutdown(self):
+        command = r"""
+        $ErrorActionPreference='Stop'
+        . $env:RUNNER
+        $start=[DateTime]::UtcNow.AddSeconds(-10)
+        if (Test-ImportShutdown 'missing.log' $start) {throw 'Missing'}
+        Set-Content 'import.log' 'Asset Pipeline Refresh'
+        if (Test-ImportShutdown 'import.log' $start) {throw 'Still compiling'}
+        Add-Content 'import.log' 'Batchmode quit successfully invoked - shutting down!'
+        if (!(Test-ImportShutdown 'import.log' $start)) {throw 'No shutdown grace'}
+        if (Test-ImportShutdown 'import.log' $start.AddMinutes(1)) {throw 'Stale'}
+        """
+        runner = LAUNCHER.with_name('RegressionProcess.ps1')
+        subprocess.run(['pwsh', '-NoProfile', '-NonInteractive', '-Command', command],
+                       env={**os.environ, 'RUNNER': str(runner)}, cwd=self.base, check=True, timeout=30)
 
     def test_ssd_defaults_and_preview_does_not_create_directories(self):
         root = self.base / '.ggci'

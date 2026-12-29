@@ -54,12 +54,18 @@ function Complete-EditorChildren([int]$EditorPid,[DateTimeOffset]$Started,[DateT
     $editorDirectory=(Get-Item -LiteralPath $UnityEditor).Directory.FullName+[IO.Path]::DirectorySeparatorChar
     $children=@(Get-CimInstance Win32_Process -Filter "ParentProcessId=$EditorPid" | Where-Object {
         ($_.Name -in @('Unity.ILPP.Runner.exe','Unity.ILPP.Trigger.exe','UnityAutoQuitter.exe','UnityPackageManager.exe','bee_backend.exe','Unity.DataStore.exe') -or
+            ($_.Name -eq 'dotnet.exe' -and $_.CommandLine -match '[/\\]VBCSCompiler\.dll"?\s+"?-shutdown"?\s*$') -or
             ($_.Name -eq 'Unity.exe' -and $_.CommandLine -match 'AssetImportWorker')) -and
         $_.ExecutablePath -and $_.ExecutablePath.StartsWith($editorDirectory,[StringComparison]::OrdinalIgnoreCase) -and
         $_.CreationDate.ToUniversalTime() -ge $Started.UtcDateTime.AddSeconds(-1) -and $_.CreationDate.ToUniversalTime() -le $Finished.UtcDateTime.AddSeconds(1)
     })
     foreach ($child in $children) {
         $owned=Get-Process -Id $child.ProcessId -ErrorAction SilentlyContinue
+        if ($child.Name -eq 'dotnet.exe') {
+            # Only the shutdown request from this Editor, never a shared compiler.
+            if ($owned -and !$owned.WaitForExit(180000)) {throw 'Editor compiler shutdown request did not finish'}
+            continue
+        }
         # Import workers can keep the old Unity Data Store alive after their editor exits.
         # Wait for our own children only. Never kill an editor or a data store.
         if ($child.Name -in @('Unity.exe','Unity.DataStore.exe')) {
@@ -80,19 +86,31 @@ function Complete-EditorChildren([int]$EditorPid,[DateTimeOffset]$Started,[DateT
     # Match this project's exact UDS log argument and wait only. Never kill a service.
     $udsLog=(Join-Path $project 'Logs/UDS-Service.log').Replace('\','/')
     $udsPattern='(?:^|\s)--uds-log-file\s+"?'+[regex]::Escape($udsLog)+'"?(?:\s|$)'
-    foreach ($service in Get-CimInstance Win32_Process -Filter "Name='Unity.DataStore.exe'") {
-        if (!$service.CommandLine -or $service.CommandLine.Replace('\','/') -notmatch $udsPattern) {continue}
-        $store=Get-Process -Id $service.ProcessId -ErrorAction SilentlyContinue
-        if ($store -and !$store.WaitForExit(90000)) {throw 'Unity Data Store still holds this project'}
+    $projectPattern='(?:^|\s)"?-projectPath"?\s+"?'+[regex]::Escape($project.Replace('\','/'))+'/?\"?(?:\s|$)'
+    function Wait-ProjectRelease {
+        foreach ($editor in Get-CimInstance Win32_Process -Filter "Name='Unity.exe'") {
+            if (!$editor.CommandLine -or $editor.CommandLine.Replace('\','/') -notmatch $projectPattern) {continue}
+            $worker=Get-Process -Id $editor.ProcessId -ErrorAction SilentlyContinue
+            if ($worker -and !$worker.WaitForExit(90000)) {throw 'Another Editor still holds this project'}
+        }
+        foreach ($service in Get-CimInstance Win32_Process -Filter "Name='Unity.DataStore.exe'") {
+            if (!$service.CommandLine -or $service.CommandLine.Replace('\','/') -notmatch $udsPattern) {continue}
+            $store=Get-Process -Id $service.ProcessId -ErrorAction SilentlyContinue
+            if ($store -and !$store.WaitForExit(90000)) {throw 'Unity Data Store still holds this project'}
+        }
     }
+    Wait-ProjectRelease
     # A late worker can already be gone from CIM while shared state is being released.
     if ((Test-Path -LiteralPath $EditorLog) -and
         (Select-String -LiteralPath $EditorLog -Quiet -Pattern 'Worker process still running after shutdown timeout|Lingering sessions upon destruction of worker manager')) {
         Write-Output 'Waiting for Unity to release shared project state after a slow import worker shutdown.'
-        Start-Sleep -Seconds 10
+        $samples=6
     } else {
-        # Allow outstanding shared-memory handles to close even on a clean editor exit.
-        Start-Sleep -Seconds 3
+        $samples=1
+    }
+    for ($i=0;$i -lt $samples;$i++) {
+        Start-Sleep -Seconds 5
+        Wait-ProjectRelease
     }
 }
 Push-Location $repo

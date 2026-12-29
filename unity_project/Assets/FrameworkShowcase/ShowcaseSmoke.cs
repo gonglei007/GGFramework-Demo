@@ -147,6 +147,35 @@ namespace GGFramework.Demo
             finished(failure == null, string.Join("\n", passed) + (failure == null ? "" : "\n" + failure));
         }
 
+        // A stalled Editor frame cannot pump the dispatcher or resume the timed coroutine.
+        // Allow only the largest observed gap, never more than 15 extra seconds.
+        private static bool CanWaitForAsync(double elapsed, double maxGap)
+        {
+            double allowance = Application.isEditor && maxGap >= 2 ? Math.Min(15, maxGap) : 0;
+            return elapsed < 15 + allowance;
+        }
+
+        private static IEnumerator WaitForAsync(FrameworkShowcase demo)
+        {
+            double start = Time.realtimeSinceStartupAsDouble, last = start, maxGap = 0;
+            while (true)
+            {
+                double now = Time.realtimeSinceStartupAsDouble;
+                maxGap = Math.Max(maxGap, now - last);
+                last = now;
+                bool done = demo.BackgroundCompletions == 1 && demo.CoroutineCompletions == 1;
+                if (!CanWaitForAsync(now - start, maxGap))
+                    throw new TimeoutException($"Async completion elapsed={now - start:F3}s gap={maxGap:F3}s " +
+                        $"background={demo.BackgroundCompletions} coroutine={demo.CoroutineCompletions}");
+                if (done)
+                {
+                    if (maxGap >= 2) Debug.Log($"[AsyncTiming] elapsed={now - start:F3}s gap={maxGap:F3}s");
+                    yield break;
+                }
+                yield return null;
+            }
+        }
+
         internal static IEnumerator Until(Func<bool> condition, string description, int timeoutSeconds = 15)
         {
             float deadline = Time.realtimeSinceStartup + timeoutSeconds;
@@ -225,7 +254,7 @@ namespace GGFramework.Demo
             demo.ReleaseToken();
             demo.RunBackground();
             demo.RunCoroutine();
-            yield return Until(() => demo.BackgroundCompletions == 1 && demo.CoroutineCompletions == 1, "Async completion");
+            yield return WaitForAsync(demo);
             Check(GGFramework.Core.MainThreadDispatcher.IsMainThread, "Async completion observed on main thread", passed);
 
             stage?.Invoke("optional-core", passed.Count);

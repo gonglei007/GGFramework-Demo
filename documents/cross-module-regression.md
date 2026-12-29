@@ -7,11 +7,12 @@
 | 要复现的问题 | Editor 菜单和工程内报告 | 开发版 Windows Player |
 |---|---|---|
 | 重连时退出、登出或换号 | Run Startup Smoke Tests · `Logs/startup-results.txt` | `--showcase-startup` |
+| [大厅资源预加载与交接](client-startup-showcase.md#大厅资源预加载) | Run Startup Smoke Tests · 12 条 `PASS: Preload` | `--showcase-startup` |
 | [CsAsync 串行启动、限流加载、切页取消和主线程更新](showcase-verification.md#70c0c9a-远端验收) | 同一次启动回归，核对 6 条 `PASS: CsAsync` | `--showcase-startup` |
 | 并发刷新和支付请求的重放边界 | 同一次启动回归 | 同一次启动回归 |
 | 热更新候选失败后还有哪些内容可用 | Run Smoke Tests · `Logs/showcase-smoke-results.txt` | `--showcase-smoke` |
 
-Player 由 **Build Windows Showcase** 构建。每次追加 `--showcase-output` 和独立输出目录。CI 中对应 `editor-startup`、`player-startup`、`editor-smoke`、`player-smoke`。前两项在当前契约各要求 97 条完整启动断言，后两项各包含 109 条以 `Release ` 开头的断言。多个场景共用同一轮，不能累加阶段总数。
+Player 由 **Build Windows Showcase** 构建。每次追加 `--showcase-output` 和独立输出目录。CI 中对应 `editor-startup`、`player-startup`、`editor-smoke`、`player-smoke`。前两项在完整依赖下各要求 109 条启动断言，[协程回退回归](../tools/ci/README.md#csasync-双路径回归)各要求 103 条，后两项各包含 109 条以 `Release ` 开头的断言。多个场景共用同一轮，不能累加阶段总数。
 
 ### 慢盘和并发构建下的故障定位
 

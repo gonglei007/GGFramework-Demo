@@ -123,6 +123,11 @@ namespace GGFramework.Demo
         }
         private void DrawWelcome()
         {
+            if (StartupData?.Preload is { IsDisposed: false } preload)
+            {
+                GUILayout.Label($"{preload.Title} · {PageLoadedContent}", textStyle);
+                GUILayout.Label(preload.Summary + "  " + preload.Details, smallStyle);
+            }
             Button("GGClient · 运行、切场与恢复", () => SelectShowcaseTab(10));
             Button("联机恢复 · 验证会话、重连与补拉", () => SelectShowcaseTab(OnlineTab));
             if (Orchestration.AsyncDemo.Provider != null)

@@ -20,7 +20,7 @@ namespace GGFramework.Demo.Orchestration
             public int startingCoins = 0;
         }
 
-        public async Task<string> PrepareAsync(MonoBehaviour owner, CancellationToken token)
+        public async Task<string> PrepareAsync(MonoBehaviour owner, TextAsset source, CancellationToken token)
         {
             using var flow = UnityFlow.For(owner, token);
             string json = null, summary = null;
@@ -28,7 +28,7 @@ namespace GGFramework.Demo.Orchestration
             var steps = new Waterfall();
             steps.AddTask(flow.Step(() =>
             {
-                json = Resources.Load<TextAsset>("FrameworkShowcase/Config").text;
+                json = source.text;
                 summary = "读取 Config";
             }));
             steps.AddTask((Action<Exception> done) =>

@@ -36,7 +36,8 @@ namespace GGFramework.Demo
         internal const int ShopTab = 11;
         private const string ShopGroup = "config-shop";
         private const string ShopPath = "FrameworkShowcase/Shop/";
-        private readonly ConfigTable<ShopProduct> products = new ConfigTable<ShopProduct>(
+        private ConfigTable<ShopProduct> products = CreateShopTable();
+        internal static ConfigTable<ShopProduct> CreateShopTable() => new(
             p => p.Id, ShopProduct.Validate, p => p.Related == null ? null : new[] { p.Related });
         private string shopStatus;
         private Vector2 tabScroll;
@@ -65,7 +66,8 @@ namespace GGFramework.Demo
         internal bool LoadCatalog(string name, int pauseAfter = -1)
         {
             if (selected != ShopTab || disposed) return false;
-            var asset = Resources.Load<TextAsset>(ShopPath + name);
+            var asset = StartupData?.Preload?.Borrow("Shop/" + name);
+            if (!asset) asset = Resources.Load<TextAsset>(ShopPath + name);
             if (!products.TryReplace(asset ? asset.text : null, out string error))
             {
                 shopStatus = $"拒绝 {name} · " + (Catalog == null ? "尚无有效配置" : $"保留 {Catalog.Version}") + " · " + error;

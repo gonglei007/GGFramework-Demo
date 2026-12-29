@@ -20,6 +20,30 @@ Windows x64 Player 通过 **Build Windows Showcase** 构建。直接运行 `GGFr
 
 ClientStartup 运行阶段、管理交接资源并隔离旧尝试。Demo 提供回环服务、热更适配和大厅跳转，每次尝试使用独立的临时版本目录。选择联机时，Demo 才创建包含 GGUser 认证阶段的流程；进入大厅后由交接对象持有该会话。已发布的 [ClientStartup `v0.1.0-preview.1`](https://github.com/gonglei007/GGFramework-GGClient/releases/tag/v0.1.0-preview.1) 对应上一轮启动体验。
 
+## 大厅资源预加载
+
+打开 **GGFramework → Demo → Play Showcase**，选 **Start offline · activate v2** 或 **Start online · sign in**。GGClient 在更新成功、联机认证完成后执行 `Preload lobby resources`，再初始化大厅。独立模块入口不经过这一步，仍可直接进入大厅。
+
+| 启动前的选择 | 启动后观察什么 |
+|---|---|
+| **Next start · limit** 选 1、2 或 4 | 启动页显示调度方式、完成数、并发峰值、持有数与每项状态。进入大厅后在「开始体验」查看交接摘要。 |
+| 选 **2**，勾选 **Hold after 2** | 进度停在 2/5，持有 2 项，另有 2 项占用名额，最后 1 项等待。点 **Resume preload** 继续。 |
+| **Fail home once** | 模拟缺少必要的首页资料，启动失败并释放本次资源。点 **Retry from start**，新尝试重新读取并交接。 |
+| **Skip shop once** | 模拟商店表缺失。处理完 5 项后持有 4 项，商店显示 `deferred`。进大厅打开「配置 / 商店」，按需读取 V1。 |
+| 暂留时点 **Cancel**，再点 **Retry from start** | 原批次归还资源，不再启动排队项。新批次使用独立分组，迟到的旧结果不能更新进度或写入大厅。 |
+
+故障和暂留开关只影响下一次启动。完成数包含已降级的项目。并发名额从发起读取一直占用到交付或失败，包含人为暂留的时间。
+
+| Resources 内容 | 要求 | 大厅如何使用 |
+|---|---|---|
+| `Config`、`NavigationHome` | 必要 | 大厅标题和首页资料。串行编排示例也借用这份 Config，余额仍来自原有业务流程。 |
+| `NavigationInventory` | 可选 | 打开背包时借用资料。资料缺失不阻塞导航，切页竞态示例仍主动发出真实读取。 |
+| `Shop/V1`、`EffectRecipes` | 可选 | 分别交接通过校验的 GGData 表和特效目录。缺失时在对应模块按需加载。 |
+
+[预加载实现](../unity_project/Assets/FrameworkShowcase/LobbyPreload.cs)通过可选适配器的 `RunLimitedAsync` 调用 CsAsync。移除包后自动改用协程，两条路径共用同一份读取、校验和交付逻辑。状态按资源清单顺序显示。Unity 主线程上的 `Resources.LoadAsync` 可以在取消后完成，回调必须检查尝试是否仍然有效。
+
+每次尝试先用 `StartupContext.TryOwn` 登记批次。GGResource Groups 仅持有运行时文本副本，按句柄释放，不销毁导入的源资产。失败或取消时由启动流程清理。成功后随一次性交接进入大厅的会话作用域，在会话结束或大厅退出时释放。[回归入口和断言](cross-module-regression.md) · [两套独立克隆验收](showcase-verification.md#大厅预加载双路径验收)
+
 ## CsAsync 异步编排
 
 Demo 的 [manifest](../unity_project/Packages/manifest.json) 和 [UPM 锁文件](../unity_project/Packages/packages-lock.json) 已固定 [unity-v0.1.0-preview.1](https://github.com/gonglei007/CsAsync/releases/tag/unity-v0.1.0-preview.1)，对应 [ea1a653](https://github.com/gonglei007/CsAsync/commit/ea1a65365a822fab68c40e3d864da93a4cb1dd8a)。原离线、联机和模块直达入口保持原有流程。
@@ -33,7 +57,7 @@ Demo 的 [manifest](../unity_project/Packages/manifest.json) 和 [UPM 锁文件]
 
 [编排适配器](../unity_project/Assets/FrameworkShowcase/Async/Package/CsAsyncDemo.cs) 将 Unity API 放进 `UnityFlow.Step` 或 `InvokeAsync`，并将页面取消令牌传给 `CollectAsync`。取消停止等待和排队，已发出的 `ResourceRequest` 仍能完成。面板只读取打包进 Resources 的文本，未取得 GGResource 的持有句柄。
 
-移除 `Packages/manifest.json` 中的 `com.gonglei.csasync` 并等待 UPM 刷新后，启动按钮和大厅标签自动隐藏。旧 ggsource 同步执行器隔离在 `CsAsync.Legacy`，未装包时启用兼容的 `CsAsync.TaskCallback`，保留 ToLua 的类型名。恢复依赖时使用下面的固定 Git URL，不要再额外导入 DLL。
+移除 `Packages/manifest.json` 中的 `com.gonglei.csasync` 并等待 UPM 刷新后，CsAsync 专用启动按钮和编排标签自动隐藏。普通启动预加载与商店仍可使用。旧 ggsource 同步执行器隔离在 `CsAsync.Legacy`，未装包时启用兼容的 `CsAsync.TaskCallback`，保留 ToLua 的类型名。恢复依赖时使用下面的固定 Git URL，不要再额外导入 DLL。
 
 ```text
 https://github.com/gonglei007/CsAsync.git?path=/Packages/com.gonglei.csasync#unity-v0.1.0-preview.1

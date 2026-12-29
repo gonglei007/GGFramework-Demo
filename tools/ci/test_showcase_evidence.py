@@ -3,7 +3,9 @@ import json
 from pathlib import Path
 import re
 import unittest
+from tempfile import TemporaryDirectory
 
+from csasync_profile import ASSEMBLIES, PACKAGE, STAGES, coroutine_profile, prepare, verify
 from verify_results import check_shop, check_startup
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -25,6 +27,59 @@ class ShowcaseEvidenceTests(unittest.TestCase):
             for replacement in ([], [rows[0]], [row + ' (skipped)'], [row, row]):
                 with self.assertRaises(ValueError):
                     check_startup([r for r in rows if r != row] + replacement, required)
+
+    def test_fallback_removes_only_csasync_and_rejects_stale_assemblies(self):
+        with TemporaryDirectory() as temp:
+            clone = Path(temp)
+            (clone / ".git").mkdir()
+            manifests = ("unity_project/Packages/manifest.json", "unity_project/Packages/packages-lock.json")
+            for name in (*manifests, "ci/unity-regression.json"):
+                path = clone / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes((ROOT / name).read_bytes())
+            prepare(clone)
+            for name in manifests:
+                expected = json.loads((ROOT / name).read_bytes())
+                del expected["dependencies"][PACKAGE]
+                self.assertEqual(json.loads((clone / name).read_bytes()), expected)
+            project = clone / "unity_project"
+            for subdir in ("Library/ScriptAssemblies", "output/showcase/GGFrameworkDemo_Data/Managed"):
+                folder = project / subdir
+                folder.mkdir(parents=True)
+                (folder / "GGFramework.Demo.Orchestration.dll").touch()
+            verify(project, False)
+            with self.assertRaises(ValueError):
+                prepare(clone)
+            for dll in ASSEMBLIES:
+                stale = folder / dll
+                stale.touch()
+                with self.assertRaises(ValueError):
+                    verify(project, False)
+                stale.unlink()
+
+    def test_optional_startup_and_shop_profiles(self):
+        path = ROOT / "ci/unity-regression.json"
+        installed = json.loads(path.read_text(encoding="utf-8"))
+        fallback = coroutine_profile(json.loads(path.read_text(encoding="utf-8")))
+        self.assertEqual(tuple(s["name"] for s in fallback["stages"]), STAGES)
+        for contract, backend, total in ((installed, "CsAsync", 109), (fallback, "Coroutine", 103)):
+            stages = {s["name"]: s for s in contract["stages"]}
+            for host in ("editor", "player"):
+                report = stages[host + "-startup"]["reports"][0]
+                required = report["required"]
+                self.assertEqual(total, report["minimum"])
+                self.assertEqual(total, len(required))
+                self.assertIn(f"Preload {backend} delivers all five lobby resources", required)
+                self.assertEqual(12, len([r for r in required if r.startswith("Preload ")]))
+                rows = ["PASS: " + name for name in required]
+                check_startup(rows, required)
+                for row in rows:
+                    if row.startswith("PASS: Preload "):
+                        with self.assertRaises(ValueError):
+                            check_startup([x for x in rows if x != row], required)
+                shop = stages[host + "-smoke"]["reports"][0]["required"]
+                name = "CsAsync" if backend == "CsAsync" else "coroutine fallback"
+                self.assertIn(f"Shop batch uses {name} for limited icon dispatch", shop)
 
     def test_csasync_tag_and_evidence_are_pinned(self):
         packages = ROOT / "unity_project/Packages"

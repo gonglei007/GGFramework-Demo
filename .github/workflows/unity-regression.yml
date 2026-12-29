@@ -40,7 +40,7 @@ jobs:
     # Licensed workstation execution is owner-triggered and requires an exact-run one-shot runner.
     if: github.actor == github.repository_owner
     runs-on: [self-hosted, Windows, X64, 'ggframework-unity-${{ github.run_id }}-${{ github.run_attempt }}']
-    timeout-minutes: 100
+    timeout-minutes: 115
     env:
       GIT_CONFIG_COUNT: '1'
       GIT_CONFIG_KEY_0: core.longpaths
@@ -59,6 +59,11 @@ jobs:
         run: |
           $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"
           & './tools/ci/Invoke-UnityRegression.ps1' -RepositoryRoot $env:GITHUB_WORKSPACE -OutputRoot $reportRoot
+      - name: Verify lobby preload and shop without CsAsync in a fresh clone
+        run: |
+          $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"
+          $work=Join-Path $env:RUNNER_TEMP "coroutine-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          & './tools/ci/Invoke-CoroutineRegression.ps1' -WorkRoot $work -DesktopOutput $reportRoot
       - name: Measure Windows Player before and after in D3D11
         run: |
           $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"

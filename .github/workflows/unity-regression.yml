@@ -108,6 +108,11 @@ jobs:
           $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"
           & $env:GGFRAMEWORK_PYTHON tools/ci/scopes.py --output $reportRoot
           if ($LASTEXITCODE) {throw 'Scope probe failed'}
+      - name: Verify Editor batch rename, GUID bindings and recovery across restarts
+        run: |
+          $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"
+          & $env:GGFRAMEWORK_PYTHON tools/ci/rename_probe.py --output $reportRoot
+          if ($LASTEXITCODE) {throw 'Editor rename failed'}
       - name: Build and inspect the Android ARM64 IL2CPP development APK
         run: |
           $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"

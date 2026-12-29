@@ -21,6 +21,10 @@ async function audit(page, url) {
   const body = await article.innerText();
   const recovery = await link('弱网与恢复对照').getAttribute('href');
   assert.ok(decodeURIComponent(recovery).endsWith('/documents/cross-module-regression.md#弱网与恢复对照'));
+  const candidate = await link('图没变，换了来源还要重审吗').getAttribute('href');
+  assert.ok(decodeURIComponent(candidate).endsWith('/documents/editor-candidate.md'));
+  const review = fs.readFileSync('documents/editor-candidate.md', 'utf8');
+  assert.ok(review.includes('## 复现') && review.includes('tools/ci/candidate_probe.py'));
   const delivery = await link('改一张共享贴图，哪些预制体需要重验').getAttribute('href');
   assert.ok(decodeURIComponent(delivery).endsWith('/documents/editor-delivery.md'));
   const instructions = fs.readFileSync('documents/editor-delivery.md', 'utf8');

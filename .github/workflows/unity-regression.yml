@@ -123,6 +123,11 @@ jobs:
           $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"
           & $env:GGFRAMEWORK_PYTHON tools/ci/delivery_probe.py --output $reportRoot
           if ($LASTEXITCODE) {throw 'Delivery acceptance failed'}
+      - name: Verify candidate approval, Unity admission and isolated bundle delivery
+        run: |
+          $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"
+          & $env:GGFRAMEWORK_PYTHON tools/ci/candidate_probe.py --output $reportRoot
+          if ($LASTEXITCODE) {throw 'Candidate review failed'}
       - name: Build and inspect the Android ARM64 IL2CPP development APK
         run: |
           $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"

@@ -22,6 +22,44 @@
 
 首次从 GitHub 拉取 GGUI 失败，本机导入通过 Git 读取同一个锁定提交 `12fa7c7`，未改主工程依赖。带包首次冒烟与另一份冷导入重叠，热更新超过 240 秒。改用 SSD 临时目录并串行复跑，保留原有超时。无包首次源码检查因候选文件未暂存而失败，核对两份克隆和候选源码后建立比较基线，以上只统计完整复跑。两个 Editor 冒烟日志均出现既有的 `UnityEditor.Search.SearchDatabase` 索引异常，运行和断言完成。此次未验证 Android 真机。
 
+### 20627fe 远端验收
+
+2026-12-29（北京时间），[Demo 20627fe](https://github.com/gonglei007/GGFramework-Demo/commit/20627fe603f0b3ea4e7aaec9f2c41bd807a00e57) 在 Unity 6000.7.0f1 上通过 [GitHub Actions 第 3 次运行](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52442267715/attempts/3)。以下结果均来自[同一次 Windows 作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52442267715/job/162252844766)的[验收包](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52442267715/artifacts/18115944011)。
+
+| 依赖组合与报告 | 桌面阶段 | Editor 启动与运行期 | Windows Player 启动与运行期 | 每端预加载 |
+|---|---|---|---|---|
+| 安装 CsAsync · `results.json` | 11/11 | 109/109 | 109/109 | 12/12 |
+| 移除 CsAsync，使用协程 · `coroutine-results.json` | 6/6 | 103/103 | 103/103 | 12/12 |
+
+两套组合的 Editor 冒烟各通过 269 项，Windows Player 各通过 268 项。带包组合另通过 Edit Mode 330/330 和 Audio Play Mode 15/15。按[完整清单](https://github.com/gonglei007/GGFramework-Demo/blob/20627fe603f0b3ea4e7aaec9f2c41bd807a00e57/ci/unity-regression.json)和[协程清单生成规则](https://github.com/gonglei007/GGFramework-Demo/blob/20627fe603f0b3ea4e7aaec9f2c41bd807a00e57/tools/ci/csasync_profile.py)核对，除调度器名称外，四份启动报告的 103 条公共断言一致。带包组合多出的 6 条覆盖串行启动按钮和专用编排面板。
+
+#### 20627fe 预加载断言
+
+在 `editor-startup` 和 `player-startup` 的 `assertions` 中查找 `PASS: Preload`。下表按完整启动报告从 1 开始计数，同一组合的两端序号相同。每项在四份报告中均恰好通过一次。
+
+| 带包序号 | 无包序号 | 验证结果 |
+|---:|---:|---|
+| 5 | 5 | CsAsync 和协程分别交付全部 5 项资源，完成进度 100%，持有 5 项，并发峰值不超过 2。 |
+| 6 | 6 | 大厅复用交接的首页资料、商店配置表和特效目录，无需再次读取。 |
+| 7 | 7 | 打开背包时借用本次预加载的页面资料。 |
+| 26 | 20 | 并发上限为 1 时，必要的首页资料缺失。启动停止，释放已持有资源和准备好的数据，不产生交接。 |
+| 27 | 21 | 重试时并发峰值达到 4。可选商店表缺失，5 项处理完毕、持有 4 项，仍可进入首页。 |
+| 28 | 22 | 打开商店后按需恢复 V1 配置，预加载持有数仍为 4。 |
+| 29 | 23 | 并发上限为 2 时暂留交付，进度为 2/5。已持有 2 项，另有 2 项占用名额。 |
+| 30 | 24 | 取消后释放全部句柄和准备好的数据，第 5 项未启动，取消结果不能交接。 |
+| 31 | 25 | 旧副本已销毁，两个迟到回调均被忽略。重试仍停在 2/5，未提前发布资源。 |
+| 32 | 26 | 恢复交付后，只有新尝试能将 5 项资源交给大厅，第二次领取失败。 |
+| 33 | 27 | 卸载大厅后，批次已释放，持有数归零，首页副本已销毁。 |
+| 41 | 35 | 联机大厅接收同一批 5 项资源，并用交接的认证会话完成一次受保护的资料请求。 |
+
+[第 1 次运行](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52442267715/attempts/1)在 Editor 启动读取 v2 时失败，原工程复测通过，未确认根因。[第 2 次运行](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52442267715/attempts/2)在 Editor 冒烟的 Core 阶段因约 105 秒的更新间隔触发 100 秒超时。第 3 次使用同一提交和原有超时设置完整通过。
+
+#### 20627fe Android APK 检查
+
+同一作业单独构建了 Android ARM64（`arm64-v8a`）IL2CPP 开发包。`android.json` 记录了 96 项测试资源，ToLua 与 `libggreward.so` 原生库导出及 APK 签名检查均通过。APK 共 44,262,053 字节，SHA-256 为 `6be0f0f9b1758fed61af35bcd6cd2c8c0d08664ad6c11c6bab023d8895f76138`。
+
+设备运行状态为 `NotRun`。本次未在 Android 真机上运行预加载用例，[切后台和切网](android-regression.md#i3-03-真机切后台与切网)仍待验。
+
 ## CsAsync 可选编排
 
 2026-12-28 在独立克隆中使用 Unity 6000.7.0f1 和仓库的 CI 启动环境，按[体验步骤](client-startup-showcase.md#csasync-异步编排)验证启动与运行期。UPM 将 [unity-v0.1.0-preview.1](https://github.com/gonglei007/CsAsync/releases/tag/unity-v0.1.0-preview.1) 解析为 `ea1a653`。

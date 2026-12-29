@@ -263,8 +263,31 @@ namespace GGFramework.Demo.Tests
             T Read<T>(string name) => (T)type.GetProperty(name).GetValue(showcase);
             void Call(string name, params object[] args) => type.GetMethod(name).Invoke(showcase, args);
 
+            int SessionCreated() => Read<bool>("AuthServerSessionActive") ? 1 : 0;
+            IEnumerator AwaitAuth(string step, int requests, System.Func<int> completed)
+            {
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                var budget = new AuthBudget(requests);
+                double last = 0, maxGap = 0;
+                while (Read<bool>("AuthBusy"))
+                {
+                    double now = clock.Elapsed.TotalSeconds;
+                    maxGap = System.Math.Max(maxGap, now - last);
+                    last = now;
+                    if (!budget.CanWait(now, completed())) break;
+                    yield return null;
+                }
+
+                string timing = $"[AuthTiming] step={step} elapsedMs={clock.ElapsedMilliseconds} " +
+                    $"maxBusyGapMs={(int)(maxGap * 1000)} completed={completed()} requests={requests} " +
+                    $"profiles={Read<int>("AuthProfileReads")} unauthorized={Read<int>("AuthUnauthorizedResponses")} " +
+                    $"refreshed={Read<int>("AuthRefreshSuccesses")} rejected={Read<int>("AuthRefreshFailures")}";
+                Debug.Log(timing);
+                Assert.That(Read<bool>("AuthBusy"), Is.False, timing);
+            }
+
             Call("LoginToShowcaseGameServer");
-            yield return AwaitAuth(() => Read<bool>("AuthBusy"));
+            yield return AwaitAuth("login", 2, SessionCreated);
             Assert.That(Read<bool>("AuthSignedIn"), Is.True, Read<string>("AuthStatus"));
             Assert.That(Read<bool>("AuthServerSessionActive"), Is.True);
             Assert.That(Read<int>("AuthProfileReads"), Is.EqualTo(1));
@@ -272,7 +295,7 @@ namespace GGFramework.Demo.Tests
             Assert.That(initialGeneration, Is.GreaterThan(0));
 
             Call("ExpireShowcaseGameToken", false);
-            yield return AwaitAuth(() => Read<bool>("AuthBusy"));
+            yield return AwaitAuth("renew", 3, () => Read<int>("AuthUnauthorizedResponses") + Read<int>("AuthRefreshSuccesses"));
             Assert.That(Read<bool>("AuthSignedIn"), Is.True, Read<string>("AuthStatus"));
             Assert.That(Read<int>("AuthUnauthorizedResponses"), Is.EqualTo(1));
             Assert.That(Read<int>("AuthRefreshSuccesses"), Is.EqualTo(1));
@@ -281,7 +304,7 @@ namespace GGFramework.Demo.Tests
             Assert.That(refreshedGeneration, Is.GreaterThan(initialGeneration));
 
             Call("ExpireShowcaseGameToken", true);
-            yield return AwaitAuth(() => Read<bool>("AuthBusy"));
+            yield return AwaitAuth("reject", 2, () => Read<int>("AuthUnauthorizedResponses") - 1);
             Assert.That(Read<bool>("AuthSignedIn"), Is.False);
             Assert.That(Read<bool>("AuthNeedsLogin"), Is.True, Read<string>("AuthStatus"));
             Assert.That(Read<bool>("AuthServerSessionActive"), Is.False);
@@ -290,14 +313,14 @@ namespace GGFramework.Demo.Tests
             Assert.That(Read<int>("AuthProfileReads"), Is.EqualTo(2), "Rejected refresh must not retry the profile.");
 
             Call("LoginToShowcaseGameServer");
-            yield return AwaitAuth(() => Read<bool>("AuthBusy"));
+            yield return AwaitAuth("relogin", 2, SessionCreated);
             Assert.That(Read<bool>("AuthSignedIn"), Is.True, Read<string>("AuthStatus"));
             Assert.That(Read<bool>("AuthNeedsLogin"), Is.False);
             Assert.That(Read<int>("AuthGeneration"), Is.GreaterThan(refreshedGeneration));
             Assert.That(Read<int>("AuthProfileReads"), Is.EqualTo(3));
 
             Call("LogoutFromShowcaseGameServer");
-            yield return AwaitAuth(() => Read<bool>("AuthBusy"));
+            yield return AwaitAuth("logout", 1, () => 0);
             Assert.That(Read<bool>("AuthLogoutConfirmed"), Is.True, Read<string>("AuthStatus"));
             Assert.That(Read<bool>("AuthSignedIn"), Is.False);
             Assert.That(Read<bool>("AuthServerSessionActive"), Is.False);
@@ -306,11 +329,84 @@ namespace GGFramework.Demo.Tests
             Assert.That(Read<int>("AuthProfileReads"), Is.EqualTo(3));
         }
 
-        private static IEnumerator AwaitAuth(System.Func<bool> busy)
+        [Test]
+        public void FailedDownloadRequiresNewRequestsAndCannotExceedTheTotalLimit()
         {
-            float deadline = Time.realtimeSinceStartup + 12;
-            while (busy() && Time.realtimeSinceStartup < deadline) yield return null;
-            Assert.That(busy(), Is.False, "The game server request did not finish.");
+            var type = System.Type.GetType("GGFramework.Demo.ShowcaseSmoke, Assembly-CSharp", true);
+            var method = type.GetMethod("WaitForExhaustion", BindingFlags.Static | BindingFlags.NonPublic);
+            double now = 0;
+            int count = 1;
+            bool failed = false;
+            IEnumerator Probe() => (IEnumerator)method.Invoke(null, new object[] {
+                new System.Func<int>(() => count), new System.Func<bool>(() => failed),
+                new System.Func<double>(() => now)
+            });
+            var slow = Probe();
+            var stalled = Probe();
+            var capped = Probe();
+            Assert.IsTrue(slow.MoveNext());
+            Assert.IsTrue(stalled.MoveNext());
+            Assert.IsTrue(capped.MoveNext());
+            for (count = 2; count <= 4; count++)
+            {
+                now += 8;
+                Assert.IsTrue(slow.MoveNext());
+                Assert.IsTrue(capped.MoveNext());
+            }
+            count = 4;
+            Assert.Throws<System.TimeoutException>(() => stalled.MoveNext());
+            failed = true;
+            Assert.IsFalse(slow.MoveNext());
+            now = 40;
+            Assert.Throws<System.TimeoutException>(() => capped.MoveNext());
+        }
+
+        [Test]
+        public void EditorAsyncCheckAllowsOneLongFrameButHasAHardLimit()
+        {
+            var type = System.Type.GetType("GGFramework.Demo.ShowcaseSmoke, Assembly-CSharp", true);
+            var wait = type.GetMethod("CanWaitForAsync", BindingFlags.Static | BindingFlags.NonPublic);
+            bool CanWait(double elapsed, double gap) => (bool)wait.Invoke(null, new object[] { elapsed, gap });
+            Assert.IsFalse(CanWait(15, 0.1));
+            Assert.IsTrue(CanWait(15.029, 15.029));
+            Assert.IsFalse(CanWait(21, 6));
+            Assert.IsFalse(CanWait(30, 31));
+        }
+
+        // One 12s window per request. Only a new server milestone starts a fresh window.
+        private sealed class AuthBudget
+        {
+            private readonly int requests;
+            private int progress;
+            private double deadline = 12;
+
+            public AuthBudget(int requests) => this.requests = requests;
+
+            public bool CanWait(double elapsed, int completed)
+            {
+                if (elapsed >= deadline || elapsed >= 12 * requests) return false;
+                if (completed > progress && completed < requests)
+                {
+                    progress = completed;
+                    deadline = elapsed + 12;
+                }
+                return true;
+            }
+        }
+
+        [Test]
+        public void AuthBudgetRequiresTimelyProgressAndCannotRecycleMilestones()
+        {
+            var renew = new AuthBudget(3);
+            Assert.IsTrue(renew.CanWait(9, 1));
+            Assert.IsTrue(renew.CanWait(17, 2));
+            Assert.IsTrue(renew.CanWait(23, 1));
+            Assert.IsTrue(renew.CanWait(26, 2));
+            Assert.IsFalse(renew.CanWait(29, 2));
+            Assert.IsFalse(new AuthBudget(2).CanWait(12, 1), "Late progress cannot revive a timeout.");
+            var logout = new AuthBudget(1);
+            Assert.IsTrue(logout.CanWait(11, 1));
+            Assert.IsFalse(logout.CanWait(12, 1));
         }
 
         [Test]

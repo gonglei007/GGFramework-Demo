@@ -24,6 +24,8 @@ def coroutine_profile(contract):
         startup["minimum"] = len(required)
         required[required.index("Preload CsAsync delivers all five lobby resources")] = (
             "Preload Coroutine delivers all five lobby resources")
+        required[required.index("Room CsAsync loads all five assets in serial mode")] = (
+            "Room Coroutine loads all five assets in serial mode")
         shop = by_name[host + "-smoke"]["reports"][0]["required"]
         shop[shop.index("Shop batch uses CsAsync for limited icon dispatch")] = (
             "Shop batch uses coroutine fallback for limited icon dispatch")

@@ -61,33 +61,14 @@ namespace GGFramework.Demo
             _ = RecoverOnlineAsync("回到前台");
         }
 
-        private Task<Scene> SwitchRoomAsync(string name, bool fail = false, bool interactive = false) =>
-            rooms.SwitchAsync(name, async stage =>
-            {
-                var room = SceneManager.CreateScene("ClientRoom-" + GetEntityId() + "-" + ++roomNumber);
-                stage.Context.Defer("Unload practice room", () =>
-                {
-                    if (room.isLoaded) SceneManager.UnloadSceneAsync(room);
-                });
-                BindRoom(stage.Context, room, name);
-                stage.Report(.25f);
-                if (interactive) await Task.Delay(1200, stage.Context.Cancellation);
-                await Awaitable.NextFrameAsync();
-                stage.Context.Cancellation.ThrowIfCancellationRequested();
-                if (fail) throw new InvalidOperationException("模拟加载失败，已保留原场景");
-                var marker = new GameObject(name);
-                SceneManager.MoveGameObjectToScene(marker, room);
-                stage.Report(.8f);
-                await Awaitable.NextFrameAsync();
-                return room;
-            });
-
         private async void ChangeRoom(string name, bool fail = false)
         {
             var session = runtime.SessionContext.Token;
             try
             {
-                await SwitchRoomAsync(name, fail, interactive: true);
+                var pending = SwitchRoomAsync(name, fail, roomLimit, skipNextStar, pauseNextRoom);
+                skipNextStar = pauseNextRoom = false;
+                await pending;
                 if (!session.IsCurrent) return;
                 if (!disposed && rooms.LastExitError != null) Log(rooms.LastExitError.Message);
                 if (!disposed) Log("流程已切换到 " + rooms.CurrentName);
@@ -102,6 +83,7 @@ namespace GGFramework.Demo
             changingAccount = true;
             try
             {
+                rooms.Cancel();
                 if (online != null) CloseShowcaseSocket();
                 if (AuthSignedIn) await authSession.LogoutAsync();
                 if (disposed) return;
@@ -152,12 +134,7 @@ namespace GGFramework.Demo
             Button("退出账号并留在大厅", () => SwitchAccount(false), !AuthBusy && !changingAccount);
             GUILayout.EndHorizontal();
             bool available = !rooms.IsSwitching && runtime.State == ClientState.Running && !changingAccount;
-            GUILayout.BeginHorizontal();
-            Button("进入训练场", () => ChangeRoom("训练场"), available && rooms.CurrentName != "训练场");
-            Button("进入补给站", () => ChangeRoom("补给站"), available && rooms.CurrentName != "补给站");
-            Button("模拟切场失败", () => ChangeRoom("故障场景", true), available);
-            Button("取消切换", rooms.Cancel, rooms.IsSwitching);
-            GUILayout.EndHorizontal();
+            DrawRoomLoad(available);
             GUILayout.Space(10);
             GUILayout.Label($"资料恢复尝试 {recovery.Attempts} 次  ·  最大重试 {retryPolicy.MaxRetries} 次  ·  间隔 {retryPolicy.DelayMilliseconds} ms", textStyle);
             Button("让下一次资料请求返回 503 并恢复", () =>
@@ -260,15 +237,34 @@ namespace GGFramework.Demo
             var account = accountCard;
             Verify(badge.HoldCount == 3 && badge.Asset && pageCard.HoldCount == 1 && account.HoldCount == 1,
                 "Scope global account and page hold one shared badge each");
-            var first = await SwitchRoomAsync("训练场");
+            var first = await SwitchRoomAsync("训练场", limit: 1);
+            var training = ActiveLoad;
+            var template = training.Template;
+            var star = training.View.Star;
+            var shield = training.View.Emblem;
+            Verify(training.Started == 5 && training.Completed == 5 && training.Peak == 1 &&
+                training.Holds == 5 && template.HoldCount == 1 && training.Progress == 1,
+                training.Backend == "CsAsync" ? "Room CsAsync loads all five assets in serial mode" : "Room Coroutine loads all five assets in serial mode");
+            Verify(training.View.gameObject.scene == first && training.View.gameObject.activeSelf &&
+                training.View.Data.title == "训练场" && training.View.Cue && star && shield &&
+                training.View.GetComponent<AudioSource>().clip == training.View.Cue,
+                "Room Committed prefab uses the prepared config textures and sound");
             var original = ActiveRoomCard;
-            var failure = SwitchRoomAsync("故障场景", true);
+            var failure = SwitchRoomAsync("故障场景", true, limit: 1);
+            var failed = PendingLoad;
             var rejected = CandidateCard;
             Verify(rejected != null && rejected.HoldCount == 1 && original.HoldCount == 1 &&
                 !ReferenceEquals(rejected, original) && badge.HoldCount == 5,
                 "Scope candidate and current scene coexist with separate cards");
             try { await failure; }
-            catch (InvalidOperationException error) when (error.Message.StartsWith("模拟加载失败")) { }
+            catch (InvalidOperationException error) when (error.Message.Contains("缺少必要场景资源 Shop/Crystal")) { }
+            await WaitForRoomExit(failed.Room);
+            Verify(failure.IsFaulted && failed.Started == 3 && failed.Holds == 0 && failed.Queued == 2 &&
+                ReferenceEquals(failed.Template, template) && failed.Template.HoldCount == 1,
+                "Room Required miss stops queued reads and releases partial holds");
+            Verify(ActiveLoad == training && training.View.Emblem == shield && shield &&
+                training.Holds == 5 && template.Asset && roomLoads.Count == 1,
+                "Room Rollback keeps the previous view and shared template");
             if (!first.isLoaded || rooms.Current != first) throw new Exception("Lost previous scene");
             passed("Failed scene preparation retains the live room");
             await Awaitable.NextFrameAsync();
@@ -277,8 +273,14 @@ namespace GGFramework.Demo
                 ((TextAsset)original.Asset).text == "训练场" && badge.HoldCount == 4,
                 "Scope failed scene releases only the candidate and keeps the old card readable");
 
-            var pending = SwitchRoomAsync("补给站", interactive: true);
+            var pending = SwitchRoomAsync("补给站", pause: true);
             var cancelled = CandidateCard;
+            var stale = PendingLoad;
+            await WaitForRoomPauseAsync(stale, pending);
+            Verify(stale.Completed == 2 && stale.Holds == 2 && stale.Running == 2 && stale.Peak == 2 &&
+                stale.Queued == 1 && Mathf.Approximately(rooms.Progress, .4f) && ActiveLoad == training,
+                "Room Pause reports two delivered two running and one queued");
+            stale.HoldLateForTest = true;
             rooms.Cancel();
             try { await pending; }
             catch (OperationCanceledException) { }
@@ -288,7 +290,18 @@ namespace GGFramework.Demo
                 badge.HoldCount == 4 && roomCards.Count == 1,
                 "Scope cancelled scene releases its card before same-name retry");
 
-            var second = await SwitchRoomAsync("补给站");
+            Verify(stale.Started == 4 && stale.Holds == 0 && stale.Completed == 2 &&
+                PendingLoad == null && template.HoldCount == 1 && training.View.Star == star,
+                "Room Cancel returns candidate holds without starting queued work");
+            var retry = SwitchRoomAsync("补给站", limit: 4, skipStar: true, pause: true);
+            var candidate = PendingLoad;
+            await WaitForBoundaryAsync(() => retry.IsCompleted || candidate.Paused, "resume scene");
+            candidate.Pause = false;
+            var second = await retry;
+            Verify(candidate == ActiveLoad && candidate.View.gameObject.scene == second &&
+                candidate.View.Data.title == "补给站" && candidate.Completed == 5 && candidate.Deferred == 1 &&
+                candidate.Peak == 4 && candidate.Holds == 4 && !candidate.View.Star && candidate.View.Cue,
+                "Room Optional decoration loss commits four assets with limit four");
             await WaitForRoomExit(first);
             if (!second.isLoaded || rooms.Current != second) throw new Exception("Scene not switched");
             passed("Scene switch commits the new room and unloads the previous one");
@@ -303,6 +316,15 @@ namespace GGFramework.Demo
                 ReferenceEquals(badge, SharedBadge) && badge.HoldCount == 4,
                 "Scope successful retry replaces only the previous scene");
 
+            Verify(!shield && !star && ReferenceEquals(candidate.Template, template) &&
+                template.Asset && template.HoldCount == 1 && candidate.View.Emblem,
+                "Room Commit reuses the shared template and destroys exclusive copies");
+            stale.Pause = false;
+            await WaitForBoundaryAsync(() => stale.Ignored == 2, "late scene callbacks");
+            Verify(stale.Completed == 2 && stale.Started == 4 && stale.Holds == 0 &&
+                ActiveLoad == candidate && candidate.Holds == 4 && !candidate.View.Star && roomLoads.Count == 1,
+                "Room Late deliveries cannot change the same-name retry");
+
             AuthServer.Auth.FailNextProfile();
             await ReadStartupProfileAsync();
             if (AuthProfileReads != 2 || recovery.Attempts != 2) throw new Exception("Profile retry failed");
@@ -315,10 +337,19 @@ namespace GGFramework.Demo
             var previousPage = pageCard;
             var previousPageToken = pageGeneration.Capture();
             var oldSocket = socketServer;
+            var switching = SwitchRoomAsync("训练场", pause: true);
+            var interrupted = PendingLoad;
+            await WaitForRoomPauseAsync(interrupted, switching);
+            interrupted.HoldLateForTest = true;
+            var imported = template.Asset;
+            var crystal = candidate.View.Emblem;
             var release = await HoldRecoveryAsync(passed, "Account switch");
             await EndAccountAsync();
             if (account.HoldCount != 0 || previousPage.HoldCount != 0 || nextCard.HoldCount != 0)
                 throw new Exception("Account handles survived session replacement");
+            try { await switching; }
+            catch (OperationCanceledException) { }
+            await WaitForRoomExit(interrupted.Room);
             await WaitForRoomExit(second);
             await WaitForBoundaryAsync(() => oldSocket.ActiveSubscriptions == 0, "account switch");
             await Awaitable.NextFrameAsync();
@@ -329,6 +360,17 @@ namespace GGFramework.Demo
             await Awaitable.NextFrameAsync();
             if (old.IsCurrent || !root.IsCurrent || !runtime.SessionContext.IsCurrent || previous.UserId != null ||
                 StartupData != null || AuthSignedIn) throw new Exception("Account cleanup failed");
+            Verify(switching.IsCanceled && !crystal && interrupted.Holds == 0 && candidate.Holds == 0 &&
+                roomLoads.Count == 0 && !rooms.IsSwitching && ActiveLoad == null,
+                "Room Account switch cancels pending loads and unloads both scenes");
+            Verify(template.HoldCount == 0 && imported &&
+                localResourceGroups.Inspect("practice-assets", ResourceTag.Other, "RoomPanel") == null,
+                "Room Last owner drops shared holds without destroying imported assets");
+            interrupted.Pause = false;
+            await WaitForBoundaryAsync(() => interrupted.Ignored == 2, "old account scene callbacks");
+            Verify(interrupted.Completed == 2 && interrupted.Started == 4 && roomLoads.Count == 0 &&
+                rooms.CurrentName == null && SharedBadge.HoldCount == 3 && template.HoldCount == 0,
+                "Room Late account deliveries cannot repopulate the new session");
             passed("Account switch releases the session and room while retaining client services");
             Verify(!previousPageToken.IsCurrent && !WindowShowing && CurrentPage.Name == "Home" &&
                 previousPage.HoldCount == 0 && !previousPage.Asset && account.HoldCount == 0 &&
@@ -416,6 +458,16 @@ namespace GGFramework.Demo
                 !ReferenceEquals(badge, SharedBadge) || accountCard.HoldCount != 1 || pageCard.HoldCount != 1)
                 throw new InvalidOperationException("Training changed the lobby baseline");
             passed("Journey Three rounds keep one live subscription and the lobby baseline");
+        }
+
+        private static async Task WaitForRoomPauseAsync(RoomLoad load, Task<Scene> task)
+        {
+            await WaitForBoundaryAsync(() => task.IsCompleted || (load.Paused && load.Running == 2), "room pause");
+            if (task.IsCompleted)
+            {
+                await task;
+                throw new InvalidOperationException("Scene committed before resume");
+            }
         }
 
         private static async Task WaitForRoomExit(Scene room)

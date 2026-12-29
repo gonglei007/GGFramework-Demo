@@ -57,11 +57,29 @@ Demo 的 [manifest](../unity_project/Packages/manifest.json) 和 [UPM 锁文件]
 
 [编排适配器](../unity_project/Assets/FrameworkShowcase/Async/Package/CsAsyncDemo.cs) 将 Unity API 放进 `UnityFlow.Step` 或 `InvokeAsync`，并将页面取消令牌传给 `CollectAsync`。取消停止等待和排队，已发出的 `ResourceRequest` 仍能完成。面板只读取打包进 Resources 的文本，未取得 GGResource 的持有句柄。
 
-移除 `Packages/manifest.json` 中的 `com.gonglei.csasync` 并等待 UPM 刷新后，CsAsync 专用启动按钮和编排标签自动隐藏。普通启动预加载与商店仍可使用。旧 ggsource 同步执行器隔离在 `CsAsync.Legacy`，未装包时启用兼容的 `CsAsync.TaskCallback`，保留 ToLua 的类型名。恢复依赖时使用下面的固定 Git URL，不要再额外导入 DLL。
+移除 `Packages/manifest.json` 中的 `com.gonglei.csasync` 并等待 UPM 刷新后，CsAsync 专用启动按钮和编排标签自动隐藏。大厅预加载、商店图标批次和场景切换自动改用 Unity 协程。旧 ggsource 同步执行器隔离在 `CsAsync.Legacy`，未装包时启用兼容的 `CsAsync.TaskCallback`，保留 ToLua 的类型名。恢复依赖时使用下面的固定 Git URL，不要再额外导入 DLL。
 
 ```text
 https://github.com/gonglei007/CsAsync.git?path=/Packages/com.gonglei.csasync#unity-v0.1.0-preview.1
 ```
+
+## 场景资源预加载
+
+离线或联机进入大厅，打开 **客户端运行期**。场景资源从 Unity Resources 真实读取，本地缓存命中时很快就会提交。需要检查准备中的状态时，在切换前勾选 **暂留 2/5**。并发上限会保留，暂留和故障选项只影响下一次切换。
+
+| 体验步骤 | 观察结果 |
+| --- | --- |
+| 选并发 **1**，点 **进入训练场** | 完成 5/5，持有 5 份资源。训练场卡片显示盾牌、任务和闪烁星标。 |
+| 点 **模拟切场失败** | 候选场景尝试读取缺失的必要图标，原场景不受影响。候选引用归还，共享模板回到 1 份。 |
+| 选 **2**，勾选 **暂留 2/5**，点 **进入补给站** | 2 项已交付、2 项仍占用名额、1 项在排队。训练场卡片保持可用。点 **取消切换** 回到训练场。 |
+| 选 **4**，勾选 **缺少装饰** 和 **暂留 2/5**，重进补给站，再点 **继续交付** | 5 项处理完毕，持有 4 份，降级 1 项。晶石和任务正常显示，星标缺席。原场景的盾牌副本释放。 |
+| 再次暂留切场，点 **退出账号并留在大厅** | 当前和候选场景一起卸载。新账号不继承旧场景或迟到的结果，全局徽标仍可用。 |
+
+[共享批次调度](../unity_project/Assets/FrameworkShowcase/LimitedBatch.cs)供大厅、商店和场景使用。安装 CsAsync 时由 `RunLimitedAsync` 调度，移除后由协程调度。并发名额从发起读取一直保留到交付。取消会停止等待与排队，已发出的 Unity 读取仍可能返回，交付前必须检查候选作用域。
+
+[场景加载器](../unity_project/Assets/FrameworkShowcase/FrameworkShowcase.RoomLoad.cs)把每份 GGResource Groups 句柄交给 `FlowStage.Context.Own`。场景配置、卡片 Prefab 和目的地图标为必要项，星标与入场音效可以降级。模板、配置与音频沿用导入资源，Groups 仅销毁运行时纹理副本。新旧场景可分别持有同一模板。准备阶段绑定未激活的卡片，ClientFlow 提交后才激活并播放入场音效，无需二次加载。失败或取消只清理候选，换号清理整个会话。
+
+[双路径回归步骤](cross-module-regression.md) · [验收记录](showcase-verification.md#场景资源预加载双路径验收)
 
 ## 运行、切场与恢复
 
@@ -71,14 +89,14 @@ https://github.com/gonglei007/CsAsync.git?path=/Packages/com.gonglei.csasync#uni
 | --- | --- |
 | 挂起，再恢复 | 状态在 Running 与 Suspended 间切换。挂起期间暂停大厅状态机与 WebSocket 轮询，底层网络 I/O 仍可完成。 |
 | 进入训练场，模拟切场失败 | 创建附加 Unity 场景，准备失败后卸载候选场景，训练场仍保留。 |
-| 进入补给站，在准备时取消，再重新进入 | 取消后仍处于训练场。补给站准备完成后才卸载训练场。进度表示准备步骤，场景内用根对象标记流程名。 |
+| [进入补给站，暂留后取消，再重新进入](#场景资源预加载) | 取消后仍处于训练场。5 项资源处理完且必要项齐备后，才提交补给站并卸载训练场。 |
 | 联机进入后让下一次资料请求返回 503 | 回环服务先返回一次 503，ClientRecovery 按配置重试，只读资料请求在第二次恢复。支付和登录不自动重放。 |
 | 模拟过期并刷新，再模拟刷新被拒 | GGUser 负责刷新。需要重新登录时停止恢复，使用“重新登录游戏服”继续。 |
 | 退出账号并留在大厅 | 释放旧账号、场景与页面，回到本地会话的主页。全局共享徽标继续可用。 |
 | 切换账号并返回启动 | 尝试登出游戏服，结束当前会话、连接与练习场景，然后回到启动页。可重新选择离线或联机。返回启动页后联机默认使用 `local-player`。 |
 | 演练初始化失败、退出重开与旧回调隔离 | 独立运行时注入初始化异常，再启动、重启并交付旧回调。下方逐项报告结果，当前大厅不受影响。 |
 
-大厅按 Resources、Lobby、Network 的顺序注册模块，退出时逆序释放。启动数据和游戏服会话由同一个 `StartupHandoff` 持有，通过 `runtime.Session.Own(handoff)` 交给当前会话。ClientFlow 的每个练习场景使用独立作用域。资料读取和联机恢复分别使用独立的 ClientRecovery，共用启动配置中的重试策略。
+大厅按 Resources、Lobby、Network 的顺序注册模块，退出时逆序释放。启动数据和游戏服会话由同一个 `StartupHandoff` 持有，通过 `runtime.SessionContext.Own(handoff)` 交给当前会话。ClientFlow 的每个练习场景使用独立作用域。资料读取和联机恢复分别使用独立的 ClientRecovery，共用启动配置中的重试策略。
 
 ### 联机恢复
 

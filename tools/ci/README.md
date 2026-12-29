@@ -21,7 +21,7 @@ $run = Join-Path $env:TEMP ("gg-" + [guid]::NewGuid().ToString('N').Substring(0,
 ./tools/ci/Invoke-CoroutineRegression.ps1 -WorkRoot "$run/fallback" -DesktopOutput "$run/desktop"
 ```
 
-检查 `desktop/public/results.json` 和 `desktop/public/coroutine-results.json`。主工程两端各 109 条启动断言，协程版各 103 条。两者都必须通过 12 条 `Preload` 断言和 8 条商店批次断言，调度方式必须与安装状态匹配。无包时仅移除串行启动按钮和编排面板对应的 6 条断言。[操作步骤](../../documents/client-startup-showcase.md#大厅资源预加载)
+检查 `desktop/public/results.json` 和 `desktop/public/coroutine-results.json`。主工程两端各 121 条启动断言，协程版各 115 条。两者都必须通过 12 条大厅 `Preload`、12 条切场 `Room` 和 8 条商店批次断言，调度方式必须与安装状态匹配。无包时仅移除串行启动按钮和编排面板对应的 6 条断言。[大厅](../../documents/client-startup-showcase.md#大厅资源预加载) · [场景切换](../../documents/client-startup-showcase.md#场景资源预加载)
 
 ## HTTP 503 手动重试诊断
 

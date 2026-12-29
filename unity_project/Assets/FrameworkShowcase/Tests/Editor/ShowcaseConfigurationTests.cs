@@ -9,6 +9,22 @@ namespace GGFramework.Demo.Tests
 {
     public class ShowcaseConfigurationTests
     {
+        [Test]
+        public void RoomPrefabStaysInactiveUntilCommitAndBothDestinationsHaveResources()
+        {
+            const string folder = "FrameworkShowcase/";
+            var prefab = Resources.Load<GameObject>(folder + "RoomPanel");
+            Assert.That(prefab, Is.Not.Null);
+            Assert.That(prefab.activeSelf, Is.False);
+            Assert.That(prefab.GetComponent<MonoBehaviour>().GetType().FullName,
+                Is.EqualTo("GGFramework.Demo.RoomPanel"));
+            foreach (string key in new[] { "Training", "Supply" })
+                Assert.That(Resources.Load<TextAsset>(folder + key).text, Does.Contain("objective"));
+            foreach (string key in new[] { "Shield", "Crystal", "Star" })
+                Assert.That(Resources.Load<Texture2D>(folder + "Shop/" + key).isReadable, Is.True);
+            Assert.That(Resources.Load<AudioClip>(folder + "RoomArrival").length, Is.GreaterThan(0));
+        }
+
         private const string StartupJson = "{\"environment\":\"loopback\",\"lobbyScene\":\"Assets/Lobby.unity\"," +
             "\"updateTimeoutSeconds\":12,\"maxDownloadRetries\":0,\"allowFallback\":false}";
         private const string FlashRecipe = "{\"id\":\"flash\",\"label\":\"Flash\",\"kind\":\"flash\"," +

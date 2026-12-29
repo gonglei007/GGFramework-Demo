@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
-using GGFramework.Demo.Orchestration;
 using GGFramework.GGClient.Startup;
 using GGFramework.GGData.Config;
 using GGFramework.GGResource.Groups;
@@ -12,7 +11,7 @@ using UnityEngine;
 namespace GGFramework.Demo
 {
     // One group registry per attempt. Imported Resources assets never belong to the group.
-    internal sealed class LobbyPreload : IDisposable
+    internal sealed class LobbyPreload : LimitedBatch, IDisposable
     {
         internal const string Config = "Config", Home = "NavigationHome", Inventory = "NavigationInventory",
             Shop = "Shop/V1", Effects = "EffectRecipes";
@@ -31,30 +30,20 @@ namespace GGFramework.Demo
         private readonly string[] states = new string[Keys.Length];
         private readonly string missing;
         private readonly int pauseAfter;
-        private readonly IAsyncDemo scheduler = AsyncDemo.Provider;
         internal bool HoldLateForTest;
         private bool paused;
-        public int Limit { get; }
         public bool Paused => paused && Completed >= pauseAfter;
-        public float Progress => (float)Completed / Keys.Length;
-        public int Started { get; private set; }
-        public int Completed { get; private set; }
-        public int Running => IsDisposed ? 0 : Started - Completed;
-        public int Peak { get; private set; }
         public int Ignored { get; private set; }
         public int Holds => leases.Count;
         public bool IsDisposed { get; private set; }
-        public string Backend => scheduler == null ? "Coroutine" : "CsAsync";
         public string Title { get; private set; }
         public ConfigTable<ShopProduct> Products { get; private set; }
         public ShowcaseEffectCatalog Recipes { get; private set; }
         public string Summary => $"{Backend} · {Completed}/{Keys.Length} · peak {Peak}/{Limit} · held {Holds}";
         public string Details => string.Join("   ", states);
 
-        public LobbyPreload(int limit, string missing = null, int pauseAfter = -1)
+        public LobbyPreload(int limit, string missing = null, int pauseAfter = -1) : base(Keys.Length, limit)
         {
-            if (limit != 1 && limit != 2 && limit != 4) throw new ArgumentOutOfRangeException(nameof(limit));
-            Limit = limit;
             this.missing = missing;
             this.pauseAfter = pauseAfter;
             paused = pauseAfter >= 0;
@@ -73,38 +62,11 @@ namespace GGFramework.Demo
                 if (!context.IsCurrent || IsDisposed) { done(new OperationCanceledException()); return; }
                 string key = Keys[index];
                 states[index] = key + " loading";
-                Started++;
-                Peak = Math.Max(Peak, Running);
                 var read = Resources.LoadAsync<TextAsset>(Folder + "/" + (key == missing ? "__missing__" : key));
                 owner.StartCoroutine(Deliver(read, index, context, done));
             }
 
-            if (scheduler != null)
-                await scheduler.RunLimitedAsync(owner, Keys.Length, Limit, StartRead, context.CancellationToken);
-            else
-            {
-                var finished = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-                using var registration = context.CancellationToken.Register(() => finished.TrySetCanceled());
-                owner.StartCoroutine(Schedule(StartRead, finished));
-                await finished.Task;
-            }
-        }
-
-        private IEnumerator Schedule(Action<int, Action<Exception>> start, TaskCompletionSource<bool> finished)
-        {
-            while (!IsDisposed && !finished.Task.IsCompleted)
-            {
-                if (Started == Keys.Length || Running >= Limit) { yield return null; continue; }
-                try
-                {
-                    start(Started, error =>
-                    {
-                        if (error != null) finished.TrySetException(error);
-                        else if (Completed == Keys.Length) finished.TrySetResult(true);
-                    });
-                }
-                catch (Exception error) { finished.TrySetException(error); }
-            }
+            await DispatchAsync(owner, StartRead, context.CancellationToken);
         }
 
         private IEnumerator Deliver(ResourceRequest read, int index, StartupContext context, Action<Exception> done)
@@ -134,7 +96,6 @@ namespace GGFramework.Demo
                 states[index] = key + (required ? " failed" : " deferred");
                 if (required) failure = new InvalidDataException("Required " + key + ": " + error.Message, error);
             }
-            Completed++;
             done(failure);
         }
 

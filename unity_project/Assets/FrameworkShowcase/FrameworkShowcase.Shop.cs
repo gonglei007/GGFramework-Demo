@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using GGFramework.Demo.Orchestration;
 using GGFramework.GGData.Config;
 using GGFramework.GGResource.Groups;
 using Newtonsoft.Json;
@@ -79,21 +78,17 @@ namespace GGFramework.Demo
             return true;
         }
 
-        internal sealed class IconBatch
+        internal sealed class IconBatch : LimitedBatch
         {
             internal readonly CancellationTokenSource Stop = new CancellationTokenSource();
             internal readonly List<IDisposable> Leases = new List<IDisposable>();
             internal readonly Dictionary<string, Texture2D> Icons = new Dictionary<string, Texture2D>();
             internal readonly HashSet<string> Failed = new HashSet<string>();
-            internal readonly int Total, Limit;
             internal readonly bool MissingFirst;
-            internal int Started, Completed, Peak, PauseAfter;
-            internal int Running => Started - Completed;
+            internal int PauseAfter;
 
-            internal IconBatch(int count, int limit, bool missingFirst, int pauseAfter)
+            internal IconBatch(int count, int limit, bool missingFirst, int pauseAfter) : base(count, limit)
             {
-                Total = count;
-                Limit = limit;
                 MissingFirst = missingFirst;
                 PauseAfter = pauseAfter;
             }
@@ -108,10 +103,7 @@ namespace GGFramework.Demo
             var items = Catalog.Items;
             var batch = ShopBatch = new IconBatch(items.Count, shopLimit, missingFirst, pauseAfter);
             shopStatus = $"当前表 {Catalog.Version} · {items.Count} 件商品";
-            if (AsyncDemo.Provider != null)
-                _ = ScheduleIconsAsync(batch, items);
-            else
-                StartCoroutine(ScheduleIcons(batch, items));
+            _ = ScheduleIconsAsync(batch, items);
         }
 
         internal void SetShopLimit(int limit)
@@ -125,22 +117,11 @@ namespace GGFramework.Demo
         {
             try
             {
-                await AsyncDemo.Provider.RunLimitedAsync(this, batch.Total, batch.Limit,
+                await batch.DispatchAsync(this,
                     (index, done) => StartIcon(batch, items[index], index, done), batch.Stop.Token);
             }
             catch (OperationCanceledException) when (batch != ShopBatch) { }
             catch (Exception error) { FailShopBatch(batch, error); }
-        }
-
-        private IEnumerator ScheduleIcons(IconBatch batch, IReadOnlyList<ShopProduct> items)
-        {
-            while (batch == ShopBatch && batch.Started < batch.Total)
-            {
-                if (batch.Running >= batch.Limit) { yield return null; continue; }
-                int index = batch.Started;
-                try { StartIcon(batch, items[index], index, error => FailShopBatch(batch, error)); }
-                catch (Exception error) { FailShopBatch(batch, error); }
-            }
         }
 
         private void FailShopBatch(IconBatch batch, Exception error)
@@ -158,8 +139,6 @@ namespace GGFramework.Demo
                 if (batch == ShopBatch) batch.Icons[item.Id] = (Texture2D)asset;
             });
             batch.Leases.Add(handle);
-            batch.Started++;
-            batch.Peak = Math.Max(batch.Peak, batch.Running);
             string path = batch.MissingFirst && index == 0 ? "__missing_icon__" : item.Icon;
             var request = Resources.LoadAsync<Texture2D>(ShopPath + path);
             StartCoroutine(ReadShopIcon(batch, item, request, handle, done));
@@ -199,7 +178,6 @@ namespace GGFramework.Demo
                     handle.Dispose();
                     Log("图标缺失或未启用 Read/Write · " + item.Id);
                 }
-                batch.Completed++;
             }
             catch (Exception error) { done(error); yield break; }
             done(null);
@@ -269,10 +247,9 @@ namespace GGFramework.Demo
             GUILayout.Space(8);
             GUILayout.Label(shopStatus, textStyle);
             var batch = ShopBatch;
-            string mode = AsyncDemo.Provider == null ? "协程" : "CsAsync";
             if (batch != null)
             {
-                GUILayout.Label($"{mode} · 并发上限 {batch.Limit}    完成 {batch.Completed}/{batch.Total}    排队 {batch.Total - batch.Started}    加载中 {batch.Running}    峰值 {batch.Peak}", smallStyle);
+                GUILayout.Label($"{batch.Backend} · 并发上限 {batch.Limit}    完成 {batch.Completed}/{batch.Total}    排队 {batch.Queued}    加载中 {batch.Running}    峰值 {batch.Peak}", smallStyle);
                 var bar = GUILayoutUtility.GetRect(0, 7, GUILayout.ExpandWidth(true));
                 if (Event.current.type == EventType.Repaint)
                 {

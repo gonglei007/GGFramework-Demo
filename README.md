@@ -70,7 +70,7 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 - **[联机恢复](documents/client-startup-showcase.md#联机恢复)**　启动页选择 **Start online · sign in**，打开「联机恢复」。先推送积分，再模拟后台断线，等服务端序号从 1 变成 3 后回到前台。确认积分从 1 补到 6，再次同步不会重复加分。再试[联机故障注入](documents/client-startup-showcase.md#联机故障注入)，观察两次断线如何共用重试次数，以及登录、支付失败后为何需要手动操作。最后试试[在重连等待时退出大厅、登出或切换账号](documents/client-startup-showcase.md#重连等待时退出或换号)。
 - **[四类资源作用域](documents/client-startup-showcase.md#四类资源作用域)**　进入背包、返回主页，再进入训练场。模拟切场失败时，共享徽标持有数从 4 增至 5 再回到 4。点「退出账号并留在大厅」，观察新会话继续持有同一枚徽标。
 
-- **离线**　进入训练场，等切换完成后点「模拟切场失败」。核对当前场景仍为训练场。
+- **[场景资源预加载](documents/client-startup-showcase.md#场景资源预加载)**　进入训练场，选并发 **2** 和「暂留 2/5」，再进补给站。观察两个加载名额与一个排队项，取消后训练场仍可用。勾选「缺少装饰」再试，补给站以 4 份资源接管。移除 CsAsync 后同样可以用协程体验。
 - **联机**　点「让下一次资料请求返回 503 并恢复」，观察只读资料请求第二次成功。登录与支付不会自动重放。
 
 [启动资源交接与回退](documents/client-startup-showcase.md) · [运行与账号切换](documents/client-startup-showcase.md#运行切场与恢复)
@@ -137,7 +137,7 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 ![资源引用归零，日志显示两次获取和两次释放](documents/images/demo-6000.7/released.png)
 
-**GGClient · 切场失败**　[先进入训练场再模拟失败](#启动与恢复)。操作记录显示「模拟加载失败，已保留原场景」，当前场景仍为训练场。
+**GGClient · 切场失败**　[先进入训练场再模拟失败](#启动与恢复)。当前版本会提示缺少必要场景资源。与下图的早期演示一样，当前场景仍为训练场。
 
 ![切场失败后保留训练场](documents/images/demo-6000.7/rollback.png)
 

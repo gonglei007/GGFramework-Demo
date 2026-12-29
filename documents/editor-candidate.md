@@ -1,6 +1,6 @@
 # 候选图复核与交付隔离
 
-[返回 Demo](../README.md) · [Editor 实验](../unity_project/Assets/FrameworkShowcase/Editor/CandidateProbe.cs) · [双进程入口](../tools/ci/candidate_probe.py) · [反例测试](../tools/ci/test_candidate_probe.py) · [AI 助力游戏生产](https://github.com/gonglei007/GameDevMind/blob/main/mds/4.生产能力/4.1.2.AI助力游戏生产.md)
+[返回 Demo](../README.md) · [Editor 实验](../unity_project/Assets/FrameworkShowcase/Editor/CandidateArtReviewProbe.cs) · [双进程入口](../tools/ci/candidate_probe.py) · [反例测试](../tools/ci/test_candidate_probe.py) · [AI 助力游戏生产](https://github.com/gonglei007/GameDevMind/blob/main/mds/4.生产能力/4.1.2.AI助力游戏生产.md)
 
 **图没变，能沿用旧审批吗？** 把同一张图的来源从 A 换成 B，旧审批对应的内容摘要仍然正确，但它只覆盖来源 A。这个实验将候选图、审批结果、入库图和玩家能拿到的包分开核对。
 

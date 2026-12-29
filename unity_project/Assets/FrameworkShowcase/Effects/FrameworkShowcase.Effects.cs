@@ -38,6 +38,9 @@ namespace GGFramework.Demo
         public CameraEffects CameraMotion { get; }
         public ScreenEffects Overlay { get; }
         public RenderTexture Preview { get; private set; }
+        internal long NativeBytes => GGFramework.Core.Memory.NativeMemoryProbe.Bytes(markerMaterial)
+            + GGFramework.Core.Memory.NativeMemoryProbe.Bytes(Preview);
+        internal bool CanUnload => !closing && pending.Count == 0;
         public int Reads { get; private set; }
         public int Leases { get; private set; }
         internal int PrefabHolds(string key) => groups.Inspect(key, ResourceTag.VFX, key)?.HoldCount ?? 0;

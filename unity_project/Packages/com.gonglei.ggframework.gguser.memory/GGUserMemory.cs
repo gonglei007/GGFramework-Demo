@@ -13,10 +13,9 @@ namespace GGFramework.MemoryIntegration
                 var session = get();
                 var identity = session?.Identity;
                 var uid = serverId();
-                long bytes = session == null ? 0 : 256 + (session.IsBusy ? 128 : 0);
-                bytes += MemoryUsage.Text(identity?.UserId) + MemoryUsage.Text(identity?.Credential);
+                long bytes = MemoryUsage.Text(identity?.UserId) + MemoryUsage.Text(identity?.Credential);
                 if (!ReferenceEquals(uid, identity?.UserId)) bytes += MemoryUsage.Text(uid);
                 return bytes;
-            }, cachedProfile, () => get()?.IsBusy != true && idle(), clearProfile);
+            }, cachedProfile, () => get()?.IsBusy != true && idle(), clearProfile, MemoryBasis.Payload);
     }
 }

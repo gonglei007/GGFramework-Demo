@@ -28,13 +28,15 @@ namespace GGFramework.Demo
             bool success = false;
             string report = "Smoke runner did not finish.";
             yield return ShowcaseSmoke.Run(this, (passed, text) => { success = passed; report = text; });
+            var metrics = memory.Graphics;
+            Debug.Log($"[GPU memory] device={SystemInfo.graphicsDeviceType} dedicated={metrics.Dedicated} shared={metrics.Shared} driverEstimate={metrics.DriverEstimate}");
             File.WriteAllText(Path.Combine(output, "player-smoke-results.txt"), (success ? "SUCCESS\n" : "FAILURE\n") + report);
             if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
             {
                 // The legacy project has a splash screen. Capturing before it finishes yields black frames.
                 float deadline = Time.realtimeSinceStartup + 15;
                 while (!UnityEngine.Rendering.SplashScreen.isFinished && Time.realtimeSinceStartup < deadline) yield return null;
-                foreach (int tab in new[] { 0, 1, 2, 4, 5, 7 })
+                foreach (int tab in new[] { 0, 1, 2, 4, 5, 7, MemoryTab })
                 {
                     SelectShowcaseTab(tab);
                     yield return new WaitForSecondsRealtime(0.2f);

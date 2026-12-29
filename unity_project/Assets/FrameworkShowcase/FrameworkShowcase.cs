@@ -38,6 +38,7 @@ namespace GGFramework.Demo
         private readonly List<string> messages = new List<string>();
         private readonly List<GameObject> active = new List<GameObject>();
         private GameObjectPool pool;
+        private Transform tokenRoot;
         internal PackagedUISystem Ui { get; private set; }
         private ChannelSdkSession channelSession;
         private ShowcaseServer server;
@@ -130,7 +131,9 @@ namespace GGFramework.Demo
             var template = new GameObject("Pooled token template");
             template.transform.SetParent(transform, false);
             template.SetActive(false);
-            pool = new GameObjectPool(template, transform, preload: 3, maxSize: 8);
+            tokenRoot = new GameObject("Token instances").transform;
+            tokenRoot.SetParent(transform, false);
+            pool = new GameObjectPool(template, tokenRoot, preload: 3, maxSize: 8);
             Machine.Configure(Flow.Running, onEnter: () => Log("FSM: 进入 Running"));
             Machine.AddTransitionGuard(Flow.Idle, Flow.Running, () => Coins >= 1);
             Machine.ChangeState(Flow.Idle);

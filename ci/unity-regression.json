@@ -89,6 +89,7 @@
           "minimum": 148,
           "required": [
             "Memory pressure trims idle bytes and preserves pins",
+            "GPU pressure releases idle render targets and verifies protected pixels",
             "Effects starts an asynchronous GGResource read",
             "Effects plays real hit particles with a resource lease",
             "Effects early stop clears and pools the instance",
@@ -590,13 +591,14 @@
       "name": "player-smoke",
       "kind": "player",
       "mode": "smoke",
-      "graphics": false,
+      "graphics": true,
       "reports": [
         {
           "source": "player-smoke-results.txt",
           "minimum": 147,
           "required": [
             "Memory pressure trims idle bytes and preserves pins",
+            "GPU pressure releases idle render targets and verifies protected pixels",
             "Effects starts an asynchronous GGResource read",
             "Effects plays real hit particles with a resource lease",
             "Effects early stop clears and pools the instance",

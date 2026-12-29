@@ -3,7 +3,7 @@ using System;
 namespace GGFramework.Core.Memory
 {
     public enum MemoryPressure { Normal, Warning, OverBudget, Critical }
-    public enum MemoryBasis { Estimated, Declared, UnityObject, Mixed }
+    public enum MemoryBasis { Estimated, Declared, UnityObject, Mixed, Payload, GraphicsFormat }
 
     /// <summary>Exclusive resident weights. Shared assets belong to the loader only.</summary>
     public readonly struct MemoryUsage

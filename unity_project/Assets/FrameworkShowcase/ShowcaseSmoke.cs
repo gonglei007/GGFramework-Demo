@@ -213,6 +213,9 @@ namespace GGFramework.Demo
             Check(token && demo.ActiveCount == 1 && demo.InactiveCount == 0 &&
                 pinnedTexture && demo.BudgetTexture("A") == pinnedTexture,
                 "Memory pressure trims idle bytes and preserves pins", passed);
+            if (demo.RunGpuStress())
+                Check(pinnedTexture && demo.BudgetTexture("A") == pinnedTexture,
+                    "GPU pressure releases idle render targets and verifies protected pixels", passed);
             demo.ResetBudgetExperience();
             demo.SelectShowcaseTab(0);
             demo.ReleaseToken();

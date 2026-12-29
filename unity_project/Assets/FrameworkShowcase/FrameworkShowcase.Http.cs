@@ -14,6 +14,7 @@ namespace GGFramework.Demo
         private RawHttpClient httpClient;
         private int httpSequence;
         private string lastHttpResult;
+        private long requestPayload;
         internal bool HasUnavailableResponse => !NetworkBusy && HasNetworkDialog &&
             NetworkHttpStatus == 503 && NetworkCode == 503 && retryRoute == "unavailable";
         internal string HttpDiagnostic => $"id={httpSequence} http={NetworkHttpStatus} code={NetworkCode} " +
@@ -60,8 +61,10 @@ namespace GGFramework.Demo
                     ["Content-Type"] = "application/json; charset=utf-8",
                     ["X-Showcase-Attempt"] = id.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 };
+                var body = Encoding.UTF8.GetBytes("{}");
+                requestPayload = body.LongLength;
                 using var request = httpClient.Create(new RawHttpRequest(
-                    uri.AbsoluteUri, "POST", Encoding.UTF8.GetBytes("{}"), headers, timeoutSeconds: ShowcaseServer.HttpTimeoutSeconds));
+                    uri.AbsoluteUri, "POST", body, headers, timeoutSeconds: ShowcaseServer.HttpTimeoutSeconds));
                 host.TraceHttp($"dispatch id={id} route={route} retry={(retry ? 1 : 0)} start={start}");
                 sent = host.HttpTime;
                 var reply = await request.SendAsync(attempt.Token);
@@ -108,6 +111,7 @@ namespace GGFramework.Demo
                 {
                     httpAttempt = null;
                     lastHttpResult = outcome;
+                    requestPayload = 0;
                 }
                 attempt.Dispose();
                 host.TraceHttp($"client id={id} route={route} retry={(retry ? 1 : 0)} start={start} send={sent} " +

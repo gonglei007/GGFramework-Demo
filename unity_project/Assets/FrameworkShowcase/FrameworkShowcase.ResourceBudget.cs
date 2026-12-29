@@ -11,6 +11,7 @@ namespace GGFramework.Demo
         {
             public string Key;
             public Texture2D Texture;
+            internal bool Protected;
         }
 
         public sealed class BudgetRequest
@@ -74,6 +75,7 @@ namespace GGFramework.Demo
                 catch { Destroy(texture); throw; }
                 budgetAssets.Add(key, asset);
             }
+            asset.Protected = true;
             BudgetStatus = "访问 " + key + "：更新 LRU，并保护到整个范围结束。Add 不自动 trim。";
             Log(BudgetStatus);
         }
@@ -90,8 +92,9 @@ namespace GGFramework.Demo
         {
             if (disposed) return;
             BudgetCache.UnpinAll();
+            foreach (var item in budgetAssets.Values) item.Protected = false;
             BudgetAsset kept;
-            if (keepKey != null) BudgetCache.TryGet(keepKey, out kept);
+            if (keepKey != null && BudgetCache.TryGet(keepKey, out kept)) kept.Protected = true;
             BudgetCache.TrimToBudget();
             BudgetStatus = keepKey == null ? "结束整个范围，按 LRU 回收空闲条目。" : "解除旧范围，只继续保护 " + keepKey + "，再 trim。";
             Log(BudgetStatus);

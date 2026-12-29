@@ -13,8 +13,8 @@ namespace GGFramework.MemoryIntegration
                 var snapshot = current();
                 if (snapshot == null) return default;
                 long bytes = MemoryUsage.Text(snapshot.Version);
-                foreach (var row in snapshot.Items) bytes = checked(bytes + 48 + rowBytes(row));
+                foreach (var row in snapshot.Items) bytes = checked(bytes + IntPtr.Size + rowBytes(row));
                 return bytes;
-            }, idle, release);
+            }, idle, release, MemoryBasis.Payload);
     }
 }

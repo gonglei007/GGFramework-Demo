@@ -66,9 +66,14 @@ function Complete-EditorChildren([int]$EditorPid,[DateTimeOffset]$Started,[DateT
             if ($owned -and !$owned.WaitForExit(90000)) {throw "Unity child still holding the project: $($child.Name)"}
             continue
         }
+        # Under load, the helper may still be waiting on an import worker or pending I/O.
+        # Give it the same grace period as the worker before forcing shutdown.
         if ($owned -and !$owned.WaitForExit(10000)) {
+            $label="$($child.Name) PID $($child.ProcessId) for editor $EditorPid"
+            Write-Output "Waiting for Unity helper $label"
+            if ($owned.WaitForExit(80000)) {continue}
             $owned.Kill($true)
-            if (!$owned.WaitForExit(10000)) {throw 'Owned Unity helper did not finish teardown'}
+            if (!$owned.WaitForExit(90000)) {throw "Owned Unity helper did not finish teardown: $label"}
         }
     }
     # A worker may start the shared service, so it need not be a direct editor child.

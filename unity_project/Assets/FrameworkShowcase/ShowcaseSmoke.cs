@@ -169,7 +169,8 @@ namespace GGFramework.Demo
                         $"background={demo.BackgroundCompletions} coroutine={demo.CoroutineCompletions}");
                 if (done)
                 {
-                    if (maxGap >= 2) Debug.Log($"[AsyncTiming] elapsed={now - start:F3}s gap={maxGap:F3}s");
+                    Debug.Log($"[AsyncTiming] elapsed={now - start:F3}s gap={maxGap:F3}s " +
+                        $"background={demo.BackgroundCompletions} coroutine={demo.CoroutineCompletions}");
                     yield break;
                 }
                 yield return null;

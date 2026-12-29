@@ -79,6 +79,8 @@ namespace GGFramework.Demo
             public LobbyData Prepared { get; set; }
             public LobbyData Published { get; set; }
             public ShowcaseServer AuthServer { get; set; }
+            public int ProtectedRound;
+            public long LoginStatus;
             public GameServerSession CreatedSession { get; set; }
             public GameServerSession AuthenticatedSession { get; set; }
         }
@@ -197,7 +199,7 @@ namespace GGFramework.Demo
                 Mode.OnlineHeld, Mode.OnlineHeld, Mode.Online })
             {
                 token.ThrowIfCancellationRequested();
-                var attempt = new Request(mode);
+                var attempt = new Request(mode) { ProtectedRound = ++round };
                 using var check = new StartupFlow(new[]
                 {
                     new StartupStage("Protected content", async context =>
@@ -230,14 +232,15 @@ namespace GGFramework.Demo
                 var expected = mode == Mode.OnlineHeld ? StartupState.Cancelled :
                     mode == Mode.RejectAuthentication ? StartupState.Failed : StartupState.Succeeded;
                 if (result.State != expected || !attempt.Authenticating ||
-                    mode == Mode.RejectAuthentication && result.Stage != "Authenticate game server")
+                    mode == Mode.RejectAuthentication && (result.Stage != "Authenticate game server" ||
+                        attempt.LoginStatus != 401))
                     throw new InvalidOperationException("Unexpected protected login result: " + mode, result.Error);
                 // Each attempt completes a distinct health check. Do not let six
                 // successful content loads look like one stalled download.
                 ShowcaseSmoke.Check(attempt.AuthServer?.Auth.LoginRequests == 1 &&
                     (mode != Mode.OnlineHeld || attempt.AuthenticatedSession == null &&
                      attempt.CreatedSession.State == GameServerSessionState.SignedOut),
-                    $"Release protected login {++round} {mode} reached the server exactly once", passed);
+                    $"Release protected login {round} {mode} reached the server exactly once", passed);
             }
         }
 
@@ -248,18 +251,18 @@ namespace GGFramework.Demo
             var transport = new GGNetworkGameServerTransport();
             context.TryOwn(transport, transferOnSuccess: true);
             request.AuthServer = server;
-            IGameServerTransport requests = request.Mode == Mode.OnlineHeld
-                ? new HeldLoginTransport(transport, request, context) : transport;
+            IGameServerTransport requests = request.Mode == Mode.OnlineHeld || request.ProtectedRound != 0
+                ? new ObservedLoginTransport(transport, request, context) : transport;
             return request.CreatedSession = new GameServerSession(new Uri(server.Address), requests);
         }
 
-        private sealed class HeldLoginTransport : IGameServerTransport
+        private sealed class ObservedLoginTransport : IGameServerTransport
         {
             private readonly IGameServerTransport inner;
             private readonly Request request;
             private readonly StartupContext context;
 
-            public HeldLoginTransport(IGameServerTransport inner, Request request, StartupContext context)
+            public ObservedLoginTransport(IGameServerTransport inner, Request request, StartupContext context)
             {
                 this.inner = inner;
                 this.request = request;
@@ -272,15 +275,27 @@ namespace GGFramework.Demo
                     return await inner.PostAsync(uri, json, bearerToken, token);
                 var server = request.AuthServer;
                 long start = server.HttpTime;
-                request.LoginStarted.TrySetResult(true);
+                request.LoginStarted?.TrySetResult(true);
+                // Never replay a POST. Correlate transport dispatch, loopback reads and the
+                // Unity continuation by port and the fixture's monotonic clock.
+                long dispatched = -1;
+                string label = request.ProtectedRound == 0 ? "held-login" :
+                    $"protected-login round={request.ProtectedRound}";
                 GameServerHttpResponse response;
-                try { response = await inner.PostAsync(uri, json, bearerToken, token); }
+                try
+                {
+                    var pending = inner.PostAsync(uri, json, bearerToken, token);
+                    dispatched = server.HttpTime;
+                    response = await pending;
+                    request.LoginStatus = response.StatusCode;
+                }
                 catch (Exception error)
                 {
-                    server.TraceHttp($"held-login start={start} end={server.HttpTime} error={error.GetType().Name}");
+                    server.TraceHttp($"{label} start={start} dispatch={dispatched} end={server.HttpTime} error={error.GetType().Name}");
                     throw;
                 }
-                server.TraceHttp($"held-login start={start} end={server.HttpTime} status={response.StatusCode}");
+                server.TraceHttp($"{label} start={start} dispatch={dispatched} end={server.HttpTime} status={response.StatusCode}");
+                if (request.Mode != Mode.OnlineHeld) return response;
                 if (!request.ReplyHeld.Task.IsCompleted)
                 {
                     request.ReplyHeld.SetResult(response.IsSuccess);

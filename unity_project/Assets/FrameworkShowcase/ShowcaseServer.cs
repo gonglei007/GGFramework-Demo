@@ -50,6 +50,10 @@ namespace GGFramework.Demo
             UnityEngine.LogOption.NoStacktrace, null, "[LoopbackHttp] port={0} {1}",
             port, fields);
 
+        // Only the single listener thread owns these counters. A missing first byte
+        // and a delayed worker are different failure modes on a busy build host.
+        private long firstByte, maxPollMs;
+
         private void Serve()
         {
             while (!stopped)
@@ -63,6 +67,8 @@ namespace GGFramework.Demo
                     using (var client = listener.AcceptTcpClient())
                     {
                         accept = HttpTime;
+                        firstByte = -1;
+                        maxPollMs = 0;
                         client.ReceiveTimeout = 1500;
                         client.SendTimeout = 1500;
                         using (var stream = client.GetStream())
@@ -188,11 +194,11 @@ namespace GGFramework.Demo
                 finally
                 {
                     if (login)
-                        TraceHttp($"login accept={accept} body={bodyRead} write={write} sent={sent} end={HttpTime} " +
+                        TraceHttp($"login accept={accept} first={firstByte} line={line} headers={headers} poll={maxPollMs} body={bodyRead} write={write} sent={sent} end={HttpTime} " +
                             $"requests={Auth.LoginRequests} error={failure ?? "none"}");
                     else if (id > 0 || (failure != null && accept >= 0 && !stopped))
                         TraceHttp($"server id={id} accept={accept} line={line} headers={headers} expect={(expectContinue ? 1 : 0)} " +
-                            $"body={bodyRead} write={write} sent={sent} end={HttpTime} error={failure ?? "none"}");
+                            $"body={bodyRead} write={write} sent={sent} end={HttpTime} error={failure ?? "none"} first={firstByte} poll={maxPollMs}");
                 }
             }
         }
@@ -205,7 +211,10 @@ namespace GGFramework.Demo
             {
                 long remaining = accepted + HttpTimeoutSeconds * 1000L - HttpTime;
                 if (remaining <= 0) throw new SocketException((int)SocketError.TimedOut);
-                if (socket.Poll((int)Math.Min(remaining, 100) * 1000, SelectMode.SelectRead)) return;
+                long before = HttpTime;
+                bool ready = socket.Poll((int)Math.Min(remaining, 100) * 1000, SelectMode.SelectRead);
+                maxPollMs = Math.Max(maxPollMs, HttpTime - before);
+                if (ready) return;
             }
             throw new ObjectDisposedException(nameof(ShowcaseServer));
         }
@@ -222,6 +231,7 @@ namespace GGFramework.Demo
                 {
                     WaitForInput(socket, accepted);
                     available = socket.Available;
+                    if (available > 0 && firstByte < 0) firstByte = HttpTime;
                     if (available == 0) throw new EndOfStreamException();
                 }
                 available--;

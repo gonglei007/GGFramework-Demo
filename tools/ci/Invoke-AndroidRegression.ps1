@@ -3,7 +3,8 @@
 param(
     [Parameter(Mandatory)][string]$OutputRoot,
     [string]$UnityEditor=$env:GGFRAMEWORK_UNITY_EDITOR,
-    [string]$PythonExecutable=$env:GGFRAMEWORK_PYTHON
+    [string]$PythonExecutable=$env:GGFRAMEWORK_PYTHON,
+    [ValidateRange(1,16)][int]$BuildThreads=3
 )
 $ErrorActionPreference='Stop'
 $repo=(Resolve-Path "$PSScriptRoot/../..").Path
@@ -37,7 +38,10 @@ $log=Join-Path $output 'private/android.log'
 $apk=Join-Path $project 'output/android/Showcase.apk'
 Write-Output "Isolated Android checkout: $stage"
 $envBefore=$env:GGF_ANDROID_COMMIT
+$previousThreads=$env:BEE_BUILD_THREADS
 try {
+    # Editor job workers and CPU affinity do not cap the number of concurrent NDK compilers.
+    $env:BEE_BUILD_THREADS=[string]$BuildThreads
     & "$PSScriptRoot/Initialize-DemoPackages.ps1" -ProjectPath $project -Target Android -LogDirectory "$output/private" -UnityEditor $unity.FullName
     $env:GGF_ANDROID_COMMIT=$rev
     $arguments=@('-batchmode','-nographics','-quit','-job-worker-count','3','-buildTarget','Android',
@@ -57,9 +61,12 @@ try {
     Copy-Item -LiteralPath $apk -Destination "$output/private/Showcase.apk"
     & $PythonExecutable "$PSScriptRoot/android_regression.py" --unity $unity.FullName --apk "$output/private/Showcase.apk" --report "$output/public/android.json"
     if ($LASTEXITCODE) {throw 'Android artifact checks failed'}
+    & $PythonExecutable "$PSScriptRoot/android_concurrency.py" "$project/Library/Bee" "$output/private/compiler.json" $BuildThreads
+    if ($LASTEXITCODE) {throw 'Android compiler concurrency check failed'}
     # Only discard this process's newly created checkout, never the project or output directory.
     . "$PSScriptRoot/AndroidCheckout.ps1"
     Remove-AndroidRegressionCheckout -Stage $stage -StageRoot $stageRoot
 } finally {
     $env:GGF_ANDROID_COMMIT=$envBefore
+    $env:BEE_BUILD_THREADS=$previousThreads
 }

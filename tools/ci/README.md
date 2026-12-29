@@ -41,6 +41,8 @@ Windows Player 可单独运行 `GGFrameworkDemo.exe -batchmode -nographics --sho
 
 [纹理导入与恢复](../../documents/editor-import.md)在插件检查后启动两次 Editor。核对候选尺寸、目标回滚和重开后的预制体引用，发布 `import.json`。
 
+[数字内容交付](../../documents/editor-delivery.md)在批量改名后启动两次 Editor。从三个预制体反查依赖，分别检查源文件与导入设置变化，拦截漏交和错绑后发布 `delivery.json`。
+
 [批量改名与引用保持](../../documents/editor-rename.md)在作用域检查后、Android 构建前启动三次 Editor。逐槽核对 GUID，检查冲突零移动、故障逆序恢复和重开后的互换结果，发布 `rename.json`。
 
 [实现替换与作用域隔离](../../documents/player-scopes.md)在资源导入检查后另启 Windows Player，核对正常退出和清理异常，发布 `scopes.json`。

@@ -118,6 +118,11 @@ jobs:
           $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"
           & $env:GGFRAMEWORK_PYTHON tools/ci/rename_probe.py --output $reportRoot
           if ($LASTEXITCODE) {throw 'Editor rename failed'}
+      - name: Verify content dependencies, change impact and delivery acceptance after Editor restart
+        run: |
+          $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"
+          & $env:GGFRAMEWORK_PYTHON tools/ci/delivery_probe.py --output $reportRoot
+          if ($LASTEXITCODE) {throw 'Delivery acceptance failed'}
       - name: Build and inspect the Android ARM64 IL2CPP development APK
         run: |
           $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"

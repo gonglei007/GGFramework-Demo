@@ -115,7 +115,7 @@ def run_editor(output):
     previous = None
     for phase in ("produce", "verify"):
         subprocess.run([editor, "-batchmode", "-nographics", "-quit", "-buildTarget", "Win64",
-                        "-projectPath", str(project), "-executeMethod", "GGFramework.Demo.Editor.CandidateProbe.Run",
+                        "-projectPath", str(project), "-executeMethod", "GGFramework.Demo.Editor.CandidateArtReviewProbe.Run",
                         "-logFile", str(folder / (phase + ".log"))], cwd=project, check=True, timeout=600,
                        env=dict(os.environ, GG_CANDIDATE_RUN=run, GG_CANDIDATE_WORK=str(folder),
                                 GG_CANDIDATE_PHASE=phase, UNITY_THISISABUILDMACHINE="1"))

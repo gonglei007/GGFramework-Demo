@@ -151,6 +151,8 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 [退出后才到的登录回调，会改掉新会话吗](documents/player-middleware.md) · 验证初始化重试、跨线程回调和宿主退出。
 
+[两个材质互换文件名后，预制体还认得它们吗](documents/editor-rename.md) · 三次打开 Editor，验证冲突拦截、回滚和引用保持。
+
 [导入失败后，预制体还能读到旧图吗](documents/editor-import.md) · 在两个 Editor 进程中检查尺寸拦截、回滚和重试。
 
 [换掉读取实现，旧页面还会收到事件吗](documents/player-scopes.md) · 验证内存和文件读取替换、页面隔离和异常退出清理。

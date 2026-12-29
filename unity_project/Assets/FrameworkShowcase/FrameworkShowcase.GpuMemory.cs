@@ -17,17 +17,44 @@ namespace GGFramework.Demo
             var gpu = memory.Gpu;
             var metrics = memory.Graphics;
             GUILayout.Space(12);
-            Heading($"GPU 资源  {Size(gpu.UsedBytes)} / {Size(gpu.BudgetBytes)}    {gpu.Pressure}",
+            Heading($"GPU 资源  {Size(gpu.UsedBytes)} / {Size(gpu.EffectiveBudgetBytes)}    {gpu.Pressure}",
                 "按已登记纹理的格式与尺寸计算。下方进程计数覆盖整个编辑器或 Player。");
-            GUILayout.Label($"进程专用 {Counter(metrics.Dedicated)}    共享 {Counter(metrics.Shared)}    驱动估算 {Counter(metrics.DriverEstimate)}", textStyle);
-            string threshold = memory.DedicatedLimitBytes > 0 ? Size(memory.DedicatedLimitBytes) : "未启用";
-            GUILayout.Label($"专用显存保护阈值 {threshold}    资源峰值 {Size(gpu.PeakBytes)}    本次释放 {Size(gpu.LastReleasedBytes)}", smallStyle);
+            if (memory.Unified == null)
+                GUILayout.Label($"进程专用 {Counter(metrics.Dedicated)}    共享 {Counter(metrics.Shared)}    驱动估算 {Counter(metrics.DriverEstimate)}", textStyle);
+            long guard = memory.Unified?.GraphicsLimitBytes ?? memory.DedicatedLimitBytes;
+            string threshold = guard > 0 ? Size(guard) : "未启用";
+            GUILayout.Label($"图形内存保护阈值 {threshold}    资源峰值 {Size(gpu.PeakBytes)}    本次释放 {Size(gpu.LastReleasedBytes)}", smallStyle);
             GUILayout.BeginHorizontal();
             Button("GPU 压测", () => RunGpuStress(), metrics.Available);
             Button("回收空闲 GPU 资源", () => gpu.Sample(true), metrics.Available);
             GUILayout.EndHorizontal();
             GUILayout.Label(metrics.Available ? gpuResult : "无图形设备，GPU 压测不可用。", smallStyle);
             DrawAccounts(gpu);
+        }
+
+        static void FillTargets(BudgetedResourceCache<int, RenderTexture> cache, int count)
+        {
+            var original = RenderTexture.active;
+            for (int i = 0; i < count; i++)
+            {
+                var target = new RenderTexture(512, 512, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear)
+                { name = "Memory probe " + i, useMipMap = false, antiAliasing = 1 };
+                try
+                {
+                    if (!target.Create()) throw new InvalidOperationException("无法创建渲染纹理");
+                    RenderTexture.active = target;
+                    GL.Clear(false, true, i == 0 ? Color.red : Color.blue);
+                    cache.Add(i, target, TextureFootprint.Bytes(target), i == 0);
+                }
+                catch
+                {
+                    RenderTexture.active = original;
+                    target.Release();
+                    Destroy(target);
+                    throw;
+                }
+            }
+            RenderTexture.active = original;
         }
 
         // Independent budget domain: neither the user's live limits nor active render target are changed.
@@ -49,26 +76,7 @@ namespace GGFramework.Demo
             Texture2D pixel = null;
             try
             {
-                for (int i = 0; i < 8; i++)
-                {
-                    var target = new RenderTexture(512, 512, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear)
-                    { name = "Memory probe " + i, useMipMap = false, antiAliasing = 1 };
-                    try
-                    {
-                        if (!target.Create()) throw new InvalidOperationException("无法创建渲染纹理");
-                        RenderTexture.active = target;
-                        GL.Clear(false, true, i == 0 ? Color.red : Color.blue);
-                        cache.Add(i, target, TextureFootprint.Bytes(target), i == 0);
-                    }
-                    catch
-                    {
-                        RenderTexture.active = original;
-                        target.Release();
-                        Destroy(target);
-                        throw;
-                    }
-                }
-                RenderTexture.active = original;
+                FillTargets(cache, 8);
                 void Expect(int count)
                 {
                     if (account.Error != null || cache.Count != count || released != 8 - count ||

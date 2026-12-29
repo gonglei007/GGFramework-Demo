@@ -20,7 +20,7 @@ namespace GGFramework.Demo
         {
             profile = ClientMemoryMonitor.DeviceBudget(SystemInfo.systemMemorySize);
             memory = new ClientMemoryMonitor(profile, Log);
-            long Share(int percent) => profile * percent / 100;
+            long Share(int percent) => memory.BudgetBytes * percent / 100;
             MemoryAccount Textures(bool gpu, long limit) => GGResourceMemory.Textures<BudgetAsset>(limit, gpu,
                 () => budgetAssets.Values, asset => asset.Texture, asset => asset.Protected, () => BudgetCache.Trim(0),
                 () => SharedBadge?.Asset, () => VisiblePageCard?.Asset, () => CachedResource?.Asset, () => borrowedGroupAsset);
@@ -54,7 +54,9 @@ namespace GGFramework.Demo
                 () => hitScope?.Preview, CanUnload, () => CloseHitScene()));
             graphics.Register(GGUIMemory.Atlas(graphics.BudgetBytes / 10,
                 () => font && font.material ? font.material.mainTexture as Texture2D : null));
-            if (!Application.isEditor && memory.Graphics.DeviceMiB > 0)
+            if (memory.Unified != null)
+                memory.Unified.GraphicsLimitBytes = profile * 2;
+            else if (!Application.isEditor && memory.Graphics.DeviceMiB > 0)
                 memory.DedicatedLimitBytes = memory.Graphics.DeviceMiB * (long)MiB * 85 / 100;
             memory.Register(GGDataMemory.Config(Share(10), () => Catalog, row =>
                 4 + MemoryUsage.Text(row.Id) + MemoryUsage.Text(row.Name) + MemoryUsage.Text(row.Icon) + MemoryUsage.Text(row.Related),
@@ -139,7 +141,7 @@ namespace GGFramework.Demo
         {
             Heading("内存监控", "每秒采样 · 仅统计接入对象和数据载荷。Unity、托管堆和 GPU 数据有重叠，请勿相加。");
             GUILayout.Label($"Unity 已分配 {Size(memory.UnityBytes)}    托管堆已用 {Size(memory.ManagedBytes)}    系统低内存事件 {memory.LowMemoryEvents}", textStyle);
-            GUILayout.Label($"模块合计 {Size(memory.UsedBytes)} / {Size(memory.BudgetBytes)}    峰值 {Size(memory.PeakBytes)}    {memory.Pressure}", headingStyle);
+            GUILayout.Label($"模块合计 {Size(memory.UsedBytes)} / {Size(memory.EffectiveBudgetBytes)}    峰值 {Size(memory.PeakBytes)}    {memory.Pressure}", headingStyle);
             GUILayout.BeginHorizontal();
             Button("立即采样", () => memory.Sample());
             Button("模拟低内存", () => memory.Sample(true));
@@ -147,6 +149,7 @@ namespace GGFramework.Demo
             GUILayout.EndHorizontal();
             GUILayout.Label(stressResult, smallStyle);
             GUILayout.Label("模拟低内存和压测都会清理各模块可回收项，包括空闲池和历史日志。", smallStyle);
+            DrawUnifiedMemory();
             DrawGpuMemory();
             Heading("模块内存", "原生对象由 Unity 计量，托管载荷只统计已知字段和缓冲区。");
             DrawAccounts(memory);

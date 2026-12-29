@@ -27,7 +27,7 @@
       "kind": "nunit",
       "platform": "EditMode",
       "minimum": 250,
-      "graphics": false,
+      "graphics": true,
       "reports": [
         {
           "source": "Logs/EventAfterExit.txt",
@@ -90,6 +90,7 @@
           "required": [
             "Memory pressure trims idle bytes and preserves pins",
             "GPU pressure releases idle render targets and verifies protected pixels",
+            "Unified memory pressure trims CPU and GPU caches and restores limits",
             "Effects starts an asynchronous GGResource read",
             "Effects plays real hit particles with a resource lease",
             "Effects early stop clears and pools the instance",
@@ -614,6 +615,7 @@
           "required": [
             "Memory pressure trims idle bytes and preserves pins",
             "GPU pressure releases idle render targets and verifies protected pixels",
+            "Unified memory pressure trims CPU and GPU caches and restores limits",
             "Effects starts an asynchronous GGResource read",
             "Effects plays real hit particles with a resource lease",
             "Effects early stop clears and pools the instance",

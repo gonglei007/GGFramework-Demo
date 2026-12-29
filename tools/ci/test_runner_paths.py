@@ -96,11 +96,11 @@ class RunnerPaths(unittest.TestCase):
                 return
             }
             if ($Filter -ne 'ParentProcessId=73') { throw 'Expected an editor-scoped query' }
-            foreach ($id in 1..4) {
+            foreach ($id in 1..5) {
                 [pscustomobject]@{
-                    Name = if ($id -eq 2) { 'Unity.DataStore.exe' } else { 'Unity.exe' }
+                    Name = if ($id -eq 2) { 'Unity.DataStore.exe' } elseif ($id -eq 5) { 'UnityAutoQuitter.exe' } else { 'Unity.exe' }
                     CommandLine = if ($id -eq 3) { 'OtherEditor' } else { '-name AssetImportWorkerHW0' }
-                    ProcessId = $id
+                    ProcessId = if ($id -eq 5) { 8 } else { $id }
                     ExecutablePath = $UnityEditor
                     CreationDate = if ($id -eq 4) { $now.UtcDateTime.AddHours(-1) } else { $now.UtcDateTime }
                 }
@@ -112,6 +112,7 @@ class RunnerPaths(unittest.TestCase):
             $p | Add-Member -MemberType ScriptMethod -Name WaitForExit -Value {
                 param($ms)
                 $script:events += "wait-$($this.Child)"
+                if ($this.Child -eq 8) { return $ms -eq 80000 }
                 return $true
             }
             return $p
@@ -121,7 +122,7 @@ class RunnerPaths(unittest.TestCase):
         Complete-EditorChildren 73 $now $now 'editor.log' | Out-Null
         Set-Content -LiteralPath 'editor.log' -Value 'Worker process still running after shutdown timeout'
         Complete-EditorChildren 73 $now $now 'editor.log' | Out-Null
-        if (($script:events -join ',') -ne 'wait-1,wait-2,wait-5,settle-3,wait-1,wait-2,wait-5,settle-10') { throw "Unexpected teardown $script:events" }
+        if (($script:events -join ',') -ne 'wait-1,wait-2,wait-8,wait-8,wait-5,settle-3,wait-1,wait-2,wait-8,wait-8,wait-5,settle-10') { throw "Unexpected teardown $script:events" }
         """
         check = subprocess.run(['pwsh', '-NoProfile', '-NonInteractive', '-Command', command],
                                env={**os.environ, 'RUNNER': str(runner)}, cwd=self.base,

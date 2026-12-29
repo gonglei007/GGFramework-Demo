@@ -330,6 +330,38 @@ namespace GGFramework.Demo.Tests
         }
 
         [Test]
+        public void FailedDownloadRequiresNewRequestsAndCannotExceedTheTotalLimit()
+        {
+            var type = System.Type.GetType("GGFramework.Demo.ShowcaseSmoke, Assembly-CSharp", true);
+            var method = type.GetMethod("WaitForExhaustion", BindingFlags.Static | BindingFlags.NonPublic);
+            double now = 0;
+            int count = 1;
+            bool failed = false;
+            IEnumerator Probe() => (IEnumerator)method.Invoke(null, new object[] {
+                new System.Func<int>(() => count), new System.Func<bool>(() => failed),
+                new System.Func<double>(() => now)
+            });
+            var slow = Probe();
+            var stalled = Probe();
+            var capped = Probe();
+            Assert.IsTrue(slow.MoveNext());
+            Assert.IsTrue(stalled.MoveNext());
+            Assert.IsTrue(capped.MoveNext());
+            for (count = 2; count <= 4; count++)
+            {
+                now += 8;
+                Assert.IsTrue(slow.MoveNext());
+                Assert.IsTrue(capped.MoveNext());
+            }
+            count = 4;
+            Assert.Throws<System.TimeoutException>(() => stalled.MoveNext());
+            failed = true;
+            Assert.IsFalse(slow.MoveNext());
+            now = 40;
+            Assert.Throws<System.TimeoutException>(() => capped.MoveNext());
+        }
+
+        [Test]
         public void EditorAsyncCheckAllowsOneLongFrameButHasAHardLimit()
         {
             var type = System.Type.GetType("GGFramework.Demo.ShowcaseSmoke, Assembly-CSharp", true);

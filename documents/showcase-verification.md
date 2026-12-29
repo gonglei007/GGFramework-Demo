@@ -19,6 +19,47 @@
 
 首轮使用未暂存的候选代码，触发回归脚本末尾的 Git 差异检查。核对源码指纹后，在两个验收克隆内分别记录候选快照并重新执行全部阶段，上表取自复跑结果。Editor 日志仍有旧版也出现过的 `UnityEditor.Search.SearchDatabase` 索引异常，未阻断回归。本次范围为本地桌面验证，未运行 Android 真机。
 
+### e34e735 远端验收
+
+2026-12-29（北京时间），`main` 上的 [Demo e34e735](https://github.com/gonglei007/GGFramework-Demo/commit/e34e735d4865d585f87482974d6fd1e5d5986435) 在 Unity 6000.7.0f1 上通过 [GitHub Actions 第 2 次运行](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52512691365/attempts/2)。第 1 次运行在等待同分支并发名额时被取消，尚未创建 Unity 作业。下表取自第 2 次运行的 [Windows 作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52512691365/job/162516730077)上传的[验收包](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52512691365/artifacts/18150324340)。
+
+| 远端组合 | 桌面阶段 | Editor 冒烟 | Windows Player 冒烟 | Editor 启动与运行期 | Windows Player 启动与运行期 |
+|---|---|---|---|---|---|
+| CsAsync `unity-v0.1.0-preview.1` | 11/11 | 271 | 270 | 136/136 | 136/136 |
+| 无包 · Unity 协程 | 6/6 | 271 | 270 | 130/130 | 130/130 |
+
+带包组合另通过 Edit Mode 331/331、音频 Play Mode 15/15。按[完整清单](https://github.com/gonglei007/GGFramework-Demo/blob/e34e735d4865d585f87482974d6fd1e5d5986435/ci/unity-regression.json)和[协程清单生成规则](https://github.com/gonglei007/GGFramework-Demo/blob/e34e735d4865d585f87482974d6fd1e5d5986435/tools/ci/csasync_profile.py)核对 `results.json` 与 `coroutine-results.json`，统一调度器名称后，四份启动报告的 130 条公共断言一致。带包多出的 6 条只验证 CsAsync 专用串行启动和编排页面。
+
+#### e34e735 任务管理断言
+
+四份报告中的 [15 条 `Tasks` 断言](https://github.com/gonglei007/GGFramework-Demo/blob/e34e735d4865d585f87482974d6fd1e5d5986435/unity_project/Assets/FrameworkShowcase/FrameworkShowcase.TaskVerification.cs#L38-L168)均为 **15/15**，每条恰好通过一次。下表按源码顺序列出结果。[监控面板复现步骤](client-startup-showcase.md#异步任务监控)
+
+| 序号 | 检查项 | 通过时的观察结果 |
+|---|---|---|
+| 1 | 全局预算 | 三批真实纹理读取共享 4 个名额。后台图标先占满 4 个，余下 2 项排队，页面和切场尚未开始。 |
+| 2 | 关键任务优先 | 放行 1 项图标后，关键切场先于普通页面获得空位。其余读取继续执行，全局占用仍为 4。 |
+| 3 | 取消排队批次 | 普通页面启动 0 项，图标和切场分别完成 6 项和 2 项。 |
+| 4 | 退出监控面板 | 离开页面后演练整体取消，活动批次、占用和等待均归零。 |
+| 5 | 同步重复回调 | 8 项各完成一次，另记 8 次重复回调，并发峰值不超过 2。 |
+| 6 | 读取抛出异常 | 串行批次只启动首项，保留原始异常，后续项停止排队。 |
+| 7 | 提前取消 | 提交前已取消的令牌使批次直接结束，未发出读取。 |
+| 8 | 排队超时 | 等待全局名额的批次超时，启动 0 项，原批次仍占用 4 个名额。 |
+| 9 | 同级顺序 | 同优先级的两项按申请顺序 1、2 执行。 |
+| 10 | 执行中取消 | 已完成 1 项，后续 3 次迟到回调均被忽略，名额只归还一次。 |
+| 11 | 超时后重试 | 新旧批次编号不同。旧批次记录 1 次迟到、完成 0 项，新批次完成 1 项。 |
+| 12 | 商店超时释放 | 交付首个图标后暂留至超时，图标、已持有及等待中的句柄全部清空，首项引用计数归零。 |
+| 13 | 销毁宿主 | 首项运行时销毁宿主，其余两项未启动，预算恢复空闲。 |
+| 14 | 混合并发压力 | 每份报告完成 32 轮、480 次模拟读取，未超出全局或批次上限。 |
+| 15 | 历史记录上限 | 仅保留最近 24 批，最早的演练记录已淘汰，保留的历史记录已结束。 |
+
+**[32 轮压力测试](https://github.com/gonglei007/GGFramework-Demo/blob/e34e735d4865d585f87482974d6fd1e5d5986435/unity_project/Assets/FrameworkShowcase/FrameworkShowcase.TaskVerification.cs#L139-L168)** 在每种组合的 Editor 和 Windows Player 中各执行一次。每轮同时提交三批，批次并发上限分别为 1、2、4，每批 5 项。每次启动读取时检查全局占用与批次并发，每轮结束时检查活动批次、已占名额和等待队列均为 0。每次测试共 `32 × 3 × 5 = 480` 次模拟读取，[共享预算](https://github.com/gonglei007/GGFramework-Demo/blob/e34e735d4865d585f87482974d6fd1e5d5986435/unity_project/Assets/FrameworkShowcase/BatchBudget.cs)记录的全局峰值为 4。
+
+#### e34e735 Android APK 检查
+
+`android.json` 记录的 Android ARM64（`arm64-v8a`）IL2CPP 开发包构建成功。96 项测试资源、IL2CPP 元数据、ToLua 与 `libggreward.so` 原生库导出和 APK 签名均通过[构建检查](https://github.com/gonglei007/GGFramework-Demo/blob/e34e735d4865d585f87482974d6fd1e5d5986435/tools/ci/android_regression.py)。APK 共 44,406,052 字节，SHA-256 为 `16f602d8c8a37032ace00d9ce94b6566f65731589eab758268db4ac3cb02ddd4`。
+
+`deviceRun.result` 为 `NotRun`。本次未在 Android 真机运行任务管理或压力测试，[切后台和切网](android-regression.md#i3-03-真机切后台与切网)仍待验。
+
 ## 场景资源预加载双路径验收
 
 2026-12-29 在两个独立克隆上使用 Unity 6000.7.0f1 运行[桌面回归](../tools/ci/README.md#csasync-双路径回归)。验证基线为 `fe0f5c6` 加本批改动。带包工程固定 CsAsync `unity-v0.1.0-preview.1`，另一个工程在首次导入前移除包，并使用协程清单。两个克隆的运行时代码、场景资源和测试源码一致。[手动体验](client-startup-showcase.md#场景资源预加载)

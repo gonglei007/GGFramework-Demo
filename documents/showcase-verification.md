@@ -23,6 +23,55 @@
 
 完整组合另通过 Edit Mode 331/331 和 Audio Play Mode 15/15。以上为本地桌面自动化结果。本批未执行 Android 构建或真机测试。
 
+### 4af05c3 远端验收
+
+2026-12-29（北京时间），`main` 上的 [Demo 4af05c3](https://github.com/gonglei007/GGFramework-Demo/commit/4af05c33f7fc07c2c1237366a93ed3c8f72487b9) 在 Unity 6000.7.0f1 上通过 [GitHub Actions 第 3 次运行](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52465221726/attempts/3)。下表取自同一 [Windows 作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52465221726/job/162349009743)上传的[验收包](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52465221726/artifacts/18130038698)。
+
+| 依赖组合与报告 | 桌面阶段 | Editor 启动与运行期 | Windows Player 启动与运行期 | 每端切场 |
+|---|---|---|---|---|
+| 安装 CsAsync · `results.json` | 11/11 | 121/121 | 121/121 | 12/12 |
+| 移除 CsAsync，使用协程 · `coroutine-results.json` | 6/6 | 115/115 | 115/115 | 12/12 |
+
+两种组合的 Editor 冒烟各通过 269 项，Windows Player 各通过 268 项。带包组合另通过 Edit Mode 331/331 和 Audio Play Mode 15/15。按[完整清单](https://github.com/gonglei007/GGFramework-Demo/blob/4af05c33f7fc07c2c1237366a93ed3c8f72487b9/ci/unity-regression.json)和[协程清单生成规则](https://github.com/gonglei007/GGFramework-Demo/blob/4af05c33f7fc07c2c1237366a93ed3c8f72487b9/tools/ci/csasync_profile.py)核对，统一调度器名称后，四份启动报告的 115 条公共断言一致。带包组合多出的 6 条覆盖串行启动按钮和 CsAsync 编排面板。
+
+#### 4af05c3 切场断言
+
+在 `editor-startup` 和 `player-startup` 的 `assertions` 中查找 `PASS: Room`。下表序号从完整列表的第 1 条算起，同一组合的两端序号相同。[12 项切场检查](https://github.com/gonglei007/GGFramework-Demo/blob/4af05c33f7fc07c2c1237366a93ed3c8f72487b9/unity_project/Assets/FrameworkShowcase/FrameworkShowcase.ClientRuntime.cs#L240-L373)在四份报告中均各通过一次。
+
+| 带包序号 | 无包序号 | 验证结果 |
+|---:|---:|---|
+| 97 | 91 | 并发上限为 1 时，训练场串行交付并持有全部 5 项资源，进度达到 100%。 |
+| 98 | 92 | 提交后，训练场内激活的卡片 Prefab 使用预加载的配置、盾牌、星标和入场音效。 |
+| 100 | 94 | 第 3 项必要资源缺失后，候选场景归还已持有的资源，剩余 2 项未启动。 |
+| 101 | 95 | 回滚后训练场仍持有 5 项资源，原卡片、盾牌和共享模板继续可用。 |
+| 104 | 98 | 并发上限为 2 时暂留在 2/5，已交付并持有 2 项，另有 2 项占用名额、1 项排队。 |
+| 106 | 100 | 取消后候选持有数归零，第 5 项未启动。训练场保留星标和共享模板的 1 份引用。 |
+| 107 | 101 | 重试进入补给站时并发峰值达到 4。星标缺失时仍完成 5 项处理，降级 1 项，交接 4 项，音效可用。 |
+| 110 | 104 | 补给站复用同一模板条目，只保留 1 份引用。训练场的盾牌和星标纹理副本已销毁。 |
+| 111 | 105 | 放行已取消批次的 2 个迟到结果后，同名重试成功的补给站仍持有 4 项，旧结果未补回星标。 |
+| 115 | 109 | 换号时取消正在准备的切场，卸载当前和候选场景，归还两批资源并销毁晶石纹理副本。 |
+| 116 | 110 | 最后一个持有者退出后，共享模板引用归零，Groups 移除条目，Unity 导入的 Prefab 仍有效。 |
+| 117 | 111 | 放行旧账号的 2 个迟到结果后，新会话仍未进入练习场景，模板引用保持为 0，共享徽标持有数保持为 3。 |
+
+#### 7225af4 时序修复独立复测
+
+[第 1 次运行](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52465221726/attempts/1)在拉取 GGUI 时连接中断。[第 2 次运行](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52465221726/attempts/2)的带包 Windows Player 在第 107 条断言失败，用同一构建复跑到第 2 轮时再次出现。**第 3 次远端运行仍使用 `4af05c3`**，下面单独记录后续修复的本地验证。
+
+缓存命中时，部分任务可能在第 4 个任务到达 Unity 主线程前就交付，导致实测峰值低于 4。[7225af4 的切场修复](https://github.com/gonglei007/GGFramework-Demo/blob/7225af46ca15a2ebe6928c16a57e990c4aae046e/unity_project/Assets/FrameworkShowcase/FrameworkShowcase.RoomLoad.cs#L85-L96)仅在启用暂留时，等首批任务占满可用名额再开始交付。普通切场没有新增等待，峰值等于 4 的断言保持不变。
+
+在原有两个隔离克隆中只加入上述 4 行改动，重建 Windows Player 并复跑启动与运行期检查。以下 11 份报告均包含切场 12/12。
+
+| 组合 | Editor | Windows Player |
+|---|---|---|
+| CsAsync | 1 轮，121/121 | 连续 6 轮，每轮 121/121 |
+| Unity 协程 | 1 轮，115/115 | 连续 3 轮，每轮 115/115 |
+
+#### 4af05c3 Android APK 检查
+
+第 3 次远端运行的 `android.json` 记录了 Android ARM64（`arm64-v8a`）IL2CPP 开发包。96 项测试资源、IL2CPP 元数据、ToLua 与 `libggreward.so` 原生库导出及 APK 签名检查均通过。APK 共 44,282,392 字节，SHA-256 为 `fbdd315a5fd526bd4749c5b3ba721754d2d2ded80f37868a66e56d92d0f18eb3`。
+
+`deviceRun.result` 为 `NotRun`。本次未在 Android 真机上运行切场用例，[切后台和切网](android-regression.md#i3-03-真机切后台与切网)仍待验。
+
 ## 大厅预加载双路径验收
 
 2026-12-29 使用 Unity 6000.7.0f1 在两个独立克隆上验证基于 `626811a` 的候选改动。两个克隆的运行时代码逐文件比对一致。主工程保留 CsAsync `unity-v0.1.0-preview.1`（`ea1a653`），另一个克隆仅移除该依赖并使用[协程验收清单](../tools/ci/README.md#csasync-双路径回归)。[复现步骤](client-startup-showcase.md#大厅资源预加载)

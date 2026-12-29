@@ -21,6 +21,10 @@ async function audit(page, url) {
   const body = await article.innerText();
   const recovery = await link('弱网与恢复对照').getAttribute('href');
   assert.ok(decodeURIComponent(recovery).endsWith('/documents/cross-module-regression.md#弱网与恢复对照'));
+  const delivery = await link('改一张共享贴图，哪些预制体需要重验').getAttribute('href');
+  assert.ok(decodeURIComponent(delivery).endsWith('/documents/editor-delivery.md'));
+  const instructions = fs.readFileSync('documents/editor-delivery.md', 'utf8');
+  assert.ok(instructions.includes('## 复现') && instructions.includes('tools/ci/delivery_probe.py'));
   const guide = fs.readFileSync('documents/cross-module-regression.md', 'utf8');
   assert.ok(guide.includes('## 弱网与恢复对照') && guide.includes('https://github.com/gonglei007/GameDevMind/blob/main/docs/工程专题/多人游戏弱网、预测与状态恢复.md'));
   const controls = await link('五组失败对照').getAttribute('href');

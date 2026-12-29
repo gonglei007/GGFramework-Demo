@@ -27,7 +27,7 @@ namespace GGFramework.Demo
             Directory.CreateDirectory(output);
             bool success = false;
             string report = "Smoke runner did not finish.";
-            yield return ShowcaseSmoke.Run(this, (passed, text) => { success = passed; report = text; });
+            yield return ShowcaseSmoke.RunPlayer(this, (passed, text) => { success = passed; report = text; });
             var metrics = memory.Graphics;
             Debug.Log($"[GPU memory] device={SystemInfo.graphicsDeviceType} dedicated={metrics.Dedicated} shared={metrics.Shared} driverEstimate={metrics.DriverEstimate}");
             File.WriteAllText(Path.Combine(output, "player-smoke-results.txt"), (success ? "SUCCESS\n" : "FAILURE\n") + report);

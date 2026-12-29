@@ -184,3 +184,11 @@ Editor 和 Windows Player 均检查真实 Prefab。ShowcaseHit 在第 0 秒只�
 第二次播放完全由引擎驱动，特意等到实例自动回池后再读粒子数，验证晚到的观察者只能看到已回池实例的空粒子列表。原有的提前停止、过期句柄、并发、卸载、取消和短时播放检查仍启用。排查冷启动时使用独立检出和空 Library，并保留阶段日志与 15 秒等待限制。
 
 Win64 预导入和桌面回归仅为 Demo 的 Unity Editor 子进程设置 `UNITY_THISISABUILDMACHINE=1`。Unity Ads 4.16.4 的 `MobileDependencyResolverInstallerUnity` 读取此标记后跳过自动下载与导入，避免在 Play Mode 中重编译并中断协程。启动成功或抛错均恢复原值。其他仓库、Windows Player、交互式 Editor 和独立 Android 构建的环境不变。此项不验证移动广告或渠道 SDK。
+
+### 无 CsAsync 的 Player 冒烟失败复核
+
+Player 记录阶段名、已通过检查数和启动后毫秒数。后台派发和定时协程共用 15 秒等待窗口。只有观测到至少 2 秒的帧间隔才计入一次最大间隔，最多 15 秒，总等待严格小于 30 秒。重复回调直接失败，不重试整套测试。
+
+回退回归失败时，一次性 Windows runner 在用户目录 `.ggframework/smoke-failures` 下按运行号、尝试次数、提交和唯一编号保存 `failure.zip`。可通过 `GGFRAMEWORK_FAILURE_ARCHIVE` 指定持久化私有目录。保留现有的 Player 与 Editor 冒烟日志、报告、阶段记录和脱敏清单，缺失文件不补写。原始日志可能含本机路径或账号信息，不上传公开仓库。需跨机保留时使用受限的持久存储。
+
+Actions 产物内的 `coroutine-failure.json` 只记录阶段、退出码、超时状态、检查数、固定标识和哈希。先比对该文件的 SHA-256 与 `coroutine-failure.json.sha256`。用 `python tools/ci/smoke_archive.py <私有包路径> <Actions中的coroutine-failure.zip.sha256路径>` 核对原包和每个成员。省略第二个参数时读取同目录的 `failure.zip.sha256`。归档校验不会改变原始失败结论。宿主被强制终止或导入前失败时可能没有原包。

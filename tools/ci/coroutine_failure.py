@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 import re
 import sys
+import os
+from smoke_archive import capture
 
 
 def summarize(root):
@@ -34,6 +36,10 @@ def summarize(root):
 
 if __name__ == "__main__":
     dest = Path(sys.argv[2])
-    summary = summarize(sys.argv[1])
-    dest.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    try:
+        summary = summarize(sys.argv[1])
+    except (OSError, ValueError, TypeError, KeyError):
+        summary = dict(profile="coroutine", result="failed", stages=[], incomplete=True)
+    store = Path(os.environ.get("GGFRAMEWORK_FAILURE_ARCHIVE") or Path.home() / ".ggframework" / "smoke-failures")
+    capture(Path(sys.argv[1]), dest, sys.argv[3], store, summary)
     print(json.dumps(summary))

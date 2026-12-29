@@ -27,16 +27,17 @@ if ($LASTEXITCODE) { throw 'Cannot prepare coroutine profile' }
 & "$PSScriptRoot/Initialize-DemoPackages.ps1" -ProjectPath "$clone/unity_project" -Target Win64 -LogDirectory "$WorkRoot/import"
 try {
     & "$PSScriptRoot/Invoke-UnityRegression.ps1" -RepositoryRoot $clone -OutputRoot "$WorkRoot/regression"
+    & $python $profileTool fallback $clone
+    if ($LASTEXITCODE) { throw 'Unexpected CsAsync assemblies in fallback build' }
+    Copy-Item -LiteralPath "$WorkRoot/regression/public/results.json" -Destination "$evidence/coroutine-results.json"
 } catch {
     # The workflow uploads only DesktopOutput/public. Never export private logs.
     $original = $_
     try {
-        & $python "$PSScriptRoot/coroutine_failure.py" "$WorkRoot/regression" "$evidence/coroutine-failure.json"
+        & $python "$PSScriptRoot/coroutine_failure.py" "$WorkRoot/regression" "$evidence/coroutine-failure.json" $revision
+        if ($LASTEXITCODE) {throw 'Failure archive verification failed'}
     } catch {
-        Write-Warning 'Could not summarize the coroutine failure.'
+        Write-Warning 'Coroutine evidence capture or SHA-256 verification failed. Do not rely on this archive.'
     }
     throw $original
 }
-& $python $profileTool fallback $clone
-if ($LASTEXITCODE) { throw 'Unexpected CsAsync assemblies in fallback build' }
-Copy-Item -LiteralPath "$WorkRoot/regression/public/results.json" -Destination "$evidence/coroutine-results.json"

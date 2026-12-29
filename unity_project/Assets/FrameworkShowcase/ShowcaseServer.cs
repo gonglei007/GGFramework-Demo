@@ -53,6 +53,7 @@ namespace GGFramework.Demo
         // Only the single listener thread owns these counters. A missing first byte
         // and a delayed worker are different failure modes on a busy build host.
         private long firstByte, maxPollMs;
+        internal volatile bool TraceRecovery;
 
         private void Serve()
         {
@@ -61,7 +62,7 @@ namespace GGFramework.Demo
                 long accept = -1, line = -1, headers = -1, bodyRead = -1, write = -1, sent = -1;
                 int id = 0;
                 bool expectContinue = false, login = false;
-                string failure = null;
+                string failure = null, recovery = null;
                 try
                 {
                     using (var client = listener.AcceptTcpClient())
@@ -131,6 +132,8 @@ namespace GGFramework.Demo
                             if (request.Length >= 2 && request[0] == "POST" && request[1].StartsWith("/ggaccount/", StringComparison.Ordinal))
                             {
                                 login = request[1] == ShowcaseAuthFixture.Login;
+                                if (TraceRecovery && request[1] == ShowcaseAuthFixture.Profile) recovery = "profile";
+                                if (TraceRecovery && request[1] == ShowcaseAuthFixture.Refresh) recovery = "refresh";
                                 var decoded = ReadJsonObject(Encoding.UTF8.GetString(payload));
                                 var (status, response) = Auth.Post(request[1], authorization, decoded);
                                 write = HttpTime;
@@ -196,6 +199,9 @@ namespace GGFramework.Demo
                     if (login)
                         TraceHttp($"login accept={accept} first={firstByte} line={line} headers={headers} poll={maxPollMs} body={bodyRead} write={write} sent={sent} end={HttpTime} " +
                             $"requests={Auth.LoginRequests} error={failure ?? "none"}");
+                    else if (recovery != null)
+                        TraceHttp($"{recovery} accept={accept} first={firstByte} line={line} headers={headers} poll={maxPollMs} " +
+                            $"body={bodyRead} write={write} sent={sent} end={HttpTime} error={failure ?? "none"}");
                     else if (id > 0 || (failure != null && accept >= 0 && !stopped))
                         TraceHttp($"server id={id} accept={accept} line={line} headers={headers} expect={(expectContinue ? 1 : 0)} " +
                             $"body={bodyRead} write={write} sent={sent} end={HttpTime} error={failure ?? "none"} first={firstByte} poll={maxPollMs}");

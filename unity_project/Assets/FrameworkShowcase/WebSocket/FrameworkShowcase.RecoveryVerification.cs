@@ -29,6 +29,36 @@ namespace GGFramework.Demo
             }
         }
 
+        // This check spans a rejected profile, refresh, replay and reconnect. Only actual
+        // server milestones can extend it. Never extend a stalled frame or retry a request.
+        private static bool RecoveryWithinBudget(double elapsed, double idle) => elapsed < 30 && idle < 15;
+
+        private async Task VerifyMergedRecoveryAsync()
+        {
+            var server = AuthServer;
+            int Progress() => server.Auth.ProfileRequests + server.Auth.AcceptedRefreshes;
+            int initial = Progress(), progress = initial;
+            double start = Time.realtimeSinceStartupAsDouble, last = start, changed = start, gap = 0;
+            OnApplicationPause(false);
+            while (true)
+            {
+                double now = Time.realtimeSinceStartupAsDouble;
+                gap = Math.Max(gap, now - last);
+                last = now;
+                bool timely = RecoveryWithinBudget(now - start, now - changed);
+                int current = Progress();
+                if (!timely || !Restoring)
+                {
+                    server.TraceHttp($"merged-recovery elapsed={now - start:F3}s idle={now - changed:F3}s " +
+                        $"gap={gap:F3}s progress={current - initial} timely={(timely ? 1 : 0)}");
+                    if (!timely) throw new TimeoutException("Online recovery timed out: merged recovery");
+                    return;
+                }
+                if (current > progress) { progress = current; changed = now; }
+                await Awaitable.NextFrameAsync();
+            }
+        }
+
         internal async Task VerifyOnlineRecoveryAsync(Action<string> passed)
         {
             void Verify(bool condition, string title)
@@ -62,8 +92,7 @@ namespace GGFramework.Demo
             Verify(runtime.State == ClientState.Suspended && current.Runs == runs && current.Cursor == 1,
                 "Online recovery defers a background disconnect while the server advances");
             AuthServer.Auth.ExpireAccess(false);
-            OnApplicationPause(false);
-            await WaitUntil(() => !Restoring, "merged recovery");
+            await VerifyMergedRecoveryAsync();
             Verify(LiveReady && current.Runs == runs + 1 && current.Joins == joins + 1 &&
                 current.Checks == 2 && AuthRefreshSuccesses == refreshes + 1 && current.Recovery.Attempts == 1,
                 "Online recovery coalesces foreground and disconnect into one validated refresh");

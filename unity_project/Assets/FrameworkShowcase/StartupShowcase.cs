@@ -80,6 +80,7 @@ namespace GGFramework.Demo
             public LobbyData Published { get; set; }
             public ShowcaseServer AuthServer { get; set; }
             public int ProtectedRound;
+            public bool TraceStartup;
             public long LoginStatus;
             public GameServerSession CreatedSession { get; set; }
             public GameServerSession AuthenticatedSession { get; set; }
@@ -251,7 +252,8 @@ namespace GGFramework.Demo
             var transport = new GGNetworkGameServerTransport();
             context.TryOwn(transport, transferOnSuccess: true);
             request.AuthServer = server;
-            IGameServerTransport requests = request.Mode == Mode.OnlineHeld || request.ProtectedRound != 0
+            server.TraceRecovery = request.TraceStartup;
+            IGameServerTransport requests = request.Mode == Mode.OnlineHeld || request.ProtectedRound != 0 || request.TraceStartup
                 ? new ObservedLoginTransport(transport, request, context) : transport;
             return request.CreatedSession = new GameServerSession(new Uri(server.Address), requests);
         }
@@ -271,7 +273,10 @@ namespace GGFramework.Demo
 
             public async Task<GameServerHttpResponse> PostAsync(Uri uri, string json, string bearerToken, CancellationToken token)
             {
-                if (uri.AbsolutePath != ShowcaseAuthFixture.Login)
+                bool login = uri.AbsolutePath == ShowcaseAuthFixture.Login;
+                bool profile = uri.AbsolutePath == ShowcaseAuthFixture.Profile;
+                bool refresh = uri.AbsolutePath == ShowcaseAuthFixture.Refresh;
+                if (!login && (!request.TraceStartup || !(profile || refresh)))
                     return await inner.PostAsync(uri, json, bearerToken, token);
                 var server = request.AuthServer;
                 long start = server.HttpTime;
@@ -279,15 +284,16 @@ namespace GGFramework.Demo
                 // Never replay a POST. Correlate transport dispatch, loopback reads and the
                 // Unity continuation by port and the fixture's monotonic clock.
                 long dispatched = -1;
-                string label = request.ProtectedRound == 0 ? "held-login" :
-                    $"protected-login round={request.ProtectedRound}";
+                string label = request.TraceStartup
+                    ? (login ? "startup-login" : profile ? "startup-profile" : "startup-refresh")
+                    : request.ProtectedRound == 0 ? "held-login" : $"protected-login round={request.ProtectedRound}";
                 GameServerHttpResponse response;
                 try
                 {
                     var pending = inner.PostAsync(uri, json, bearerToken, token);
                     dispatched = server.HttpTime;
                     response = await pending;
-                    request.LoginStatus = response.StatusCode;
+                    if (login) request.LoginStatus = response.StatusCode;
                 }
                 catch (Exception error)
                 {
@@ -736,7 +742,7 @@ namespace GGFramework.Demo
 
         private async Task VerifyOnlineAsync(List<string> rows)
         {
-            var online = new Request(Mode.Online);
+            var online = new Request(Mode.Online) { TraceStartup = true };
             var onlineResult = await Begin(online);
             var (scene, lobby) = await LoadLobbyAsync(online, onlineResult);
             Require(ReferenceEquals(lobby.StartupSession, online.CreatedSession) && lobby.AuthSignedIn &&
@@ -797,9 +803,10 @@ namespace GGFramework.Demo
 
         private async Task VerifyOnlineFailureAsync(Mode mode, string stage, string message, List<string> rows)
         {
-            var request = new Request(mode);
+            var request = new Request(mode) { TraceStartup = true };
             var result = await Begin(request);
             Require(result.State == StartupState.Failed && result.Stage == stage &&
+                (mode != Mode.RejectAuthentication || request.LoginStatus == 401) &&
                 request.CreatedSession?.State == GameServerSessionState.SignedOut && request.CreatedSession.UserId == null &&
                 request.Prepared?.IsDisposed == true && !flow.TryTakeHandoff(result, out _) &&
                 !SceneManager.GetSceneByPath(settings.LobbyScene).isLoaded, message, rows);

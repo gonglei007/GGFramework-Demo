@@ -363,6 +363,18 @@ namespace GGFramework.Demo.Tests
         }
 
         [Test]
+        public void MergedRecoveryRequiresProgressAndHasAHardLimit()
+        {
+            var type = System.Type.GetType("GGFramework.Demo.FrameworkShowcase, Assembly-CSharp", true);
+            var test = type.GetMethod("RecoveryWithinBudget", BindingFlags.Static | BindingFlags.NonPublic);
+            bool Within(double total, double idle) => (bool)test.Invoke(null, new object[] { total, idle });
+            Assert.IsFalse(Within(15, 15));
+            Assert.IsTrue(Within(16, 4));
+            Assert.IsFalse(Within(27, 15));
+            Assert.IsFalse(Within(30, 1));
+        }
+
+        [Test]
         public void EditorAsyncCheckAllowsOneLongFrameButHasAHardLimit()
         {
             var type = System.Type.GetType("GGFramework.Demo.ShowcaseSmoke, Assembly-CSharp", true);

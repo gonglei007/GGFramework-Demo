@@ -10,7 +10,7 @@ using UnityEngine;
 namespace GGFramework.Demo.Editor
 {
     // Inputs are controlled fixtures in the private workspace, never project assets.
-    public static class CandidateProbe
+    public static class CandidateArtReviewProbe
     {
         [Serializable] sealed class Request
         {

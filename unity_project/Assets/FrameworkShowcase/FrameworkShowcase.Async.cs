@@ -69,7 +69,14 @@ namespace GGFramework.Demo
             {
                 try
                 {
-                    await AsyncDemo.Provider.LoadAsync(this, batch, scope.Cancellation);
+                    var run = new LimitedBatch("页面 · " + batch.Page, BatchPriority.Normal, 4, Batch.Limit);
+                    batch.Schedule = run.SchedulePageReadAsync;
+                    batch.Track = run.Track;
+                    try
+                    {
+                        await run.RunAsync(this, ct => AsyncDemo.Provider.LoadAsync(this, batch, ct), scope.Cancellation);
+                    }
+                    finally { batch.Schedule = null; batch.Track = null; }
                     if (scope.IsCurrent) Log($"CsAsync · {batch.Page} 的 4 项资源已在主线程 {batch.UiThread} 发布。");
                 }
                 catch (OperationCanceledException) when (!scope.IsCurrent) { }

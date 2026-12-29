@@ -57,6 +57,7 @@ namespace GGFramework.Demo
             if (tab == selected) return;
             if (selected == ShopTab) ClearShop();
             if (selected == AsyncTab) CancelAsyncPage();
+            if (selected == TasksTab) CancelDemonstration();
             selected = tab;
             if (tab != ShopTab) return;
             if (Catalog == null) LoadCatalog(lastValidCatalog);
@@ -89,7 +90,8 @@ namespace GGFramework.Demo
             internal readonly bool MissingFirst;
             internal int PauseAfter;
 
-            internal IconBatch(int count, int limit, bool missingFirst, int pauseAfter) : base(count, limit)
+            internal IconBatch(int count, int limit, bool missingFirst, int pauseAfter, int timeoutMs)
+                : base("商店图标", BatchPriority.Background, count, limit, timeoutMs)
             {
                 MissingFirst = missingFirst;
                 PauseAfter = pauseAfter;
@@ -99,11 +101,11 @@ namespace GGFramework.Demo
         private int shopLimit = 2;
         internal IconBatch ShopBatch { get; private set; }
 
-        internal void BindShop(bool missingFirst = false, int pauseAfter = -1)
+        internal void BindShop(bool missingFirst = false, int pauseAfter = -1, int timeoutMs = 60000)
         {
             ClearShop();
             var items = Catalog.Items;
-            var batch = ShopBatch = new IconBatch(items.Count, shopLimit, missingFirst, pauseAfter);
+            var batch = ShopBatch = new IconBatch(items.Count, shopLimit, missingFirst, pauseAfter, timeoutMs);
             shopStatus = $"当前表 {Catalog.Version} · {items.Count} 件商品";
             _ = ScheduleIconsAsync(batch, items);
         }
@@ -143,7 +145,7 @@ namespace GGFramework.Demo
             batch.Leases.Add(handle);
             string path = batch.MissingFirst && index == 0 ? "__missing_icon__" : item.Icon;
             var request = Resources.LoadAsync<Texture2D>(ShopPath + path);
-            StartCoroutine(ReadShopIcon(batch, item, request, handle, done));
+            StartCoroutine(ReadShopIcon(batch, item, batch.Track(request), handle, done));
         }
 
         private IEnumerator ReadShopIcon(IconBatch batch, ShopProduct item, ResourceRequest request,
@@ -152,14 +154,15 @@ namespace GGFramework.Demo
             yield return request;
             // Keep fast local reads visible. Pausing delivery also makes the cancellation race repeatable.
             float readyAt = Time.realtimeSinceStartup + 0.25f;
-            while (batch == ShopBatch && (Time.realtimeSinceStartup < readyAt ||
+            while (batch.CanDeliver && batch == ShopBatch && (Time.realtimeSinceStartup < readyAt ||
                    (batch.PauseAfter >= 0 && batch.Completed >= batch.PauseAfter)))
                 yield return null;
 
-            if (batch != ShopBatch)
+            if (!batch.CanDeliver || batch != ShopBatch)
             {
                 IgnoredShopIcons++;
-                yield break; // The scheduler has already cancelled this wait.
+                done(new OperationCanceledException());
+                yield break;
             }
 
             try

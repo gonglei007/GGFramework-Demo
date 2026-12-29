@@ -218,6 +218,7 @@ namespace GGFramework.Demo
 
         internal async Task VerifyRuntimeAsync(Action<string> passed)
         {
+            await VerifyTaskBudgetAsync(passed);
             ExerciseRuntime(passed);
             await VerifyRetiredAssetAsync(passed);
             if (runtime.State != ClientState.Running || runtime.StartedCount != 3) throw new Exception("Missing modules");

@@ -63,6 +63,30 @@ Demo 的 [manifest](../unity_project/Packages/manifest.json) 和 [UPM 锁文件]
 https://github.com/gonglei007/CsAsync.git?path=/Packages/com.gonglei.csasync#unity-v0.1.0-preview.1
 ```
 
+## 异步任务监控
+
+选择 **GGFramework → Demo → Play Showcase**，离线或联机进入大厅，打开 **异步任务监控**。这里能看到启动时完成的大厅批次。移除 `com.gonglei.csasync` 后面板仍可用，调度器显示 **Unity 协程**。
+
+| 操作 | 如何核对结果 |
+|---|---|
+| 点 **演练并发竞争**，等待三个批次出现 | 后台图标先占满 4 个名额，另外 2 项尚未启动。普通页面和关键切场各有 2 项等待。三个批次都从 Resources 真实读取纹理，暂留交付以便观察。 |
+| 点 **放行一项** | 一份图标交付，关键切场先拿到空位。全局占用仍为 4，同级请求按申请顺序处理。 |
+| 取消普通页面，再点 **全部放行** | 已取消的批次不再发起读取，其他两批分别完成 6 项和 2 项。取消演练或离开面板只会停止演练批次。 |
+| 点 **演练 3 秒超时**，保持暂留 | 历史中出现「超时」。已发出的 Unity 请求可以结束，旧回调不会写入后续批次。 |
+| 在 **客户端运行期** 暂留切场，切到监控页取消候选批次 | 返回运行期面板，原场景仍可用。切离商店和 CsAsync 页面会按原有规则取消加载，可在历史中查看。 |
+
+### 预算与资源归属
+
+[BatchBudget](../unity_project/Assets/FrameworkShowcase/BatchBudget.cs) 在 Unity 主线程管理整个 Demo 共享的 **4 个资源读取名额**。大厅和切场优先级为关键，CsAsync 示例页面为普通，商店为后台。优先级只决定空位归属，不抢占已经开始的读取。HTTP 下载、热更及各模块内部任务仍走各自的调度策略。
+
+[LimitedBatch](../unity_project/Assets/FrameworkShowcase/LimitedBatch.cs) 保留每批 1、2、4 档上限。CsAsync 的工作项或协程先取得本批名额，再申请全局名额。面板「排队」包含本批尚未派发的任务和等待全局空位的任务。默认 **60 秒** 从提交批次开始计算，包含排队和人为暂留，不受游戏时间缩放影响。超时终止本批，业务层决定重试或回滚。
+
+- 普通完成会在主线程交付后归还名额。取消、超时或宿主销毁会撤销排队项，丢弃迟到结果。Unity 已发出的 `ResourceRequest` 无法中断，尚未结束的读取仍计入全局占用，完成后才归还名额。
+- 任务结束和资源释放是两个时点。GGResource Groups 句柄由原来的启动尝试、商店页面或场景作用域持有。大厅和新场景可以复用交接成功的资源，监控面板无权释放它们。
+- [监控面板](../unity_project/Assets/FrameworkShowcase/FrameworkShowcase.Tasks.cs) 保留最近 24 批的编号、状态、用时、并发峰值和异常计数。它不在历史中保存业务对象、请求或资源句柄。重新进入播放模式会清空历史。
+
+[双路径回归](cross-module-regression.md#异步任务预算回归) · [本地验收记录](showcase-verification.md#异步任务管理双路径验收) · [自动化断言](../unity_project/Assets/FrameworkShowcase/FrameworkShowcase.TaskVerification.cs)
+
 ## 场景资源预加载
 
 离线或联机进入大厅，打开 **客户端运行期**。场景资源从 Unity Resources 真实读取，本地缓存命中时很快就会提交。需要检查准备中的状态时，在切换前勾选 **暂留 2/5**。并发上限会保留，暂留和故障选项只影响下一次切换。

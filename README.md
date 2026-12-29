@@ -83,6 +83,8 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 在启动页选择 **Start offline + CsAsync · serial tasks**，观察配置读取、校验和大厅交接。进入 **CsAsync 编排** 后点击 **暂留首批回调**，等两个名额占满再切页。新页按顺序显示 4 项资源，旧页的 2 个迟到回调不会写入 UI。[安装、原理与验证](documents/client-startup-showcase.md#csasync-异步编排)
 
+进入大厅的 **[异步任务监控](documents/client-startup-showcase.md#异步任务监控)**，点 **演练并发竞争**，等三个批次出现后点 **放行一项**，观察关键任务优先取得空位。也可以取消排队任务或演练 3 秒超时。两种调度方式都共享 4 个资源读取名额。
+
 ### 基础与资源
 
 - **Core 基础**　金币为零时点「进入 Running」，再发布金币并重试。取出、归还、再取出对象，核对实例 ID。[操作与 API](documents/showcase-guide.md#操作与预期结果)

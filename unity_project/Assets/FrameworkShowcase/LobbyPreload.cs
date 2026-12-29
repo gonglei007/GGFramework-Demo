@@ -42,7 +42,7 @@ namespace GGFramework.Demo
         public string Summary => $"{Backend} · {Completed}/{Keys.Length} · peak {Peak}/{Limit} · held {Holds}";
         public string Details => string.Join("   ", states);
 
-        public LobbyPreload(int limit, string missing = null, int pauseAfter = -1) : base(Keys.Length, limit)
+        public LobbyPreload(int limit, string missing = null, int pauseAfter = -1) : base("大厅预加载", BatchPriority.Critical, Keys.Length, limit)
         {
             this.missing = missing;
             this.pauseAfter = pauseAfter;
@@ -63,7 +63,7 @@ namespace GGFramework.Demo
                 string key = Keys[index];
                 states[index] = key + " loading";
                 var read = Resources.LoadAsync<TextAsset>(Folder + "/" + (key == missing ? "__missing__" : key));
-                owner.StartCoroutine(Deliver(read, index, context, done));
+                owner.StartCoroutine(Deliver(Track(read), index, context, done));
             }
 
             await DispatchAsync(owner, StartRead, context.CancellationToken);
@@ -73,11 +73,12 @@ namespace GGFramework.Demo
         {
             yield return read;
             // Keep the slot until delivery. The smoke probe can deliberately release old callbacks after retry.
-            while (paused && Completed >= pauseAfter) yield return null;
-            if (IsDisposed || !context.IsCurrent)
+            while (paused && (CanDeliver || HoldLateForTest) && Completed >= pauseAfter) yield return null;
+            if (!CanDeliver || IsDisposed || !context.IsCurrent)
             {
                 Ignored++;
-                yield break; // The startup token already cancelled the scheduler's wait.
+                done(new OperationCanceledException());
+                yield break;
             }
 
             string key = Keys[index];

@@ -13,7 +13,19 @@
 | 并发刷新和支付请求的重放边界 | 同一次启动回归 | 同一次启动回归 |
 | 热更新候选失败后还有哪些内容可用 | Run Smoke Tests · `Logs/showcase-smoke-results.txt` | `--showcase-smoke` |
 
-Player 由 **Build Windows Showcase** 构建。每次追加 `--showcase-output` 和独立输出目录。CI 中对应 `editor-startup`、`player-startup`、`editor-smoke`、`player-smoke`。前两项在完整依赖下各要求 121 条完整启动断言，[协程回退回归](../tools/ci/README.md#csasync-双路径回归)各要求 115 条，后两项各包含 109 条以 `Release ` 开头的断言。多个场景共用同一轮，不能累加阶段总数。
+Player 由 **Build Windows Showcase** 构建。每次追加 `--showcase-output` 和独立输出目录。CI 中对应 `editor-startup`、`player-startup`、`editor-smoke`、`player-smoke`。前两项在完整依赖下各要求 136 条完整启动断言，[协程回退回归](../tools/ci/README.md#csasync-双路径回归)各要求 130 条，后两项各包含 109 条以 `Release ` 开头的断言。多个场景共用同一轮，不能累加阶段总数。
+
+### 异步任务预算回归
+
+[手动演练](client-startup-showcase.md#异步任务监控)和启动回归使用同一套共享预算。按[两种安装组合](../tools/ci/README.md#csasync-双路径回归)运行，在 Editor 和 Windows Player 的四份启动报告中分别核对 15 条 `PASS: Tasks `，每条必须恰好出现一次。
+
+| 检查项 | 通过条件 |
+|---|---|
+| 三批竞争、优先级、排队取消、退出面板 | 全局同时占用不超过 4 个名额。放行一项后关键批次先执行，其他任务不被抢占。 |
+| 同步重复回调、同步异常、提前取消 | 每项只结算一次。保留最初的读取异常，已经取消的批次不发起读取。 |
+| 排队超时、同级顺序、执行中取消、超时重试 | 空位按同级申请顺序分配。旧回调不写入新批次，不重复归还名额。 |
+| 商店超时、宿主销毁 | 已持有的图标和等待中的句柄全部释放，排队任务不再启动。 |
+| 压力与历史上限 | 32 轮混合 1、2、4 档，每轮三批各 5 项，共 480 次模拟读取。逐轮检查活动、占用和等待均归零，历史只保留最近 24 批。 |
 
 ### 慢盘和并发构建下的故障定位
 

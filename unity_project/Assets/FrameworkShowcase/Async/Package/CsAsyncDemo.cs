@@ -92,19 +92,17 @@ namespace GGFramework.Demo.Orchestration
         {
             try
             {
-                var pending = await flow.InvokeAsync(() => ReadAsync(key, batch)).ConfigureAwait(false);
-                string text = await pending.ConfigureAwait(false);
-                // Keep completed requests in their slots until the user releases this demonstration gate.
-                await batch.Release.Task.ConfigureAwait(false);
-                await Task.Delay(350).ConfigureAwait(false);
-                if (flow.Token.IsCancellationRequested)
+                var token = flow.Token;
+                var pending = await flow.InvokeAsync(() => batch.Schedule(async () =>
                 {
-                    Interlocked.Increment(ref batch.Late);
-                    done(null, text); // A real late success. The cancelled batch must ignore it.
-                    return;
-                }
-                await flow.InvokeAsync(() => batch.Finished++).ConfigureAwait(false);
-                done(null, text);
+                    string text = await ReadAsync(key, batch);
+                    await batch.Release.Task;
+                    await Task.Delay(350);
+                    if (token.IsCancellationRequested) Interlocked.Increment(ref batch.Late);
+                    else batch.Finished++;
+                    return text;
+                })).ConfigureAwait(false);
+                done(null, await pending.ConfigureAwait(false));
             }
             catch (Exception error) { done(error, null); }
         }
@@ -112,7 +110,7 @@ namespace GGFramework.Demo.Orchestration
         private static Task<string> ReadAsync(string key, Batch batch)
         {
             var result = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-            var request = Resources.LoadAsync<TextAsset>("FrameworkShowcase/" + key);
+            var request = batch.Track(Resources.LoadAsync<TextAsset>("FrameworkShowcase/" + key));
             batch.Started++;
             batch.Peak = Math.Max(batch.Peak, batch.Started - batch.Finished);
             request.completed += _ =>

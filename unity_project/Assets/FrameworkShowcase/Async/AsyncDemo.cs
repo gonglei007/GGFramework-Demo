@@ -22,6 +22,8 @@ namespace GGFramework.Demo.Orchestration
             new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         public int Started, Finished, Peak, Late, Writes, UiThread;
         public string[] Results;
+        public Func<Func<Task<string>>, Task<string>> Schedule;
+        public Func<ResourceRequest, ResourceRequest> Track;
         public string Error;
 
         public Batch(string page, bool hold)

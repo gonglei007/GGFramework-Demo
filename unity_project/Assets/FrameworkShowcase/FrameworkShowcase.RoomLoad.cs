@@ -46,7 +46,7 @@ namespace GGFramework.Demo
             internal bool Paused => Pause && Completed >= 2;
 
             internal RoomLoad(FrameworkShowcase host, FlowStage<Scene> stage, Scene room, bool training,
-                int limit, bool fail, bool skipStar, bool pause) : base(Types.Length, limit)
+                int limit, bool fail, bool skipStar, bool pause) : base("场景 · " + (training ? "训练场" : "补给站"), BatchPriority.Critical, Types.Length, limit)
             {
                 this.host = host;
                 this.stage = stage;
@@ -79,7 +79,7 @@ namespace GGFramework.Demo
                 var cached = index == missing ? null : host.localResourceGroups.FindAsset(Group, ResourceTag.Other, key);
                 var request = cached ? null : Resources.LoadAsync(ResourceFolder + "/" +
                     (index == missing ? "__missing_room_asset__" : key), Types[index]);
-                host.StartCoroutine(Deliver(index, cached, request, done));
+                host.StartCoroutine(Deliver(index, cached, request == null ? null : Track(request), done));
             }
 
             private IEnumerator Deliver(int index, Object cached, ResourceRequest request, Action<Exception> done)
@@ -87,13 +87,14 @@ namespace GGFramework.Demo
                 yield return request; // A cache hit still crosses the same cancellation boundary.
                 // In the diagnostic pause, let all first-wave workers reach the Unity
                 // thread before delivering cache hits. Task.Run may dispatch across frames.
-                while (Pause && stage.Context.IsCurrent && Started < Math.Min(Limit, Total))
+                while (Pause && CanDeliver && stage.Context.IsCurrent && BatchBudget.Shared.Active.Count == 1 && Started < Math.Min(Limit, Total))
                     yield return null;
-                while (Paused && (stage.Context.IsCurrent || HoldLateForTest)) yield return null;
-                if (!stage.Context.IsCurrent)
+                while (Paused && ((CanDeliver && stage.Context.IsCurrent) || HoldLateForTest)) yield return null;
+                if (!CanDeliver || !stage.Context.IsCurrent)
                 {
                     Ignored++;
-                    yield break; // Stage cancellation already ended the batch wait.
+                    done(new OperationCanceledException());
+                    yield break;
                 }
 
                 try

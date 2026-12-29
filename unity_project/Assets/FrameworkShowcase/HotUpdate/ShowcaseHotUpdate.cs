@@ -22,6 +22,9 @@ namespace GGFramework.Demo
         internal const string Rejected = "Hot update rejects corrupt v3 and still reads v2";
         internal const string Recovered = "Hot update recovers the v1 Bundle after active v2 is lost";
 
+        private long batchBytes;
+        internal long BatchBytes => Interlocked.Read(ref batchBytes);
+
         private readonly FileDownloadClient downloads;
         private readonly CancellationTokenSource lifetime = new CancellationTokenSource();
         private readonly string server;
@@ -79,7 +82,8 @@ namespace GGFramework.Demo
             File.Delete(Path.Combine(second.DirectoryPath, ShowcaseHotUpdateFixture.BundleName("v2")));
             yield return ReadPayload("v1");
             ShowcaseSmoke.Check(store.ReadActiveVersion().DirectoryPath == first.DirectoryPath, Recovered, passed);
-            yield return ReleaseExercise.Run(server, Path.Combine(root, "releases"), passed, lifetime.Token);
+            yield return ReleaseExercise.Run(server, Path.Combine(root, "releases"), passed, lifetime.Token,
+                delta => Interlocked.Add(ref batchBytes, delta));
         }
 
         internal IEnumerator InstallStartupVersion(string version, CancellationToken cancellation) =>

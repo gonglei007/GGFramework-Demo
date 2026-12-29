@@ -88,6 +88,7 @@
           "source": "Logs/showcase-smoke-results.txt",
           "minimum": 148,
           "required": [
+            "Memory pressure trims idle bytes and preserves pins",
             "Effects starts an asynchronous GGResource read",
             "Effects plays real hit particles with a resource lease",
             "Effects early stop clears and pools the instance",
@@ -595,6 +596,7 @@
           "source": "player-smoke-results.txt",
           "minimum": 147,
           "required": [
+            "Memory pressure trims idle bytes and preserves pins",
             "Effects starts an asynchronous GGResource read",
             "Effects plays real hit particles with a resource lease",
             "Effects early stop clears and pools the instance",

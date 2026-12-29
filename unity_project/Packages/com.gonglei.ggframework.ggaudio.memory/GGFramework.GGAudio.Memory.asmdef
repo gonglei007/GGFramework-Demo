@@ -1,0 +1,7 @@
+{
+  "name": "GGFramework.GGAudio.Memory",
+  "references": [
+    "GGFramework.Core.Audio.Runtime",
+    "GGFramework.Core.Memory"
+  ]
+}

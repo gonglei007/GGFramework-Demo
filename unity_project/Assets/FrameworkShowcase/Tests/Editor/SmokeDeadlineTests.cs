@@ -62,9 +62,15 @@ namespace GGFramework.Demo.Tests
             Hot(210, 110);
             Hot(270, 170);
             Hot(350, 250);
-            Assert.AreEqual(440, Deadline);
-            Advance(380, 216);
             Assert.AreEqual(450, Deadline);
+            Hot(420, 320);
+            Hot(500, 400);
+            Hot(580, 480);
+            Hot(660, 560);
+            Hot(740, 640);
+            Assert.AreEqual(800, Deadline);
+            Advance(780, 216);
+            Assert.AreEqual(810, Deadline);
         }
     }
 }

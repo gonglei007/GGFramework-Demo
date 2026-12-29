@@ -590,6 +590,9 @@ namespace GGFramework.Demo
 
             var fallback = new Request(Mode.Fallback);
             var fallbackResult = await Begin(fallback);
+            if (fallbackResult.State != StartupState.Succeeded)
+                throw new InvalidOperationException(
+                    $"Fallback startup ended in {fallbackResult.State} at {fallbackResult.Stage}", fallbackResult.Error);
             Require(fallbackResult.State == StartupState.Succeeded && fallback.Published?.Version == "v1" &&
                 (settings.UpdateEndpoint != null || (fallback.Published.Coins == 10 && fallback.Published.Reward == 7 &&
                     fallback.Published.Text == "GGFramework hot update payload v1")),

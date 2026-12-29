@@ -103,6 +103,7 @@ namespace GGFramework.Demo
             }
             start.GetAwaiter().GetResult();
             BindSession();
+            StartMemory();
             ready = true;
             Log("体验大厅已就绪。所有示例只使用本机数据与回环 HTTP。");
         }
@@ -157,6 +158,7 @@ namespace GGFramework.Demo
         private void Update()
         {
             if (disposed || runtime.State != ClientState.Running) return;
+            memory?.Tick(Time.realtimeSinceStartupAsDouble);
             Machine.Update(Time.deltaTime);
             UpdateShowcaseSocket();
         }
@@ -294,6 +296,8 @@ namespace GGFramework.Demo
             if (disposed) return;
             disposed = true;
             ready = false;
+            memory?.Dispose();
+            stress.Clear();
             try { runtime.Dispose(); }
             finally
             {

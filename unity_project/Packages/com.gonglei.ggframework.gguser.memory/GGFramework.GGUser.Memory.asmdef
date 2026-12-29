@@ -1,0 +1,7 @@
+{
+  "name": "GGFramework.GGUser.Memory",
+  "references": [
+    "GGFramework.GGUser.Channels",
+    "GGFramework.Core.Memory"
+  ]
+}

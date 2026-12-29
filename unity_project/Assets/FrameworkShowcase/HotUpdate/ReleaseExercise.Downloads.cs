@@ -12,8 +12,21 @@ namespace GGFramework.Demo
     {
         private sealed class DownloadRuntime : IDisposable { public void Dispose() { } }
 
-        private static async Task ExerciseDownloads(string root, List<string> passed, CancellationToken token)
+        private static async Task ExerciseDownloads(string root, List<string> passed, CancellationToken token, Action<long> transferred)
         {
+            // Per operation high-water mark. Repeated notifications and mirror switches
+            // alone cannot keep the watchdog alive. Both batches disable payload retries.
+            Action<DownloadProgress> TrackBatch()
+            {
+                long high = 0;
+                return progress =>
+                {
+                    if (progress.ReceivedBytes <= high) return;
+                    transferred(progress.ReceivedBytes - high);
+                    high = progress.ReceivedBytes;
+                };
+            }
+
             var random = new Random(400);
             byte[] Bytes(int size)
             {
@@ -197,7 +210,7 @@ namespace GGFramework.Demo
             {
                 var files = Enumerable.Range(0, 50).ToDictionary(i => "sub/x" + i, i => Bytes(i + 8));
                 server.Publish("v1", server.Group("asset", "v1", files, true));
-                var options = new UpdateOptions { RetryBudget = 0, MirrorSwitchBudget = 1 };
+                var options = new UpdateOptions { RetryBudget = 0, MirrorSwitchBudget = 1, TransferProgress = TrackBatch() };
                 ShowcaseSmoke.Check(await m.UpdateAsync(server.Endpoint, options, token) == UpdateStatus.Installed &&
                     server.Count("/first/asset/files.txt") == 1 && files.Keys.All(k =>
                     server.Count("/first/asset/" + k) == 0 && server.Count("/asset/" + k) == 1),
@@ -209,7 +222,7 @@ namespace GGFramework.Demo
             {
                 var files = Enumerable.Range(0, 50).ToDictionary(i => "sub/x" + i, i => Bytes(i + 8));
                 replica.Publish("v1", replica.Group("asset", "v1", files, true));
-                var options = new UpdateOptions { Concurrency = 1, RetryBudget = 0, MirrorSwitchBudget = 2 };
+                var options = new UpdateOptions { Concurrency = 1, RetryBudget = 0, MirrorSwitchBudget = 2, TransferProgress = TrackBatch() };
                 ShowcaseSmoke.Check(await m.UpdateAsync(replica.Endpoint, options, token) == UpdateStatus.Installed &&
                     files.Keys.Sum(k => replica.Count("/first/asset/" + k)) == 2 &&
                     files.Keys.All(k => replica.Count("/asset/" + k) == 1),

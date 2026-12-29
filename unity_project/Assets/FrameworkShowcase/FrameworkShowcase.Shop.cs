@@ -39,6 +39,7 @@ namespace GGFramework.Demo
         internal static ConfigTable<ShopProduct> CreateShopTable() => new(
             p => p.Id, ShopProduct.Validate, p => p.Related == null ? null : new[] { p.Related });
         private string shopStatus;
+        private string lastValidCatalog = "V1";
         private Vector2 tabScroll;
 
         internal ConfigSnapshot<ShopProduct> Catalog => products.Current;
@@ -58,7 +59,7 @@ namespace GGFramework.Demo
             if (selected == AsyncTab) CancelAsyncPage();
             selected = tab;
             if (tab != ShopTab) return;
-            if (Catalog == null) LoadCatalog("V1");
+            if (Catalog == null) LoadCatalog(lastValidCatalog);
             else BindShop();
         }
 
@@ -73,6 +74,7 @@ namespace GGFramework.Demo
                 Log(shopStatus);
                 return false;
             }
+            lastValidCatalog = name;
             BindShop(pauseAfter: pauseAfter);
             Log(shopStatus);
             return true;

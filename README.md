@@ -2,6 +2,8 @@
 
 **Unity 游戏客户端开发者体验大厅**
 
+[内存监控与压力测试](documents/memory-monitor.md) · 查看九个模块的预算、峰值、可回收量和保护项，验证低内存行为。
+
 [preview.10 本地验收](documents/hot-release.md#preview10-本地验收)加入隔离后自动救援、稳定版续签、双记录修复、组合故障回滚和受限 Lua 执行。本地归档与 GitHub Release 附件的 SHA-256 一致。
 
 [热更新 preview.9 本地验收](documents/hot-release.md#preview9-本地验收)覆盖新安装灰度分流、签名包内基线、临时 I/O 失败后的整体恢复、镜像批量缺件和 Lua 提交前验证。

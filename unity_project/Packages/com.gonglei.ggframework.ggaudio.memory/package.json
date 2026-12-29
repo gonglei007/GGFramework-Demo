@@ -1,0 +1,10 @@
+{
+  "name": "com.gonglei.ggframework.ggaudio.memory",
+  "version": "0.1.0",
+  "displayName": "GGFramework GGAudio Memory",
+  "unity": "6000.3",
+  "dependencies": {
+    "com.gonglei.ggframework.core.audio": "0.1.0-preview.2",
+    "com.gonglei.ggframework.core.memory": "0.1.0"
+  }
+}

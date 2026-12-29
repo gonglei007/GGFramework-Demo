@@ -12,14 +12,14 @@ namespace GGFramework.Demo
 {
     internal static partial class ReleaseExercise
     {
-        internal static IEnumerator Run(string server, string root, List<string> passed, CancellationToken token)
+        internal static IEnumerator Run(string server, string root, List<string> passed, CancellationToken token, Action<long> transferred)
         {
-            var task = RunAsync(server, root, passed, token);
+            var task = RunAsync(server, root, passed, token, transferred);
             while (!task.IsCompleted) yield return null;
             task.GetAwaiter().GetResult();
         }
 
-        private static async Task RunAsync(string server, string root, List<string> passed, CancellationToken token)
+        private static async Task RunAsync(string server, string root, List<string> passed, CancellationToken token, Action<long> transferred)
         {
             var tables = new UpdateClient(root, "table");
             var assets = new UpdateClient(root, "asset");
@@ -120,7 +120,7 @@ namespace GGFramework.Demo
                 File.ReadAllText(Path.Combine(migrated.Directory, "items.csv")).Contains("1,5"),
                 "Release migrates legacy MD5 list to SHA-256 installation", passed);
             await ExerciseSets(server, Path.Combine(root, "sets"), passed, token);
-            await ExerciseDownloads(Path.Combine(root, "downloads"), passed, token);
+            await ExerciseDownloads(Path.Combine(root, "downloads"), passed, token, transferred);
             await ExerciseProtection(server, Path.Combine(root, "protected"), passed, token);
         }
 

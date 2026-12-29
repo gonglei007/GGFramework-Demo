@@ -85,6 +85,10 @@ namespace GGFramework.Demo
             private IEnumerator Deliver(int index, Object cached, ResourceRequest request, Action<Exception> done)
             {
                 yield return request; // A cache hit still crosses the same cancellation boundary.
+                // In the diagnostic pause, let all first-wave workers reach the Unity
+                // thread before delivering cache hits. Task.Run may dispatch across frames.
+                while (Pause && stage.Context.IsCurrent && Started < Math.Min(Limit, Total))
+                    yield return null;
                 while (Paused && (stage.Context.IsCurrent || HoldLateForTest)) yield return null;
                 if (!stage.Context.IsCurrent)
                 {

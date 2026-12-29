@@ -1,0 +1,10 @@
+{
+  "name": "com.gonglei.ggframework.ggui.memory",
+  "version": "0.1.0",
+  "displayName": "GGFramework GGUI Memory",
+  "unity": "6000.3",
+  "dependencies": {
+    "com.gonglei.ggframework.ggui.ugui": "0.1.0-preview.6",
+    "com.gonglei.ggframework.core.memory": "0.1.0"
+  }
+}

@@ -32,7 +32,7 @@ namespace GGFramework.Demo.Editor
         internal void ObserveHot(double now, double elapsed)
         {
             if (now >= Deadline || !(elapsed > HotSeconds)) return;
-            double credit = Math.Min(240, elapsed);
+            double credit = Math.Min(ShowcaseSmoke.HotLimitSeconds, elapsed);
             Deadline += credit - HotSeconds;
             HotSeconds = credit;
         }

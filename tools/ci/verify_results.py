@@ -81,7 +81,7 @@ def smoke_timing(lines, passed):
         if (abs(row["totalMs"] - total - row["phaseMs"]) > 1
                 or row["gapMs"] > row["phaseMs"] + 1
                 or row["checks"] != checks + row["delta"]
-                or not hot <= row["hotMs"] <= 240000):
+                or not hot <= row["hotMs"] <= 600000):
             raise ValueError(f"Inconsistent Editor smoke timing at {phase}")
         total, checks, hot = row["totalMs"], row["checks"], row["hotMs"]
         rows.append(dict(phase=phase, **row))

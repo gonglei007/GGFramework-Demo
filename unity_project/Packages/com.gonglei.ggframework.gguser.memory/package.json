@@ -1,0 +1,10 @@
+{
+  "name": "com.gonglei.ggframework.gguser.memory",
+  "version": "0.1.0",
+  "displayName": "GGFramework GGUser Memory",
+  "unity": "6000.3",
+  "dependencies": {
+    "com.gonglei.ggframework.gguser.channels": "0.1.0-preview.2",
+    "com.gonglei.ggframework.core.memory": "0.1.0"
+  }
+}

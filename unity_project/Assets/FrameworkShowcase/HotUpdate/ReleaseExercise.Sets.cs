@@ -80,7 +80,9 @@ namespace GGFramework.Demo
         {
             using var manager = new HotUpdateManager<RewardContent>(root, "1.2.3", new[] { "table", "bundle", "asset" },
                 (files, _) => Task.FromResult(RewardContent.Open(files)));
-            var options = new UpdateOptions { Retries = retries };
+            // The startup fixture has one synchronous loopback listener. Keep queued
+            // requests out of its socket backlog. Production endpoints use separate options.
+            var options = new UpdateOptions { Retries = retries, Concurrency = 1, AdaptiveConcurrency = false };
             async Task Install(string name)
             {
                 var url = new Uri(address + "hot-update/releases/release-sets/" + name + ".json");

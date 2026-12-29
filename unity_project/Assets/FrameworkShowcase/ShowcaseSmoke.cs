@@ -157,27 +157,34 @@ namespace GGFramework.Demo
             }
         }
 
-        // Count only completed checks as progress. A stalled transfer still fails after 40s.
+        public const int HotLimitSeconds = 600;
+
+        // New batch bytes can reset inactivity, but only passed checks increase the total budget.
         private static IEnumerator WaitForHotUpdate(FrameworkShowcase demo, Action<float> hotProgress)
         {
             float started = Time.realtimeSinceStartup;
-            float deadline = started + 240;
+            float deadline = started + 100;
             float stalled = Time.realtimeSinceStartup + 40;
             int completed = 0;
+            long received = 0;
             while (demo.HotUpdateBusy)
             {
                 var checks = demo.HotUpdateChecks;
                 float now = Time.realtimeSinceStartup;
-                if (checks.Count > completed)
-                {
-                    completed = checks.Count;
-                    stalled = now + 40;
-                    hotProgress?.Invoke(now - started);
-                }
                 if (now > deadline || now > stalled)
                 {
                     string last = completed == 0 ? "none" : checks[completed - 1];
-                    throw new TimeoutException($"Hot update timed out after {completed} checks. Last passed: {last}");
+                    string reason = now > stalled ? "stalled" : "budget exhausted";
+                    throw new TimeoutException($"Hot update {reason} after {now - started:F1}s and {completed} checks ({received} batch bytes). Last passed: {last}");
+                }
+                long bytes = demo.BatchBytes;
+                if (checks.Count > completed || bytes > received)
+                {
+                    received = bytes;
+                    completed = checks.Count;
+                    deadline = started + Math.Min(HotLimitSeconds, 100 + completed * 5);
+                    stalled = now + 40;
+                    hotProgress?.Invoke(now - started);
                 }
                 yield return null;
             }
@@ -198,6 +205,16 @@ namespace GGFramework.Demo
             var token = demo.SpawnToken();
             demo.ReleaseToken();
             Check(demo.SpawnToken() == token, "Pool reuses same instance", passed);
+            demo.SelectShowcaseTab(FrameworkShowcase.MemoryTab);
+            demo.LoadBudgetAsset("A");
+            var pinnedTexture = demo.BudgetTexture("A");
+            demo.RunMemoryStress();
+            yield return null;
+            Check(token && demo.ActiveCount == 1 && demo.InactiveCount == 0 &&
+                pinnedTexture && demo.BudgetTexture("A") == pinnedTexture,
+                "Memory pressure trims idle bytes and preserves pins", passed);
+            demo.ResetBudgetExperience();
+            demo.SelectShowcaseTab(0);
             demo.ReleaseToken();
             demo.RunBackground();
             demo.RunCoroutine();

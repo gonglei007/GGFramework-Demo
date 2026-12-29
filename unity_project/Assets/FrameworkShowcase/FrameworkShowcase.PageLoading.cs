@@ -76,7 +76,8 @@ namespace GGFramework.Demo
             if (ReferenceEquals(previous, CurrentPage)) return;
             BindVisiblePage();
             pageGeneration.Advance();
-            PageLoadedContent = "当前页尚未加载资料";
+            var cached = StartupData?.Preload?.Borrow("Navigation" + CurrentPage?.Name);
+            PageLoadedContent = cached ? cached.text.Trim() : "当前页尚未加载资料";
         }
 
         private void DrawPageLoadRace()

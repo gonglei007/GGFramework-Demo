@@ -62,6 +62,13 @@ namespace GGFramework.Demo
                 authSession = session;
             }
             StartupData = data;
+            if (data.Preload is { IsDisposed: false } preload)
+            {
+                if (preload.Products != null) products = preload.Products;
+                effectCatalog = preload.Recipes;
+                PageLoadedContent = preload.Borrow(LobbyPreload.Home).text.Trim();
+                Log($"{preload.Title} · {PageLoadedContent} · {preload.Summary}");
+            }
             if (data.AsyncSummary != null)
             {
                 Log("CsAsync · " + data.AsyncSummary);

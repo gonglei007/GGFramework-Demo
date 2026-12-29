@@ -217,6 +217,7 @@ namespace GGFramework.Demo
     {
         private ShowcaseHitScope hitScope;
         private ShowcaseEffectCatalog effectCatalog;
+        internal bool UsesRecipes(ShowcaseEffectCatalog recipes) => recipes != null && ReferenceEquals(effectCatalog, recipes);
         private string effectCatalogError;
         private EffectPlayback lastHit;
         private AsyncOperation leavingHitScene;

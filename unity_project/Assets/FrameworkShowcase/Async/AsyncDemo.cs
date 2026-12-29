@@ -8,7 +8,7 @@ namespace GGFramework.Demo.Orchestration
     // The host owns the workflow lifetime. The optional assembly supplies the implementation.
     public interface IAsyncDemo
     {
-        Task<string> PrepareAsync(MonoBehaviour owner, CancellationToken token);
+        Task<string> PrepareAsync(MonoBehaviour owner, TextAsset source, CancellationToken token);
         Task RunLimitedAsync(MonoBehaviour owner, int count, int limit,
             Action<int, Action<Exception>> start, CancellationToken token);
         Task LoadAsync(MonoBehaviour owner, Batch batch, CancellationToken token);

@@ -15,6 +15,10 @@ param(
 )
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/RunnerWorkspace.ps1"
+# Demo runs a second cold import and Windows build without the optional CsAsync package.
+if ($Repository -eq 'gonglei007/GGFramework-Demo' -and !$PSBoundParameters.ContainsKey('JobTimeoutMinutes')) {
+    $JobTimeoutMinutes=120
+}
 function Api([string]$Endpoint,[string]$Method='GET') {
     $json=& gh api --method $Method $Endpoint
     if ($LASTEXITCODE -ne 0) {throw "GitHub API failed: $Endpoint"}

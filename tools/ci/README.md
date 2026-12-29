@@ -8,6 +8,21 @@ Android 开发包校验通过后，仅清理本次创建的隔离检出目录。
 
 排查时先看 `editor-smoke` 的进程起止与退出码，再看 `results.json` 的 `smokeTiming`。每行记录结束阶段、累计与阶段毫秒数、最长 Editor 更新间隔、边界累计通过数及增量、续期前余量和已累计的热更新补偿。最长间隔包含同步工作和系统调度，不能单独证明网络阻塞。失败时 `failure.json` 保留已写入的计时行，原始 `editor-smoke.log` 可按 `[SmokeTiming]` 或 `Smoke watchdog timeout` 查找。中途失败的通过数只统计到上一阶段边界。
 
+## CsAsync 双路径回归
+
+主工程按锁文件安装 CsAsync，先执行原有 11 阶段。随后在独立克隆中移除 `com.gonglei.csasync`，重新导入并运行打包、Editor 冒烟与启动、Windows 构建、Player 冒烟与启动共 6 阶段。两条路径都会核对 Editor 和 Player 的宿主程序集，以及 CsAsync 核心、Unity 适配器和 Demo 适配器是否符合预期。保留旧版 ToLua 兼容程序集。
+
+本地复跑时使用 PowerShell 7，先配置 `GGFRAMEWORK_PYTHON` 与 `GGFRAMEWORK_UNITY_EDITOR`，在已提交的 Demo 根目录执行。工作目录用仓库外的短路径，脚本只在新克隆里修改依赖和验收清单。本地未提交的修改不会进入新克隆。
+
+```powershell
+$run = Join-Path $env:TEMP ("gg-" + [guid]::NewGuid().ToString('N').Substring(0,8))
+./tools/ci/Initialize-DemoPackages.ps1 -ProjectPath ./unity_project -Target Win64 -LogDirectory "$run/import"
+./tools/ci/Invoke-UnityRegression.ps1 -RepositoryRoot . -OutputRoot "$run/desktop"
+./tools/ci/Invoke-CoroutineRegression.ps1 -WorkRoot "$run/fallback" -DesktopOutput "$run/desktop"
+```
+
+检查 `desktop/public/results.json` 和 `desktop/public/coroutine-results.json`。主工程两端各 109 条启动断言，协程版各 103 条。两者都必须通过 12 条 `Preload` 断言和 8 条商店批次断言，调度方式必须与安装状态匹配。无包时仅移除串行启动按钮和编排面板对应的 6 条断言。[操作步骤](../../documents/client-startup-showcase.md#大厅资源预加载)
+
 ## HTTP 503 手动重试诊断
 
 Windows Player 可单独运行 `GGFrameworkDemo.exe -batchmode -nographics --showcase-smoke --showcase-http-probe --showcase-output <独立目录> -logFile <日志路径>`。Editor 在构建样例资源后，给 `-executeMethod GGFramework.Demo.Editor.ShowcaseTools.RunSmokeTests` 增加 `--showcase-http-probe`。此模式只跑 100 轮首发、手动重试、取消，每次都校验 HTTP 和 JSON 的 503、弹窗和服务端计数，不能替代完整回归。完整回归保留一轮同样的检查。
@@ -82,7 +97,7 @@ Windows、PowerShell 7.2+、Python 3.10+、Git、已为当前用户激活的 Uni
 
 `PR CI Contract` 在 GitHub 托管 Ubuntu runner 上检查契约、证据门禁反向测试和 PowerShell 语法，不执行 Unity。`Unity Regression` 在分支 push 或手动触发时先检查契约，再为**仓库拥有者触发的受信任提交**排队一个实际 Unity job；fork PR 不会直接使用工作站。其他作者提交由拥有者审查后在可信分支推送或手动触发。不要把静态契约通过当成 Unity 已运行。
 
-Demo 的 [首次联调](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51855275472/attempts/1)在 Android 构建时达到作业的 60 分钟上限。[第二次](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51855275472/attempts/2)在 Windows 冷导入时超过 12 分钟。两次均不作为通过证据。当前完整作业上限为 100 分钟，单次冷导入上限为 25 分钟。仅对确认的 Git 网络瞬断重试包导入。导入超时、依赖锁变化或测试失败都终止回归。
+Demo 的 [首次联调](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51855275472/attempts/1)在 Android 构建时达到作业的 60 分钟上限。[第二次](https://github.com/gonglei007/GGFramework-Demo/actions/runs/51855275472/attempts/2)在 Windows 冷导入时超过 12 分钟。两次均不作为通过证据。当前 Demo 完整作业包含两套依赖组合，作业上限为 115 分钟，单次冷导入上限为 25 分钟。一次性 runner 对 Demo 默认等待 120 分钟，其他仓库仍为 75 分钟。显式传入 `-JobTimeoutMinutes` 时以指定值为准。仅对确认的 Git 网络瞬断重试包导入。导入超时、依赖锁变化或测试失败都终止回归。
 
 每次运行和重试都有独立的 runner 标签。没有常驻 runner 时，实际 Unity 作业会一直排队。八个仓库都可以从已审查的 Demo 检出目录启动本机 runner。各仓工作流仍按固定提交加载测试脚本。
 

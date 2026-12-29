@@ -13,7 +13,7 @@ using UnityEngine.SceneManagement;
 
 namespace GGFramework.Demo
 {
-    public sealed class StartupShowcase : MonoBehaviour
+    public sealed partial class StartupShowcase : MonoBehaviour
     {
         public const string ScenePath = "Assets/FrameworkShowcase/Scenes/ClientStartup.unity";
         public const string LobbyPath = "Assets/FrameworkShowcase/Scenes/FrameworkShowcase.unity";
@@ -34,6 +34,7 @@ namespace GGFramework.Demo
 
             public string Version { get; }
             public string AsyncSummary { get; set; }
+            public LobbyPreload Preload { get; set; }
             public int Coins { get; }
             public int Reward { get; }
             public string Text => payload.text;
@@ -61,6 +62,10 @@ namespace GGFramework.Demo
             }
 
             public Mode Mode { get; }
+            public int Limit = 2;
+            public string Missing;
+            public int PauseAfter = -1;
+            public LobbyPreload Batch;
             public bool Authenticating { get; set; }
             public bool ExternalExit { get; set; }
             public Action ConfirmHealthy { get; set; }
@@ -170,6 +175,7 @@ namespace GGFramework.Demo
                 new StartupStage("Check update and load data", context => PrepareAsync(current, context))
             };
             if (online) stages.Add(LoginStage(() => current));
+            stages.Add(new StartupStage("Preload lobby resources", context => PreloadAsync(current, context)));
             stages.Add(new StartupStage("Initialize lobby data", InitializeLobby));
             return new StartupFlow(stages);
         }
@@ -304,7 +310,7 @@ namespace GGFramework.Demo
 
             var request = current;
             if (request.Mode != Mode.Orchestrated) return;
-            string summary = await AsyncDemo.Provider.PrepareAsync(this, context.CancellationToken);
+            string summary = await AsyncDemo.Provider.PrepareAsync(this, request.Batch.Borrow(LobbyPreload.Config), context.CancellationToken);
             if (!context.IsCurrent || current != request) throw new OperationCanceledException();
             request.Published.AsyncSummary = summary;
         }
@@ -436,7 +442,9 @@ namespace GGFramework.Demo
 
         private async void Present(Mode mode)
         {
-            var request = new Request(mode);
+            var request = new Request(mode) { Limit = preloadLimit, Missing = missingNext, PauseAfter = pauseNext ? 2 : -1 };
+            missingNext = null;
+            pauseNext = false;
             try
             {
                 status = "Starting " + mode;
@@ -506,6 +514,7 @@ namespace GGFramework.Demo
             if (current?.Prepared != null)
                 GUILayout.Label(current.Prepared.IsDisposed ? "Prepared data released." : "Prepared data ready.");
             GUI.enabled = !entering;
+            DrawPreload();
             if (GUILayout.Button("Start offline · activate v2")) Present(Mode.Normal);
             if (AsyncDemo.Provider != null && GUILayout.Button("Start offline + CsAsync · serial tasks")) Present(Mode.Orchestrated);
             if (GUILayout.Button("Start online · sign in")) Present(Mode.Online);
@@ -563,6 +572,7 @@ namespace GGFramework.Demo
             Require(readyChecks == 1, "Normal startup enters the lobby", rows);
             Require(onlineFlow == null && normal.CreatedSession == null && lobby.StartupSession == null && lobby.AuthProfileReads == 0,
                 "Offline startup skips game-server authentication", rows);
+            VerifyPreloadHandoff(normal, lobby, rows);
             lobby.VerifyOfflineResume(message => rows.Add("PASS: " + message));
             Require(ReferenceEquals(lobby.StartupData, normal.Published) && !lobby.StartupData.IsDisposed &&
                 lobby.StartupData.Text == "GGFramework hot update payload v2",
@@ -623,6 +633,7 @@ namespace GGFramework.Demo
                 !ReferenceEquals(lobby.StartupData, old.Prepared) && !flow.TryTakeHandoff(retried, out _),
                 "Only the successful retry hands its data to the lobby", rows);
             await SceneManager.UnloadSceneAsync(scene);
+            await VerifyPreloadsAsync(rows);
             await VerifyCleanupAsync(rows);
             await VerifyOnlineAsync(rows);
             var runtimeRequest = new Request(Mode.Online);
@@ -718,6 +729,8 @@ namespace GGFramework.Demo
                 online.Published.Version == "v2" && lobby.CurrentPage.Name == "Home" &&
                 lobby.SharedBadge.HoldCount == 3 && lobby.VisiblePageCard.HoldCount == 1,
                 "Journey Online handoff owns v2 data account and home", rows);
+            Require(online.Batch.Holds == 5 && ReferenceEquals(lobby.StartupData.Preload, online.Batch) &&
+                lobby.AuthProfileReads == 1, "Preload Online handoff keeps resources and authenticated session", rows);
             await lobby.VerifyOnlineRecoveryAsync(Passed);
             await lobby.VerifyRetryLogoutAsync(Passed);
             await lobby.VerifyRecoveryLogoutAsync(Passed);

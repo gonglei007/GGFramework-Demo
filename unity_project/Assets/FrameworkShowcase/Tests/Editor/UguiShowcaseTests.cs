@@ -329,8 +329,9 @@ namespace GGFramework.Demo.Tests
             Assert.That(Read<int>("AuthProfileReads"), Is.EqualTo(3));
         }
 
-        [Test]
-        public void FailedDownloadRequiresNewRequestsAndCannotExceedTheTotalLimit()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void FailedDownloadRequiresNewRequestsAndCannotExceedTheTotalLimit(bool package)
         {
             var type = System.Type.GetType("GGFramework.Demo.ShowcaseSmoke, Assembly-CSharp", true);
             var method = type.GetMethod("WaitForExhaustion", BindingFlags.Static | BindingFlags.NonPublic);
@@ -339,7 +340,7 @@ namespace GGFramework.Demo.Tests
             bool failed = false;
             IEnumerator Probe() => (IEnumerator)method.Invoke(null, new object[] {
                 new System.Func<int>(() => count), new System.Func<bool>(() => failed),
-                new System.Func<double>(() => now)
+                new System.Func<double>(() => now), package
             });
             var slow = Probe();
             var stalled = Probe();
@@ -349,7 +350,7 @@ namespace GGFramework.Demo.Tests
             Assert.IsTrue(capped.MoveNext());
             for (count = 2; count <= 4; count++)
             {
-                now += 8;
+                now += 9;
                 Assert.IsTrue(slow.MoveNext());
                 Assert.IsTrue(capped.MoveNext());
             }

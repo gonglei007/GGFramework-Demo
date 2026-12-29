@@ -96,7 +96,8 @@ namespace GGFramework.Demo
                     failure = error;
                     finishCount++;
                 });
-                yield return Until(() => finishCount > 0, "Legacy package exhausts transport retries", 25);
+                yield return WaitForExhaustion(() => server.LegacyPackageFailureAttempts,
+                    () => finishCount > 0, () => Time.realtimeSinceStartupAsDouble, package: true);
                 yield return null;
                 Check(server.LegacyPackageFailureAttempts == 4 && finishCount == 1 && !updated && failure is IOException &&
                     progress.Count == 0 && !states.Contains(RunState.SyncAssetFiles) && PackageCacheIntact(root) &&

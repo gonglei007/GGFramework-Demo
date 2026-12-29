@@ -12,9 +12,11 @@ namespace GGFramework.Demo
     public static partial class ShowcaseSmoke
     {
         // Four loopback requests include three retry delays. Never extend on a frame tick alone.
-        private static IEnumerator WaitForExhaustion(Func<int> requests, Func<bool> failed, Func<double> clock)
+        private static IEnumerator WaitForExhaustion(Func<int> requests, Func<bool> failed, Func<double> clock, bool package)
         {
-            double start = clock(), last = start, maxGap = 0, deadline = 22;
+            string trace = package ? "PackageRetryTiming" : "DownloadTiming";
+            double window = package ? 25 : 22;
+            double start = clock(), last = start, maxGap = 0, deadline = window;
             int observed = 0;
             while (true)
             {
@@ -24,13 +26,13 @@ namespace GGFramework.Demo
                 last = now;
                 int count = requests();
                 if (elapsed >= deadline || count > 4)
-                    throw new TimeoutException($"Legacy DownloadSystem exhausted retries: requests={count} " +
+                    throw new TimeoutException($"[{trace}] exhausted retries: requests={count} " +
                         $"elapsed={elapsed:F3}s gap={maxGap:F3}s deadline={deadline:F3}s");
                 if (count > observed)
                 {
                     observed = count;
-                    deadline = Math.Min(40, elapsed + 22);
-                    Debug.Log($"[DownloadTiming] attempts={count} elapsed={elapsed:F3}s gap={maxGap:F3}s");
+                    deadline = Math.Min(40, elapsed + window);
+                    Debug.Log($"[{trace}] attempts={count} elapsed={elapsed:F3}s gap={maxGap:F3}s");
                 }
                 if (failed()) yield break;
                 yield return null;
@@ -114,7 +116,7 @@ namespace GGFramework.Demo
                 var failed = legacy.RequestDownload(url + "failed", path, null, null, _ => unexpectedSuccesses++);
                 failed.Callback += (request, _) => { if (request.State == DemoHttpRequestState.Error) failureEvents++; };
                 yield return WaitForExhaustion(() => server.DownloadFailureRequests,
-                    () => failed.State == DemoHttpRequestState.Error, () => Time.realtimeSinceStartupAsDouble);
+                    () => failed.State == DemoHttpRequestState.Error, () => Time.realtimeSinceStartupAsDouble, package: false);
                 Check(failureEvents == 1 && failed.Exception != null && unexpectedSuccesses == 0 && completeCount == 1 &&
                     server.DownloadFailureRequests == 4 && server.DownloadRetryRequests == 2 && abortEvents == 2 &&
                     File.ReadAllText(path) == "previous" && !HasParts(directory),

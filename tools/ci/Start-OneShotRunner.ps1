@@ -20,9 +20,17 @@ if ($Repository -eq 'gonglei007/GGFramework-Demo' -and !$PSBoundParameters.Conta
     $JobTimeoutMinutes=120
 }
 function Api([string]$Endpoint,[string]$Method='GET') {
-    $json=& gh api --method $Method $Endpoint
-    if ($LASTEXITCODE -ne 0) {throw "GitHub API failed: $Endpoint"}
-    return ($json|ConvertFrom-Json)
+    # gh emits UTF-8 even in hidden Windows shells using a legacy code page.
+    # A truncated display_title can end in an ellipsis next to the JSON quote.
+    $previousEncoding=[Console]::OutputEncoding
+    try {
+        [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
+        $json=& gh api --method $Method $Endpoint
+        if ($LASTEXITCODE -ne 0) {throw "GitHub API failed: $Endpoint"}
+        return ($json|ConvertFrom-Json)
+    } finally {
+        [Console]::OutputEncoding=$previousEncoding
+    }
 }
 # Stay in user-owned directories. A drive letter alone does not identify an SSD.
 function Get-DefaultRunnerRoot([bool]$CheckDefaultCache) {

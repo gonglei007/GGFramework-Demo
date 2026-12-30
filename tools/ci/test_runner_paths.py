@@ -16,6 +16,35 @@ class RunnerPaths(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.base = Path(temp.name).resolve()
 
+    def test_github_json_uses_utf8_and_restores_console(self):
+        # A hidden Windows shell can inherit a legacy code page. Exercise the
+        # native stdout pipe with an ellipsis directly before the closing quote.
+        import sys
+        command = r"""
+        $ErrorActionPreference='Stop'
+        . $env:LAUNCHER -ShowPaths -RunnerRoot $env:HOME | Out-Null
+        function gh {
+            & $env:TEST_PYTHON -c 'import sys; sys.stdout.buffer.write(sys.argv[1].encode("utf-8"))' $env:RESPONSE
+        }
+        [Console]::OutputEncoding=[Text.Encoding]::ASCII
+        $run=Api 'test'
+        if ($run.display_title -cne $env:TITLE -or $run.run_number -ne 203) {throw 'Corrupt title'}
+        if ([Console]::OutputEncoding.CodePage -ne 20127) {throw 'Leaked encoding on success'}
+        $env:RESPONSE='{'
+        $failed=$false
+        try {Api 'invalid'} catch {$failed=$true}
+        if (!$failed -or [Console]::OutputEncoding.CodePage -ne 20127) {throw 'Invalid JSON or leaked encoding'}
+        """
+        title = '测试 runner workspace u…'
+        result = subprocess.run(
+            ['pwsh', '-NoProfile', '-NonInteractive', '-Command', command],
+            env={**os.environ, 'LAUNCHER': str(LAUNCHER), 'TEST_PYTHON': sys.executable,
+                 'HOME': str(self.base), 'USERPROFILE': str(self.base), 'TITLE': title,
+                 'RESPONSE': json.dumps(dict(display_title=title, run_number=203), ensure_ascii=False)},
+            cwd=self.base, capture_output=True, text=True, errors='replace', timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+
     def test_runtime_matrix_paths_do_not_alias_on_windows(self):
         script = LAUNCHER.parent.parent / 'runtime-matrix' / 'MatrixPaths.ps1'
         cmd = r"""
@@ -181,6 +210,17 @@ class RunnerPaths(unittest.TestCase):
         Add-Content 'import.log' 'Batchmode quit successfully invoked - shutting down!'
         if (!(Test-ImportShutdown 'import.log' $start)) {throw 'No shutdown grace'}
         if (Test-ImportShutdown 'import.log' $start.AddMinutes(1)) {throw 'Stale'}
+        if ((Get-ImportFailurePhase 'missing.log' $start) -ne 'unknown') {throw 'Missing import'}
+        Set-Content 'trace.log' @('[Package Manager] Resolving', 'Starting: C:\a b\bee_backend.exe --ipc')
+        if ((Get-ImportFailurePhase 'trace.log' $start) -ne 'bee') {throw 'Compiling'}
+        Add-Content 'trace.log' 'ExitCode: 0 Duration: 44s'
+        if ((Get-ImportFailurePhase 'trace.log' $start) -ne 'bee-exited') {throw 'Exited Bee'}
+        Add-Content 'trace.log' 'Importing asset with importer (FBXImporter)'
+        if ((Get-ImportFailurePhase 'trace.log' $start) -ne 'assets') {throw 'Assets'}
+        Add-Content 'trace.log' @('Crash!!!', 'Stack trace', 'ExitCode: 1')
+        if ((Get-ImportFailurePhase 'trace.log' $start) -ne 'native-crash') {throw 'Crash masked by timeout'}
+        if ((Get-ImportFailurePhase 'trace.log' $start.AddMinutes(1)) -ne 'unknown') {throw 'Stale crash'}
+        if ((Get-ImportFailurePhase 'import.log' $start) -ne 'shutdown') {throw 'Incorrect shutdown'}
         """
         runner = LAUNCHER.with_name('RegressionProcess.ps1')
         subprocess.run(['pwsh', '-NoProfile', '-NonInteractive', '-Command', command],

@@ -6,6 +6,23 @@ function Test-ImportShutdown([string]$Log,[datetime]$StartedUtc) {
         Select-String -Quiet -Pattern '^Batchmode quit successfully invoked - shutting down!$')
 }
 
+# Report the last identifiable activity, never paths or raw asset names.
+# A native crash may leave the crash handler alive until the import deadline.
+function Get-ImportFailurePhase([string]$Log,[datetime]$StartedUtc) {
+    if (!(Test-Path -LiteralPath $Log -PathType Leaf) -or
+        (Get-Item -LiteralPath $Log).LastWriteTimeUtc -lt $StartedUtc) {return 'unknown'}
+    $phase='unknown'
+    switch -Regex -File $Log {
+        '^Crash!!!$' {return 'native-crash'}
+        '^Batchmode quit successfully invoked - shutting down!$' {$phase='shutdown'}
+        '^Starting: .*bee_backend\.exe\b' {$phase='bee'}
+        '^ExitCode: ' {if ($phase -eq 'bee') {$phase='bee-exited'}}
+        '^Importing .+ with importer ' {if ($phase -ne 'shutdown') {$phase='assets'}}
+        '^\[Package Manager\]' {if ($phase -eq 'unknown') {$phase='packages'}}
+    }
+    return $phase
+}
+
 function Start-RegressionProcess([string]$Executable, [string[]]$Arguments, [bool]$DemoEditor) {
     # Unity Ads 4.16.4 can import the mobile resolver and reload scripts during Play Mode.
     # Set its CI opt-out only for this editor child. PowerShell 7.2 lacks -Environment.

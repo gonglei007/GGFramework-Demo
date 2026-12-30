@@ -33,17 +33,25 @@ for ($attempt=1; $attempt -le 3; $attempt++) {
     $arguments=@('-batchmode','-nographics','-quit','-job-worker-count','3','-buildTarget',$Target,
         '-projectPath',('"{0}"' -f $project),'-logFile',('"{0}"' -f $log))
     $process=Start-RegressionProcess -Executable $UnityEditor -Arguments $arguments -DemoEditor ($Target -eq 'Win64')
+    $startedUtc=$process.StartTime.ToUniversalTime()
     $finished=$process.WaitForExit([int][TimeSpan]::FromMinutes(25).TotalMilliseconds)
-    if (!$finished -and (Test-ImportShutdown $log $process.StartTime.ToUniversalTime())) {
+    if (!$finished -and (Test-ImportShutdown $log $startedUtc)) {
         Write-Output "Unity $Target import $attempt requested shutdown; waiting up to 90s for the exit code"
         $finished=$process.WaitForExit(90000)
     }
     if (!$finished) {
         $process.Kill($true)
         $process.WaitForExit()
-        throw "Unity $Target package import $attempt timed out after 25 minutes"
+    }
+    $elapsed=[int]([datetime]::UtcNow-$startedUtc).TotalSeconds
+    Write-Output "[ImportTiming] target=$Target attempt=$attempt seconds=$elapsed exit=$($process.ExitCode) timeout=$(!$finished)"
+    if (!$finished -or $process.ExitCode) {
+        $phase=Get-ImportFailurePhase $log $startedUtc
+        Write-Output "[ImportFailure] phase=$phase"
+        if (!$finished) {throw "Unity $Target package import $attempt timed out after ${elapsed}s (phase=$phase)"}
     }
     Wait-UnityProjectRelease $project $log
+    if ($process.ExitCode -and $phase -eq 'native-crash') {throw "Unity $Target crashed during package import $attempt"}
     if ((Get-FileHash -LiteralPath $lock).Hash -ne $hash) {throw 'Package lock changed on import'}
     $missing=@($required | Where-Object {
         # Subpackages from the same Git commit have different UPM cache suffixes.

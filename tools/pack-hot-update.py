@@ -21,9 +21,9 @@ def pack(root, local=False):
         for path in sorted(root.rglob("*")):
             if not path.is_file() or path.suffix not in (".cs", ".asmdef", ".json", ".md", ".meta"):
                 continue
-            data = path.read_bytes()
-            if not local:
-                data = data.replace(b"\r\n", b"\n")
+            # Every allowed file is text. Local archive names include a content
+            # hash, so a Windows checkout must yield the same bytes as an LF one.
+            data = path.read_bytes().replace(b"\r\n", b"\n")
             info = tarfile.TarInfo("package/" + path.relative_to(root).as_posix())
             info.size = len(data)
             archive.addfile(info, io.BytesIO(data))
@@ -53,6 +53,12 @@ if parser.parse_args().use_local_hot_update:
         manifest["dependencies"][name] = url
         lock["dependencies"][name] = dict(version=url, depth=0, source="local-tarball",
                                           dependencies=package["dependencies"])
+        # A new direct dependency of a preview package can shorten an existing
+        # transitive path (e.g. Mono.Cecil via Collections was at depth 2).
+        for dependency in package["dependencies"]:
+            resolved = lock["dependencies"].get(dependency)
+            if resolved is not None:
+                resolved["depth"] = min(resolved["depth"], 1)
         print(name, url)
     for path, obj in [(manifest_file, manifest), (lock_file, lock)]:
         path.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")

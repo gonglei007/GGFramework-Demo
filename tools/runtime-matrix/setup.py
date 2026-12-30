@@ -25,13 +25,22 @@ def mount(folder):
         return
     name = 'com.gonglei.ggframework.gg' + folder.lower()
     if folder == 'HotUpdate.HybridCLR':
-        deps[name] = 'https://github.com/gonglei007/GGFramework-GGResource.git?path=/HotUpdate.HybridCLR#hotupdate-hybridclr-v0.1.0-preview.11'
+        base, separator, revision = core['version'].partition('?path=/HotUpdate#')
+        if not separator or not revision:
+            raise ValueError('Expected a pinned HotUpdate Git URL')
+        if revision.startswith('hotupdate-v'):
+            revision = revision.replace('hotupdate-v', 'hotupdate-hybridclr-v', 1)
+        elif revision != core['hash']:
+            raise ValueError('Expected a hotupdate-v tag or the locked commit')
+        deps[name] = f'{base}?path=/HotUpdate.HybridCLR#{revision}'
     else:
+        if version[name].get('hash') != core['hash']:
+            raise ValueError(f'UPM revision mismatch: {name}')
         deps[name] = version[name]['version']
     (project/'expected-commit.txt').write_text(core['hash'], encoding='ascii')
 for name in ['HotUpdate','HotUpdate.Editor']:
     mount(name)
-for name in ['ggnetwork.transport','ggresource.versioning','newtonsoft-json']:
+for name in ['ggnetwork.transport','ggresource.versioning','newtonsoft-json','mono-cecil']:
     candidates = [f for f in (demo/'Library/PackageCache').glob('*.'+name+'@*')
                   if json.loads((f/'package.json').read_text(encoding='utf-8'))['name'] in version]
     folder, = candidates

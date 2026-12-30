@@ -1,4 +1,4 @@
-# preview.11 运行时矩阵
+# preview.12 运行时矩阵
 
 这里的两个最小 Player 和主 Demo 分开构建。主 Demo 自带历史 ToLua 脚本和原生插件，切换一个布尔字段无法证明最终安装包移除了它们。通过独立 Unity 工程验证依赖边界，同时复用 GGHotUpdate、Release Manager 构建器、真实 AssetBundle 和签名授权。
 
@@ -8,6 +8,29 @@
 | None | 无 Lua 和 HybridCLR 包 | table、bundle | 金币 10 → 20 → 10，主包计算始终为 7 |
 | HybridCLR | IL2CPP、HybridCLR 10.0.0、补充元数据 | table、bundle、code | 先保留 v1，重启后返回 14，再重启回到 7 |
 
+## preview.12 重点检查
+
+Demo 通过 UPM 固定到 [GGResource 26d6029](https://github.com/gonglei007/GGFramework-GGResource/commit/26d6029806ea2dcaa7d2e594a51c9f4e64e882c0)。独立工程从主工程的版本标签推导 `hotupdate-hybridclr-v0.1.0-preview.12`，并校验四个包的提交号一致。仅当主工程改用本地归档时，独立工程才从相邻 GGResource 挂载包源码。
+
+- 两个平台均生成 MatrixMath、MatrixRules 两个 DLL。MatrixRules 调用 MatrixMath。发布工具验证顺序、程序集身份、入口签名、AOT 元数据、桥、泛型输入和目标平台，并把主包指纹写入 MatrixHost。日志必须出现 MATRIX CONTRACT PASS。
+- 在 Unity 6000.7.0f1 的默认 .NET Standard 2.1 目标下，规则 DLL 可能引用裁剪后已移除的 `netstandard.dll`。发布器会逐一核对这些类型是否仍在主包的 `mscorlib`、`System` 或 `System.*` 程序集中。遇到 `unresolved netstandard types` 时，检查对应平台的裁剪产物与类型保留规则。游戏程序集仍须按依赖顺序提供，版本也必须匹配。
+- HybridCLR 在正常链之外使用自己的状态目录执行 arm、fault、recover。fault 向真实 DLL 传入负数并验证异常、清队列和重启要求，recover 离线启动已确认的 v1。正常链和故障链共用同一批签名内容，断网后不再签发。
+- 纯资源组不安装代码适配器。Android 截止 APK 检查，不能用构建结果推断设备启动行为。
+
+## preview.12 本地验收记录
+
+2026-12-30，Unity 6000.7.0f1。主 Demo 基于 f66bf15 加本次改动，使用本地 UPM 归档。Windows 和 Android 在两个私有验证副本中构建，两个副本的 Git 树一致。运行时矩阵直接引用相邻的包源码。
+
+| 验收范围 | 结果 |
+| --- | --- |
+| GGResource / Demo 工具 | 44 / 101 项通过。覆盖高序号误投、重复轮询 100 次、续签、临时读故障、入口异常、回退覆盖和包锁稳定性。 |
+| 主 Demo | Windows 11 个阶段通过。EditMode 347 项，PlayMode 15 项。Editor 和 Player 冒烟分别 272 和 271 项，其中各含 109 条 Release 断言。 |
+| None | Windows IL2CPP 安装、离线切换与回滚、重启恢复通过。 |
+| HybridCLR | 两个目标均通过发布契约检查。Windows IL2CPP 六次独立进程通过，含真实 DLL 入口异常、清队列和下一进程恢复。 |
+| Android ARM64 | 三种模式分别构建签名 APK 并校验原生库隔离。ToLua 校验 96 项清单、libtolua 和 ggreward。未执行设备端启动、断网和强杀测试。 |
+
+复验时记录各平台的 host、APK SHA-256 和实际激活版本。测试密钥及回环 HTTP 只用于隔离测试。上线前在目标设备和正式签发链路另验。
+
 ## preview.11 本地验收记录
 
 Unity 6000.7.0f1 使用同一份主 Demo 源码和三个本地 UPM 归档完成 Windows 11 个阶段及 Android 构建。EditMode 348/348，PlayMode 15/15，编辑器冒烟 272 项，Windows Player 冒烟 271 项。覆盖带签名的 ToLua v1/v2 安装、健康确认和回滚。ToLua ARM64 APK 通过签名、原生库、导出函数和 96 项清单检查。
@@ -16,20 +39,20 @@ Unity 6000.7.0f1 使用同一份主 Demo 源码和三个本地 UPM 归档完成 
 
 ## 复现
 
-同级检出 GGFramework-Demo 和包含本次改动的 GGFramework-GGResource。使用 Unity 6000.7.0f1，Windows IL2CPP、Visual Studio C++ 和 Android Build Support。设置 `GGFRAMEWORK_UNITY_EDITOR`、`GGFRAMEWORK_PYTHON`，安装 OpenSSL 或 Git for Windows。以下命令从 Demo 根执行，使用新的输出目录。
+主 Demo 可单独运行。执行独立矩阵还需要 GGResource 的签发工具，在同级目录检出 GGFramework-GGResource 的 `26d6029806ea2dcaa7d2e594a51c9f4e64e882c0`，或将 `GG_RESOURCE_SOURCE` 指向该版本的仓库根目录。使用 Unity 6000.7.0f1，Windows IL2CPP、Visual Studio C++ 和 Android Build Support。设置 `GGFRAMEWORK_UNITY_EDITOR`、`GGFRAMEWORK_PYTHON`，安装 OpenSSL 或 Git for Windows。以下命令从 Demo 根执行，使用新的输出目录。
 
 ```powershell
-./tools/ci/Initialize-DemoPackages.ps1 -ProjectPath "$PWD/unity_project" -Target Win64 -LogDirectory "$PWD/.ci-output/import11" -UnityEditor $env:GGFRAMEWORK_UNITY_EDITOR
-./tools/runtime-matrix/Invoke-Matrix.ps1 -OutputRoot "$PWD/.ci-output/matrix11"
+./tools/ci/Initialize-DemoPackages.ps1 -ProjectPath "$PWD/unity_project" -Target Win64 -LogDirectory "$PWD/.ci-output/import12" -UnityEditor $env:GGFRAMEWORK_UNITY_EDITOR
+./tools/runtime-matrix/Invoke-Matrix.ps1 -OutputRoot "$PWD/.ci-output/matrix12"
 ```
 
-默认直接通过 UPM 使用四个 Git 标签，各工程只安装所需的包。矩阵会核对解析出的 Git 提交与主工程锁文件一致。先恢复 Demo 的 UPM 依赖，矩阵脚本会使用缓存中的 Transport、Versioning 和 Newtonsoft。仅验证一项可追加 `-Modes None -Targets Win64`。HybridCLR 源码固定到 10.0.0 配套的三个 Git 提交，安装位置限于生成工程的 Library。不要把真实签名私钥放入工程。
+默认直接通过 UPM 使用同一 Git 提交，各工程只安装所需的包。矩阵会核对解析出的 Git 提交与主工程锁文件一致。先恢复 Demo 的 UPM 依赖，矩阵脚本会使用缓存中的 Transport、Versioning、Newtonsoft 和 Mono.Cecil。仅验证一项可追加 `-Modes None -Targets Win64`。HybridCLR 源码固定到 10.0.0 配套的三个 Git 提交，安装位置限于生成工程的 Library。不要把真实签名私钥放入工程。
 
 在主 Demo 打开 GGFramework → Demo → Build Sample Bundles，完成后运行 Run Smoke Tests 和 Run Startup Smoke Tests。受保护演练额外验证绑定 ToLua 的两次安装、试算、确认和回滚。完整 Windows 流程使用 tools/ci/Invoke-UnityRegression.ps1，Android 使用 Invoke-AndroidRegression.ps1。后者重新克隆已提交的版本。如需测试本地预览包，先在独立快照执行 `tools/pack-hot-update.py --use-local-hot-update`，提交前恢复 Git 引用。
 
 ## 证据
 
 - MatrixBuild 创建两个版本的表、Bundle，以及 HybridCLR 模式下按目标平台编译的两份 MatrixRules.dll。AOT 元数据来自同一次目标平台生成的裁剪结果。业务入口在主包明确指定。
-- run.py 核验发布输入并生成短期测试签名，启动本机 HTTP 服务。Windows 运行三个独立进程。第一进程安装、确认并更新。第二进程断网复验并回滚。第三进程继续断网，验证持久化后的 v1。日志位于 Output/StandaloneWindows64 下的 install.log、rollback.log、reopen.log。
+- run.py 核验发布输入并生成短期测试签名，启动本机 HTTP 服务。Windows 正常链运行三个独立进程。第一进程安装、确认并更新。第二进程断网复验并回滚。第三进程继续断网，验证持久化后的 v1。日志位于 Output/StandaloneWindows64 下的 install.log、rollback.log、reopen.log。
 - Android 核对 APK 签名、ARM64 ELF 文件、原生库隔离和发布产物。矩阵样例依赖测试进程参数，APK 不自动连接测试源站。设备上的程序集加载、后台恢复和强杀重启仍需另验。
 - GitHub Actions 的 Unity Regression 手动运行时勾选 `runtime_matrix`，或在推送提交说明中包含 `[runtime-matrix]`，即可在主回归中加入这两个工程。脚本按主工程的 packages-lock.json 获取对应版本的发布工具。

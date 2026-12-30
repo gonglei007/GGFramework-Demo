@@ -111,7 +111,7 @@
       }
     },
     "com.gonglei.ggframework.gghotupdate": {
-      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/HotUpdate#hotupdate-v0.1.0-preview.11",
+      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/HotUpdate#hotupdate-v0.1.0-preview.12",
       "depth": 0,
       "source": "git",
       "dependencies": {
@@ -121,27 +121,28 @@
         "com.unity.modules.jsonserialize": "1.0.0",
         "com.unity.modules.unitywebrequest": "1.0.0"
       },
-      "hash": "ac41213106baede02b5ed0279fd55922580cb69c"
+      "hash": "26d6029806ea2dcaa7d2e594a51c9f4e64e882c0"
     },
     "com.gonglei.ggframework.gghotupdate.editor": {
-      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/HotUpdate.Editor#hotupdate-editor-v0.1.0-preview.11",
+      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/HotUpdate.Editor#hotupdate-editor-v0.1.0-preview.12",
       "depth": 0,
       "source": "git",
       "dependencies": {
+        "com.unity.nuget.mono-cecil": "1.11.6",
         "com.unity.nuget.newtonsoft-json": "3.2.2",
-        "com.gonglei.ggframework.gghotupdate": "0.1.0-preview.11"
+        "com.gonglei.ggframework.gghotupdate": "0.1.0-preview.12"
       },
-      "hash": "ac41213106baede02b5ed0279fd55922580cb69c"
+      "hash": "26d6029806ea2dcaa7d2e594a51c9f4e64e882c0"
     },
     "com.gonglei.ggframework.gghotupdate.tolua": {
-      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/HotUpdate.ToLua#hotupdate-tolua-v0.1.0-preview.11",
+      "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/HotUpdate.ToLua#hotupdate-tolua-v0.1.0-preview.12",
       "depth": 0,
       "source": "git",
       "dependencies": {
-        "com.gonglei.ggframework.gghotupdate": "0.1.0-preview.11",
+        "com.gonglei.ggframework.gghotupdate": "0.1.0-preview.12",
         "com.gonglei.ggframework.gglua": "0.1.0-preview.1"
       },
-      "hash": "ac41213106baede02b5ed0279fd55922580cb69c"
+      "hash": "26d6029806ea2dcaa7d2e594a51c9f4e64e882c0"
     },
     "com.gonglei.ggframework.gglua": {
       "version": "https://github.com/gonglei007/GGFramework-GGResource.git?path=/Lua#lua-v0.1.0-preview.1",
@@ -433,7 +434,7 @@
     },
     "com.unity.nuget.mono-cecil": {
       "version": "1.11.6",
-      "depth": 2,
+      "depth": 1,
       "source": "registry",
       "dependencies": {},
       "url": "https://packages.unity.com"

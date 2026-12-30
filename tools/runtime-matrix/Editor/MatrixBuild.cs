@@ -34,6 +34,17 @@ public static class MatrixBuild
         var stripped = HybridCLR.SettingsUtil.GetAssembliesPostIl2CppStripDir(target);
         Directory.CreateDirectory("Assets/Resources");
         File.Copy(Path.Combine(stripped, "mscorlib.dll"), "Assets/Resources/MatrixMetadata.bytes", true);
+        var contract = new HybridContract {
+            target = target.ToString(), hybridVersion = "10.0.0", strippedDirectory = stripped,
+            bridgeFile = Path.Combine(HybridCLR.SettingsUtil.GeneratedCppDir, "MethodBridge.inc"),
+            genericFile = "Assets/" + HybridCLR.Settings.HybridCLRSettings.instance.outputAOTGenericReferenceFile,
+            assemblies = new[] { "MatrixMath", "MatrixRules" }, metadata = new[] { "mscorlib" },
+            entryType = "MatrixEntry", entryMethod = "Grant", returnType = "System.Int32",
+            parameters = new[] { "System.Int32" }
+        };
+        string host = contract.Fingerprint();
+        File.WriteAllText(output + "/host.txt", host);
+        File.WriteAllText("Assets/Resources/MatrixHost.txt", host);
         AssetDatabase.Refresh();
 #endif
         var source = output + "/Input";
@@ -64,10 +75,40 @@ public static class MatrixBuild
                 extraScriptingDefines = n == 2 ? new[] { "DOUBLE_REWARD" } : Array.Empty<string>() };
             PlayerBuildInterface.CompilePlayerScripts(settings,dir);
             Directory.CreateDirectory(source + "/code");
-            File.Copy(dir + "/MatrixRules.dll",source + "/code/MatrixRules.dll.bytes",true);
+            foreach (var name in contract.assemblies)
+                File.Copy(dir + "/" + name + ".dll", source + "/code/" + name + ".dll.bytes", true);
+            profile.hybrid = contract;
+            profile.host = host;
             profile.runtime = "HybridCLR";
             profile.activation = "NextLaunch";
-            profile.groups = profile.groups.Append(Rule("code","MatrixRules.dll.bytes")).ToArray();
+            profile.groups = profile.groups.Append(Rule("code","*.dll.bytes")).ToArray();
+            if (n == 1)
+            {
+                void Reject(string reason, Action<HybridContract> mutate, bool rebind = false)
+                {
+                    var copy = JsonUtility.FromJson<ReleaseProfile>(JsonUtility.ToJson(profile));
+                    mutate(copy.hybrid);
+                    try
+                    {
+                        if (rebind) copy.host = copy.hybrid.Fingerprint();
+                        ReleasePublisher.Preview(copy);
+                    }
+                    catch (InvalidDataException e) when (e.Message.Contains(reason)) { return; }
+                    throw new Exception("Missing publisher gate: " + reason);
+                }
+                Reject("target", c => c.target = "Wrong");
+                Reject("missing AOT", c => c.metadata = new[] { "Missing" });
+                Reject("missing or empty", c => c.bridgeFile += ".missing");
+                Reject("missing or empty", c => c.genericFile += ".missing");
+                Reject("Player contract", c => c.hybridVersion += "-other");
+                Reject("out-of-order", c => Array.Reverse(c.assemblies), true);
+                Reject("entry signature", c => c.parameters[0] = "System.String", true);
+                string first = source + "/code/MatrixMath.dll.bytes";
+                File.Copy(dir + "/MatrixRules.dll", first, true);
+                try { Reject("DLL identity", _ => { }); }
+                finally { File.Copy(dir + "/MatrixMath.dll", first, true); }
+                Debug.Log("MATRIX CONTRACT PASS " + target);
+            }
 #endif
             ReleasePublisher.PublishProfile(profile, ReleasePublisher.Preview(profile));
         }

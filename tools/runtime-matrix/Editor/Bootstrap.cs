@@ -14,7 +14,7 @@ public static class Bootstrap
             ScriptingImplementation.IL2CPP);
         var config = HybridCLRSettings.instance;
         config.enable = true;
-        config.hotUpdateAssemblies = new[] { "MatrixRules" };
+        config.hotUpdateAssemblies = new[] { "MatrixMath", "MatrixRules" };
         HybridCLRSettings.Save();
         var installer = new InstallerController();
         if (!installer.HasInstalledHybridCLR())

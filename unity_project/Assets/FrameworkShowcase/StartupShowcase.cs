@@ -381,7 +381,7 @@ namespace GGFramework.Demo
                 if (settings.Environment == "protected")
                 {
                     var policy = settings.Protection;
-                    var root = Path.Combine(Application.persistentDataPath, "GGFrameworkProtected", policy.channel, policy.platform);
+                    var root = ReleaseExercise.ProtectedRoot(Path.Combine(Application.persistentDataPath, "GGFrameworkProtected", policy.channel, policy.platform));
                     await updateGate.WaitAsync(context.CancellationToken);
                     try
                     {

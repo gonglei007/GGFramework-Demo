@@ -1,4 +1,4 @@
-"""Sign fixture releases with an ephemeral key and assert three isolated Player starts."""
+"""Sign fixture releases with an ephemeral key and assert isolated Player starts."""
 import argparse
 import os
 import base64
@@ -46,7 +46,10 @@ if runtime != expected:
     raise ValueError(f"Expected {expected}, got {runtime}")
 for i, s in enumerate(releases, 1):
     plan(origin, "release-sets", f"v{i}")
-    if s["host"] != "matrix-" + target or s["runtime"] != runtime:
+    host = (output / "host.txt").read_text().strip() if runtime == "HybridCLR" else "matrix-" + target
+    if runtime == "HybridCLR" and (not host.startswith("hybrid-") or len(host) != 71):
+        raise ValueError("Missing Player fingerprint")
+    if s["host"] != host or s["runtime"] != runtime:
         raise ValueError("Unexpected host or runtime")
     if s["activation"] != ("NextLaunch" if runtime == "HybridCLR" else "Immediate"):
         raise ValueError("Unexpected activation")
@@ -92,13 +95,20 @@ with tempfile.TemporaryDirectory(dir=output) as temp:
         (sets / f"v{i}.grant").write_bytes(proof)
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=str(origin)))
     Thread(target=server.serve_forever, daemon=True).start()
-    for phase in ["install", "rollback", "reopen"]:
+    phases = ["install", "rollback", "reopen"]
+    if runtime == "HybridCLR":
+        separate = root / "fault-case"
+        separate.mkdir()
+        (separate / "keys.json").write_text(json.dumps(policy))
+        phases = ["install", "arm", "rollback", "reopen", "fault", "recover"]
+    for phase in phases:
+        state = separate if phase in ("arm", "fault", "recover") else root
         log = output / (phase + ".log")
         if phase == "rollback":
             server.shutdown()
             server.server_close()
         result = subprocess.run([str(output / "Player/Matrix.exe"), "-batchmode", "-nographics",
-                                 "-logFile", str(log), "--matrix", str(root),
+                                 "-logFile", str(log), "--matrix", str(state),
                                  f"http://127.0.0.1:{server.server_port}/release-sets/", phase],
                                 timeout=300, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         marker = f"MATRIX PASS {runtime} {phase}"

@@ -8,7 +8,7 @@
 
 先在 **角色背包** 查看当前装备，或从底栏进入[空港补给站](documents/config-shop.md)切换货架、试购补给，或前往[星辉试射场](documents/effects-showcase.md)点击靶心，体验冲击波与镜头震动。选择右上角的 **开发者工具** 可查看图标批次、对象复用和操作记录。
 
-[热更新 preview.11 预发布版](tools/runtime-matrix/README.md) · 主 Demo 验证 ToLua，隔离工程验证纯资源和 HybridCLR。通过 UPM 直接引用已发布的版本标签。
+[热更新 preview.12 运行时矩阵](tools/runtime-matrix/README.md) · 主 Demo 验证 ToLua，隔离工程验证纯资源和 HybridCLR。
 
 [内存与显存监控](documents/memory-monitor.md) · 查看九个模块的预算和 Windows 进程显存，运行托管数组与 GPU 渲染纹理压测。
 
@@ -16,7 +16,7 @@
 
 [热更新 preview.9 本地验收](documents/hot-release.md#preview9-本地验收)覆盖新安装灰度分流、签名包内基线、临时 I/O 失败后的整体恢复、镜像批量缺件和 Lua 提交前验证。
 
-Demo 通过 UPM 直接引用 [GGHotUpdate](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.11)、 [GGHotUpdate.Editor](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.11) 和 [GGHotUpdate.ToLua](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-tolua-v0.1.0-preview.11) 的 preview.11 标签。首次打开工程需要能访问 GitHub。[preview.8 历史验收](documents/hot-release.md#preview8-验收)覆盖启动确认、主镜像故障和撤回双写失败。
+UPM 将 GGHotUpdate、Editor 和 ToLua 三个 preview.12 包固定到 [GGResource 26d6029](https://github.com/gonglei007/GGFramework-GGResource/commit/26d6029806ea2dcaa7d2e594a51c9f4e64e882c0)。单独克隆 Demo 即可打开，无需本地打包。[可选运行时与本地联调](documents/hot-release.md)提供详细步骤。当前使用 [GGHotUpdate](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.12)、 [GGHotUpdate.Editor](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.12) 和 [GGHotUpdate.ToLua](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-tolua-v0.1.0-preview.12) 的 preview.12 标签。首次打开工程需要能访问 GitHub。[preview.8 历史验收](documents/hot-release.md#preview8-验收)覆盖启动确认、主镜像故障和撤回双写失败。
 
 [热更新 preview.7 验证](documents/hot-release.md#preview7-生产保护验证)记录了启动隔离、撤回恢复和健康版本保留。Transport 仍使用 preview.6。[在线体验](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html) · [查看双图](#基础与资源)
 

@@ -50,6 +50,9 @@ namespace GGFramework.Demo
             error is FormatException || error is InvalidOperationException || error is Newtonsoft.Json.JsonException
                 ? ReleaseFailureKind.InvalidContent : ReleaseFailureKind.Unknown;
 
+        internal static string ProtectedRoot(string root) => Path.Combine(root, RewardContent.Adapter.Runtime,
+            RewardContent.Adapter.Host, RewardContent.Adapter.Mode.ToString());
+
         // The production-shaped path takes only pinned public keys. It never signs a response.
         internal static async Task<(string Version, string Text, int Coins, int Reward)> LoadProtectedAsync(
             Uri endpoint, string root, ReleaseProtection policy, bool allowFallback, int retries,
@@ -58,7 +61,7 @@ namespace GGFramework.Demo
         {
             var manager = new HotUpdateManager<RewardContent>(root, "1.2.3", new[] { "table", "bundle", "asset" },
                 (files, _) => Task.FromResult(RewardContent.Open(files)), null, policy,
-                e => Debug.Log($"GGHotUpdate {e.Stage} {e.Version} {e.Reason} bytes={e.PayloadBytes} retries={e.Retries} ms={e.TransferMilliseconds} switches={e.MirrorSwitches}"));
+                e => Debug.Log($"GGHotUpdate {e.Stage} {e.Version} {e.Reason} bytes={e.PayloadBytes} retries={e.Retries} ms={e.TransferMilliseconds} switches={e.MirrorSwitches}"), RewardContent.Adapter);
             manager.ClassifyFactoryError = ClassifyContent;
             try
             {
@@ -66,7 +69,11 @@ namespace GGFramework.Demo
                 // recovery, and explicit caller cancellation must never trigger a fallback.
                 var options = new UpdateOptions { Retries = retries, SessionTimeoutSeconds = timeoutSeconds,
                     RestoreOnStaleGrant = allowFallback };
-                try { await manager.UpdateAsync(endpoint, options, token); }
+                try
+                {
+                    if (await manager.UpdateAsync(endpoint, options, token) == UpdateStatus.Incompatible)
+                        throw new InvalidOperationException("Incompatible protected release");
+                }
                 catch (IOException) when (allowFallback && manager.Active != null) { }
                 catch (IOException) when (allowFallback && manager.PersistenceError == null && !policy.requireOnline)
                 {
@@ -145,24 +152,26 @@ namespace GGFramework.Demo
             string Dir(string scenario) => Path.Combine(root, scenario);
             HotUpdateManager<RewardContent> Open(string scenario) => new HotUpdateManager<RewardContent>(
                 Dir(scenario), "1.2.3", new[] { "table", "bundle", "asset" },
-                (view, _) => Task.FromResult(RewardContent.Open(view)), null, policy, e => { events.Add(e.Stage); transferred += e.PayloadBytes; });
+                (view, _) => Task.FromResult(RewardContent.Open(view)), null, policy, e => { events.Add(e.Stage); transferred += e.PayloadBytes; }, RewardContent.Adapter);
             async Task<string> GrantAsync(string id, int sequence, string[] withdrawn = null, int rollout = 100,
-                string channel = "qa", int validity = 3600, string platform = "demo", bool stable = false, ReleaseInfo lua = null, bool bind = false)
+                string channel = "qa", int validity = 3600, string platform = "demo", bool stable = false, ReleaseInfo lua = null)
             {
                 var file = Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles", "Releases", "release-sets", (id == "v3" ? "v1" : id) + ".json");
                 var set = JsonUtility.FromJson<ReleaseSet>(File.ReadAllText(file));
                 set.version = id;
-                if (bind)
+                void Bind(ReleaseSet target)
                 {
-                    set.runtime = "ToLua";
-                    set.host = "showcase-1";
-                    set.activation = "Immediate";
+                    target.runtime = RewardContent.Adapter.Runtime;
+                    target.host = RewardContent.Adapter.Host;
+                    target.activation = RewardContent.Adapter.Mode.ToString();
                 }
+                Bind(set);
                 var baseUrl = new Uri(server + "hot-update/releases/release-sets/");
                 foreach (var group in set.groups)
                     group.dataUrlList = group.dataUrlList.Select(x => new Uri(baseUrl, x).AbsoluteUri).ToArray();
                 var baseline = stable ? JsonUtility.FromJson<ReleaseSet>(File.ReadAllText(
                     Path.Combine(Path.GetDirectoryName(file), "v1.json"))) : null;
+                if (baseline != null) Bind(baseline);
                 if (baseline != null)
                     foreach (var group in baseline.groups)
                         group.dataUrlList = group.dataUrlList.Select(x => new Uri(baseUrl, x).AbsoluteUri).ToArray();
@@ -201,7 +210,7 @@ namespace GGFramework.Demo
             {
                 foreach (int n in new[] { 1, 2 })
                 {
-                    if (await Install(mounted, await GrantAsync("v" + n, n, bind: true)) != UpdateStatus.Installed ||
+                    if (await Install(mounted, await GrantAsync("v" + n, n)) != UpdateStatus.Installed ||
                         !mounted.Active.Runtime.Matches(n)) throw new InvalidDataException("Bound Lua activation");
                     mounted.ConfirmHealthy();
                 }
@@ -294,7 +303,7 @@ namespace GGFramework.Demo
             }
             using (var next = new HotUpdateManager<RewardContent>(Dir("mixed-failure"), "1.2.3",
                 new[] { "table", "bundle", "asset" }, (view, _) => view.Version == "v1"
-                    ? throw new IOException("Temporary v1 IO") : Task.FromResult(RewardContent.Open(view)), null, policy))
+                    ? throw new IOException("Temporary v1 IO") : Task.FromResult(RewardContent.Open(view)), null, policy, null, RewardContent.Adapter))
             {
                 if (await Install(next, await GrantAsync("v3", 3)) != UpdateStatus.Installed ||
                     !(next.RecoveryError is AggregateException)) throw new InvalidDataException("Expected two failed restores");
@@ -354,7 +363,7 @@ namespace GGFramework.Demo
             }
             using (var interrupted = new HotUpdateManager<RewardContent>(Dir("temporary-io"), "1.2.3",
                 new[] { "table", "bundle", "asset" }, (view, _) => view.Version == "v1"
-                    ? throw new IOException("Temporary factory error") : Task.FromResult(RewardContent.Open(view)), null, policy))
+                    ? throw new IOException("Temporary factory error") : Task.FromResult(RewardContent.Open(view)), null, policy, null, RewardContent.Adapter))
             {
                 if (await Install(interrupted, b) != UpdateStatus.Installed || !(interrupted.RecoveryError is IOException))
                     throw new InvalidDataException("Missing transient recovery failure");
@@ -569,7 +578,7 @@ namespace GGFramework.Demo
             {
                 using var m = new HotUpdateManager<RewardContent>(Dir("classified"), "1.2.3", new[] { "table", "bundle", "asset" },
                     (view, _) => view.Version == "v2" ? throw new FormatException("Invalid business data")
-                        : Task.FromResult(RewardContent.Open(view)), null, policy, e => events.Add(e.Stage))
+                        : Task.FromResult(RewardContent.Open(view)), null, policy, e => events.Add(e.Stage), RewardContent.Adapter)
                     { ClassifyFactoryError = ClassifyContent };
                 if (attempt == 0)
                 {

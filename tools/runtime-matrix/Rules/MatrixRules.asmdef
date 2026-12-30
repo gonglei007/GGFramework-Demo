@@ -1,1 +1,1 @@
-{"name":"MatrixRules","autoReferenced":false}
+{"name":"MatrixRules","autoReferenced":false,"references":["MatrixMath"]}

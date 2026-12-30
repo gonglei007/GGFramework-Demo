@@ -36,7 +36,8 @@ public static class MatrixPlayer
             host = "matrix-Android";
 #endif
 #if GG_HYBRID
-            var binding = new HybridCode(host, new[] { "MatrixRules" }, "MatrixEntry",
+            host = Resources.Load<TextAsset>("MatrixHost").text;
+            var binding = new HybridCode(host, new[] { "MatrixMath", "MatrixRules" }, "MatrixEntry",
                 () => new[] { Resources.Load<TextAsset>("MatrixMetadata").bytes });
             var groups = new[] { "table", "bundle", "code" };
 #else
@@ -56,7 +57,7 @@ public static class MatrixPlayer
 #if GG_HYBRID
                     var code = binding.Open(view);
                     content.Code = code;
-                    content.Grant = (int)code.Entry.GetMethod("Grant").Invoke(null, new object[] { 7 });
+                    content.Grant = (int)code.Entry.GetMethod("Grant").Invoke(null, new object[] { phase == "fault" ? -1 : 7 });
 #else
                     content.Grant = 7;
 #endif
@@ -75,7 +76,16 @@ public static class MatrixPlayer
                     value.Payload == "Bundle v" + n && value.Grant == (binding.Runtime == "None" ? 7 : 7*n),
                     "Mixed content or wrong rule at " + active.Files.Version + ": " + value.Grant);
             }
-            if (phase == "install")
+            if (phase == "fault")
+            {
+                bool rejected = false;
+                try { await manager.RestoreAsync(); }
+                catch (InvalidOperationException error) when (error.InnerException is InvalidDataException &&
+                    error.ToString().Contains("Injected entry failure")) { rejected = true; }
+                Require(rejected && binding.RequiresRestart && manager.Active == null &&
+                    !manager.HasQueuedRelease, "Failed DLL must require restart and leave no queued candidate");
+            }
+            else if (phase == "install" || phase == "arm")
             {
                 Require(await manager.UpdateAsync(new Uri(endpoint + "v1.grant")) == UpdateStatus.Installed, "Install");
                 Verify(1);

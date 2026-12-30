@@ -1,7 +1,7 @@
 # 新版 GGUI 体验
 
 1. 打开 `unity_project`，运行体验大厅场景 `Assets/FrameworkShowcase/Scenes/FrameworkShowcase.unity`。
-2. 在「开始体验」点击「新版 GGUI · UGUI 体验」。也可以直接打开同目录下的 `UguiDemo.unity`。
+2. 在晴空港底栏点击「UI 体验」。也可以直接打开同目录下的 `UguiDemo.unity`。
 3. 打开页面所属窗口，再切到详情页。返回首页后试用模态框、加载进度和等待提示。
 4. 点击右上角的 **Back to startup** 回到 ClientStartup，可重新选择离线或联机进入大厅。
 

@@ -6,6 +6,10 @@
 
 使用 Unity **6000.7.0f1** 打开 `unity_project`。运行 **GGFramework → Demo → Play Showcase**，首次进入时菜单会生成示例 Bundle。直接打开 `Assets/FrameworkShowcase/Scenes/ClientStartup.unity` 前，请先运行 **Build Sample Bundles**。
 
+默认进入「云海航线」。选择 **离线探索** 或 **联机探索**，点击 **启程**，也可以按 Enter。启动时显示真实阶段进度，可中途取消。进入大厅后从底栏 **全部模块** 打开各个示例。[航标巡游和奖励说明](showcase-guide.md)
+
+右上角的 **开发者工具** 保留原有的英文操作，下面提及的英文启动按钮都在这里。按 Esc 关闭工具面板。
+
 | 操作 | 预期结果 |
 | --- | --- |
 | **Start offline · activate v2** | 执行本机资源示例并跳过游戏服认证。大厅接收从真实 AssetBundle 读取的 v2 数据，并在离开时释放。 |
@@ -16,7 +20,7 @@
 | **Hold a callback → Cancel → Retry from start → Deliver the old callback** | 第一次准备好数据后点取消，旧资源立即释放。重试会准备自己的数据，迟到的旧回调显示为已丢弃。点 **Continue the current attempt** 后，大厅只接收重试的数据。 |
 | **Hold an online login response → Cancel → Retry from start → Deliver the old callback** | 每次等待 `Online login response held` 再继续操作。旧会话在取消时释放，收到迟到的成功响应后仍保持退出。继续当前尝试后，大厅只接收重试会话。 |
 
-Windows x64 Player 通过 **Build Windows Showcase** 构建。直接运行 `GGFrameworkDemo.exe` 即可打开 ClientStartup，已有的 `--startup` 用法也会进入同一场景。离线和联机成功后都进入同一大厅，交接完成后启动场景卸载。大厅中的 **返回客户端启动** 可重新选择模式。
+Windows x64 Player 通过 **Build Windows Showcase** 构建。直接运行 `GGFrameworkDemo.exe` 即可打开 ClientStartup，已有的 `--startup` 用法也会进入同一场景。离线和联机成功后都进入同一大厅，交接完成后启动场景卸载。大厅中的 **返回启动页** 可重新选择模式。
 
 ClientStartup 运行阶段、管理交接资源并隔离旧尝试。Demo 提供回环服务、热更适配和大厅跳转，每次尝试使用独立的临时版本目录。选择联机时，Demo 才创建包含 GGUser 认证阶段的流程；进入大厅后由交接对象持有该会话。已发布的 [ClientStartup `v0.1.0-preview.1`](https://github.com/gonglei007/GGFramework-GGClient/releases/tag/v0.1.0-preview.1) 对应上一轮启动体验。
 
@@ -26,7 +30,7 @@ ClientStartup 运行阶段、管理交接资源并隔离旧尝试。Demo 提供�
 
 | 启动前的选择 | 启动后观察什么 |
 |---|---|
-| **Next start · limit** 选 1、2 或 4 | 启动页显示调度方式、完成数、并发峰值、持有数与每项状态。进入大厅后在「开始体验」查看交接摘要。 |
+| **Next start · limit** 选 1、2 或 4 | 启动页显示调度方式、完成数、并发峰值、持有数与每项状态。进入大厅后在「全部模块」查看交接摘要。 |
 | 选 **2**，勾选 **Hold after 2** | 进度停在 2/5，持有 2 项，另有 2 项占用名额，最后 1 项等待。点 **Resume preload** 继续。 |
 | **Fail home once** | 模拟缺少必要的首页资料，启动失败并释放本次资源。点 **Retry from start**，新尝试重新读取并交接。 |
 | **Skip shop once** | 模拟商店表缺失。处理完 5 项后持有 4 项，商店显示 `deferred`。进大厅打开「配置 / 商店」，按需读取 V1。 |
@@ -48,8 +52,8 @@ ClientStartup 运行阶段、管理交接资源并隔离旧尝试。Demo 提供�
 
 Demo 的 [manifest](../unity_project/Packages/manifest.json) 和 [UPM 锁文件](../unity_project/Packages/packages-lock.json) 已固定 [unity-v0.1.0-preview.1](https://github.com/gonglei007/CsAsync/releases/tag/unity-v0.1.0-preview.1)，对应 [ea1a653](https://github.com/gonglei007/CsAsync/commit/ea1a65365a822fab68c40e3d864da93a4cb1dd8a)。原离线、联机和模块直达入口保持原有流程。
 
-1. 在启动页选择 **Start offline + CsAsync · serial tasks**。GGClient 仍负责更新、取消、失败清理和大厅交接。初始化阶段额外用 Waterfall 串行读取 Config、校验初始金币、生成大厅摘要。当前配置的初始金币为 128，展示值独立于热更和账号余额。
-2. 大厅自动打开 **CsAsync 编排**。从其他模式进入时也可在 **开始体验** 或左侧标签打开。点击 **并行加载 4 项资源**，观察最多两个任务同时占用名额。页面文本、Config、StartupSettings、EffectRecipes 都来自真实的本地 Resources，结果按输入顺序发布。任务在交付前额外等待 350 毫秒，方便观察名额变化，计数包含等待交付的任务。
+1. 在启动页的 **开发者工具** 选择 **Start offline + CsAsync · serial tasks**。GGClient 仍负责更新、取消、失败清理和大厅交接。初始化阶段额外用 Waterfall 串行读取 Config、校验初始金币、生成大厅摘要。当前配置的初始金币为 128，展示值独立于热更和账号余额。
+2. 大厅自动打开 **CsAsync 编排**。从其他模式进入时也可在 **全部模块** 或左侧标签打开。点击 **并行加载 4 项资源**，观察最多两个任务同时占用名额。页面文本、Config、StartupSettings、EffectRecipes 都来自真实的本地 Resources，结果按输入顺序发布。任务在交付前额外等待 350 毫秒，方便观察名额变化，计数包含等待交付的任务。
 3. 点击 **暂留首批回调**，等待显示 2/4，再按 **切换主页 / 背包，取消旧批次并重新加载**。GGUI 切页时 GGClient 释放旧页面的子作用域，取消等待，并放行被暂留的回调。旧批次有 2 项未启动、2 个迟到结果、0 次界面写入。新批次只在 Unity 主线程写入一次，面板显示更新线程与主线程编号。切到其他体验标签也会取消未完批次。
 4. 通过 **GGFramework → Demo → Run Startup Smoke Tests** 或 Windows Player 的 `--showcase-startup --showcase-output <目录>` 运行回归。在报告中查找六条 `PASS: CsAsync`。完整依赖下 CI 要求每条恰好出现一次。
 
@@ -65,12 +69,12 @@ https://github.com/gonglei007/CsAsync.git?path=/Packages/com.gonglei.csasync#uni
 
 ## 跨启动热更新
 
-先运行 **GGFramework → Demo → Build Sample Bundles**，再打开 **Play Showcase**。以下按钮面向默认的本机回环服务。普通离线、联机启动使用临时目录。跨启动演练使用独立的 `Application.persistentDataPath/GGDemoResume-v1`，不改受保护的发布目录。
+先运行 **GGFramework → Demo → Build Sample Bundles**，再打开 **Play Showcase**。打开右上角 **开发者工具**，以下按钮面向默认的本机回环服务。普通离线、联机启动使用临时目录。跨启动演练使用独立的 `Application.persistentDataPath/GGDemoResume-v1`，不改受保护的发布目录。
 
 1. 点 **Interrupt v2 at 50%**。首次启动先安装 v1，再更新 v2。回环服务发送额外测试文件的前 256 KiB 后断开连接。等待启动失败提示再退出，此次故意关闭自动重试和降级，以便保留断点。50% 只指这份 512 KiB 文件。
 2. 重开同一程序，点 **Resume v2**。也可在失败后直接点 **Retry from start**。服务端接受 `Range: bytes=262144-`，只传剩余 256 KiB。进度条表示本次传输计划的完成比例，字节数表示本次实际接收量。进入大厅后打开 **异步任务监控**，可核对版本和 Range。
 3. 要观察取消，可在首次下载或续传中点 **Cancel update**，再点 **Resume v2**。取消不进入大厅。重试等待旧写入退出，按已保留的实际字节继续。已经安装 v2 时再次检查不会重复下载。
-4. 用普通启动页的 **Reject corrupt update** 验证失败回滚。允许回退时只交接已验证的 v1 配置表、Bundle 与 Lua。关闭 `allowFallback` 时停在失败页。
+4. 用启动页开发者工具中的 **Reject corrupt update** 验证失败回滚。允许回退时只交接已验证的 v1 配置表、Bundle 与 Lua。关闭 `allowFallback` 时停在失败页。
 
 GGClient 管理整次启动。内置发布集使用 [三个顺序步骤](../unity_project/Assets/FrameworkShowcase/HotUpdate/ReleaseExercise.Sets.cs)，依次恢复本地版本或安装基线、更新候选版本、读取已激活的数据。可选的 CsAsync Waterfall 通过 UnityFlow 在主线程派发，移除包后由协程执行同一组步骤。GGHotUpdate 管理版本选择、差异、校验和提交，GGNetwork Transport 处理 Range。传输重试只在下载层执行，不占用本地资源的四个读取名额。受保护渠道仍在大厅交接后确认健康，外部 Bundle 地址沿用原有接口。
 
@@ -131,7 +135,7 @@ $run = Join-Path $env:TEMP ("gg-resume-" + [guid]::NewGuid())
 
 ## 运行、切场与恢复
 
-在大厅的 **开始体验 → GGClient · 运行、切场与恢复** 打开运行面板。建议先离线体验切场和回退，再联机体验资料请求重试和切换账号。
+在大厅的 **全部模块 → 客户端运行期** 打开运行面板。建议先离线体验切场和回退，再联机体验资料请求重试和切换账号。
 
 | 操作 | 预期结果 |
 | --- | --- |
@@ -148,7 +152,7 @@ $run = Join-Path $env:TEMP ("gg-resume-" + [guid]::NewGuid())
 
 ### 联机恢复
 
-在启动页选择 **Start online · sign in**，进入大厅后打开 **联机恢复**。启动交接的 GGUser 会话首次读资料成功后，大厅自动连接本地 Pomelo 服务、订阅积分并同步序号。只需一次登录。服务使用回环地址与临时端口。
+在启动页的 **开发者工具** 选择 **Start online · sign in**，进入大厅后打开 **联机恢复**。启动交接的 GGUser 会话首次读资料成功后，大厅自动连接本地 Pomelo 服务、订阅积分并同步序号。只需一次登录。服务使用回环地址与临时端口。
 
 | 操作 | 应看到的变化 |
 | --- | --- |

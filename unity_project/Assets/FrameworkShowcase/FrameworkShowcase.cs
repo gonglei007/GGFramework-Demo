@@ -290,6 +290,7 @@ namespace GGFramework.Demo
 
         private void OnDestroy()
         {
+            sky?.Dispose();
             try { Shutdown(); }
             catch (AggregateException error) { Debug.LogException(error, this); }
         }

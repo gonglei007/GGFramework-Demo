@@ -31,6 +31,7 @@ namespace GGFramework.Demo
             }
             pauseOnBackground = settings.PauseOnBackground;
             retryPolicy = new RetryPolicy(settings.MaxRecoveryRetries, settings.RecoveryDelayMs);
+            ResetJourney();
             accountCard = OwnCard(runtime.SessionContext, "account", $"会话 {++sessionNumber}");
             BindVisiblePage();
             rooms = new ClientFlow<Scene>(runtime.SessionContext);

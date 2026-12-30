@@ -275,15 +275,27 @@ namespace GGFramework.Demo
             finally { loadingHit = false; }
         }
 
+        private void StopHit()
+        {
+            if (lastHit?.IsPlaying != true) return;
+            var id = lastHit.Instance.GetEntityId();
+            lastHit.Stop();
+            hitStatus = $"提前停止并归还实例 {id}。";
+            Log(hitStatus);
+        }
+
+        private void EnsureRecipes()
+        {
+            if (effectCatalog != null || effectCatalogError != null) return;
+            try { effectCatalog = ShowcaseEffectCatalog.Load(); }
+            catch (Exception error) { effectCatalogError = error.Message; }
+        }
+
         private void DrawHitEffects()
         {
             Heading("GGRendering / 2D、摄像机和全屏特效",
                 "播放任意 2D 特效，体验异步读取与实例复用。摄像机动效作用于预览区域，全屏覆盖层作用于整个体验窗口。");
-            if (effectCatalog == null && effectCatalogError == null)
-            {
-                try { effectCatalog = ShowcaseEffectCatalog.Load(); }
-                catch (Exception error) { effectCatalogError = error.Message; }
-            }
+            EnsureRecipes();
             if (effectCatalog == null)
             {
                 GUILayout.Label(effectCatalogError, textStyle);
@@ -300,13 +312,7 @@ namespace GGFramework.Demo
             foreach (var recipe in effectCatalog.Recipes)
                 if (recipe.IsPrefab && GUILayout.Button(recipe.Label, buttonStyle)) PlayFromUi(recipe.Id, recipe.Label);
             GUI.enabled = wasEnabled && lastHit?.IsPlaying == true;
-            if (GUILayout.Button("提前停止", buttonStyle))
-            {
-                var id = lastHit.Instance.GetEntityId();
-                lastHit.Stop();
-                hitStatus = $"提前停止并归还实例 {id}。";
-                Log(hitStatus);
-            }
+            if (GUILayout.Button("提前停止", buttonStyle)) StopHit();
             GUI.enabled = wasEnabled && hitScope != null;
             if (GUILayout.Button("卸载特效场景", buttonStyle)) CloseHitScene();
             GUI.enabled = wasEnabled;

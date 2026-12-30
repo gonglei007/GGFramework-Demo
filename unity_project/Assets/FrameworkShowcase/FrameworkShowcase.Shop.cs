@@ -55,6 +55,14 @@ namespace GGFramework.Demo
         {
             contentScroll = Vector2.zero;
             if (tab == selected) return;
+            if (packOpen) LeavePack();
+            if (selected == JourneyTab && travelTarget != null) CancelTravel();
+            immersive = false;
+            if (selected == EffectsTab && rangeOwnsScene)
+            {
+                rangeOwnsScene = false;
+                CloseHitScene();
+            }
             if (selected == ShopTab) ClearShop();
             if (selected == AsyncTab) CancelAsyncPage();
             if (selected == TasksTab) CancelDemonstration();
@@ -76,6 +84,8 @@ namespace GGFramework.Demo
                 return false;
             }
             lastValidCatalog = name;
+            featuredIndex = 0;
+            receipt = null;
             BindShop(pauseAfter: pauseAfter);
             Log(shopStatus);
             return true;

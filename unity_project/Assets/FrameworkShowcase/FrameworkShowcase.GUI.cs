@@ -1,4 +1,5 @@
 using System;
+using static GGFramework.Demo.SkyportUI;
 using GGFramework.Core;
 using UnityEngine;
 using GGFramework.GGUser.Channels;
@@ -11,60 +12,85 @@ namespace GGFramework.Demo
         private int selected;
         private Vector2 contentScroll;
         private Vector2 logScroll;
-        private GUIStyle titleStyle, headingStyle, textStyle, buttonStyle, smallStyle;
+        private GUIStyle headingStyle, textStyle, buttonStyle, smallStyle;
         private Font font;
         private string luaSource = "local coins = 128\nreturn 'Lua reward: ' .. (coins * 2)";
         public string LuaResult { get; private set; } = "尚未执行";
 
         private void PrepareStyles()
         {
-            if (titleStyle != null) return;
-            font = Font.CreateDynamicFontFromOSFont(new[] { "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Arial" }, 16);
-            titleStyle = new GUIStyle(GUI.skin.label) { font = font, fontSize = 27, fontStyle = FontStyle.Bold };
+            if (sky != null) return;
+            sky = new SkyportUI();
+            font = sky.Button.font;
             headingStyle = new GUIStyle(GUI.skin.label) { font = font, fontSize = 21, fontStyle = FontStyle.Bold, wordWrap = true };
             textStyle = new GUIStyle(GUI.skin.label) { font = font, fontSize = 16, wordWrap = true, richText = false };
             smallStyle = new GUIStyle(textStyle) { fontSize = 13 };
-            buttonStyle = new GUIStyle(GUI.skin.button) { font = font, fontSize = 15, padding = new RectOffset(14, 14, 10, 10), wordWrap = true };
+            headingStyle.normal.textColor = Gold;
+            smallStyle.normal.textColor = Mist;
+            textStyle.normal.textColor = Paper;
+            buttonStyle = sky.Button;
+            activeTab = new GUIStyle(buttonStyle) { normal = buttonStyle.active };
         }
 
         private void OnGUI()
         {
             if (!ready) return;
             PrepareStyles();
-            // Maintain readable controls at small Game view sizes, with scrolling for all content.
-            float scale = Mathf.Clamp(Screen.width / 1200f, 0.65f, 1.6f);
-            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
-            float width = Screen.width / scale, height = Screen.height / scale;
-            Fill(new Rect(0, 0, width, height), new Color(0.055f, 0.075f, 0.12f));
-            GUILayout.BeginArea(new Rect(24, 16, width - 48, 70));
-            GUILayout.Label("GGFramework  /  开发者体验大厅", titleStyle);
-            GUILayout.Label("本地运行 · 真实 API · 操作与结果可追踪", smallStyle);
-            GUILayout.EndArea();
-
-            Fill(new Rect(16, 94, 184, height - 110), new Color(0.09f, 0.12f, 0.18f));
-            GUILayout.BeginArea(new Rect(26, 104, 164, height - 130));
-            tabScroll = GUILayout.BeginScrollView(tabScroll);
-            for (int i = 0; i < tabs.Length; i++)
+            sky.Begin(selected == 0 || immersive || packOpen, !packOpen && immersive && selected == JourneyTab && InTraining);
+            try
             {
-                if (i == AsyncTab && Orchestration.AsyncDemo.Provider == null) continue;
-                GUI.backgroundColor = i == selected ? new Color(0.18f, 0.65f, 0.75f) : Color.white;
-                if (GUILayout.Button(tabs[i], buttonStyle)) SelectShowcaseTab(i);
-                GUILayout.Space(6);
+                if (packOpen) DrawPack();
+                else if (selected == 0) DrawHarbor();
+                else if (immersive) DrawDestination();
+                else DrawModule();
             }
-            GUI.backgroundColor = Color.white;
-            GUILayout.EndScrollView();
-            GUILayout.FlexibleSpace();
-            GUILayout.Label($"Core 0.4.0-preview.3\nUnity {Application.unityVersion}\n客户端：{runtime.State}", smallStyle);
-            GUILayout.EndArea();
+            finally { sky.End(); }
+        }
 
-            float logHeight = Mathf.Clamp(height * 0.25f, 125, 210);
-            GUILayout.BeginArea(new Rect(220, 94, width - 244, height - 120 - logHeight));
+        private void DrawModule()
+        {
+            float width = sky.W, height = sky.H;
+            if (sky.Action(new Rect(22, 17, 145, 45), "‹  返回空港") || Escape())
+            {
+                SelectShowcaseTab(0);
+                return;
+            }
+            sky.Text(new Rect(182, 11, width - (HasDestination ? 494 : 362), 54), tabs[selected], sky.Tall ? 19 : 23, Paper, false, true);
+            if (sky.Action(new Rect(width - 174, 17, 152, 45), "全部模块"))
+            {
+                SelectShowcaseTab(0);
+                directory = true;
+                return;
+            }
+            if (HasDestination && sky.Action(new Rect(width - 306, 17, 122, 45), "体验视图"))
+            {
+                OpenDestination(selected);
+                return;
+            }
+            Line(new Vector2(20, 78), new Vector2(width-20, 78), Alpha(Gold, .5f));
+            float left = sky.Tall ? 20 : 234;
+            if (!sky.Tall)
+            {
+                Box(new Rect(18, 96, 195, height-116), new Color32(17, 45, 61, 255), 8);
+                GUILayout.BeginArea(new Rect(26, 106, 179, height-137));
+                tabScroll = GUILayout.BeginScrollView(tabScroll);
+                for (int i = 0; i < tabs.Length; i++)
+                {
+                    if (i == AsyncTab && Orchestration.AsyncDemo.Provider == null) continue;
+                    if (GUILayout.Button(i == 0 ? "空港大厅" : tabs[i], i == selected ? activeTab : buttonStyle))
+                        SelectShowcaseTab(i);
+                }
+                GUILayout.EndScrollView();
+                GUILayout.EndArea();
+            }
+            float logHeight = compactLog ? 53 : Mathf.Clamp(height * .24f, 146, 220);
+            float logY = height - logHeight - 18;
+            GUILayout.BeginArea(new Rect(left, 99, width-left-28, logY-110));
             contentScroll = GUILayout.BeginScrollView(contentScroll);
             try
             {
                 switch (selected)
                 {
-                    case 0: DrawWelcome(); break;
                     case 1: DrawCore(); break;
                     case 2: DrawResources(); break;
                     case 3: DrawNetwork(); break;
@@ -84,27 +110,21 @@ namespace GGFramework.Demo
             }
             finally { GUILayout.EndScrollView(); GUILayout.EndArea(); }
 
-            Fill(new Rect(220, height - logHeight - 16, width - 244, logHeight), new Color(0.08f, 0.105f, 0.16f));
-            GUILayout.BeginArea(new Rect(232, height - logHeight - 8, width - 268, logHeight - 16));
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("操作记录", headingStyle);
-            GUILayout.FlexibleSpace();
-            if (GUILayout.Button("清空", buttonStyle, GUILayout.Width(70))) messages.Clear();
-            GUILayout.EndHorizontal();
+            Box(new Rect(left, logY, width-left-20, logHeight), new Color32(15, 40, 55, 255), 6);
+            sky.Text(new Rect(left+16, logY+5, 170, 42), $"操作记录   {messages.Count}", 17, Gold);
+            if (sky.Action(new Rect(width-234, logY+7, 95, 38), "清空", false, 15)) messages.Clear();
+            if (sky.Action(new Rect(width-127, logY+7, 95, 38), compactLog ? "展开" : "收起", false, 15))
+                compactLog = !compactLog;
+            if (compactLog) return;
+            GUILayout.BeginArea(new Rect(left+14, logY+51, width-left-47, logHeight-60));
             logScroll = GUILayout.BeginScrollView(logScroll);
             foreach (string line in messages) GUILayout.Label(line, smallStyle);
             GUILayout.EndScrollView();
             GUILayout.EndArea();
-            GUI.matrix = Matrix4x4.identity;
         }
 
-        private static void Fill(Rect area, Color color)
-        {
-            Color previous = GUI.color;
-            GUI.color = color;
-            GUI.DrawTexture(area, Texture2D.whiteTexture);
-            GUI.color = previous;
-        }
+        private static void Fill(Rect area, Color color) => Box(area, color);
+
         private void Heading(string title, string explanation)
         {
             GUILayout.Label(title, headingStyle);
@@ -122,27 +142,6 @@ namespace GGFramework.Demo
                 catch (Exception e) { Log("操作失败: " + e.Message); }
             }
             GUI.enabled = previous;
-        }
-        private void DrawWelcome()
-        {
-            if (StartupData?.Preload is { IsDisposed: false } preload)
-            {
-                GUILayout.Label($"{preload.Title} · {PageLoadedContent}", textStyle);
-                GUILayout.Label(preload.Summary + "  " + preload.Details, smallStyle);
-            }
-            Button("GGClient · 运行、切场与恢复", () => SelectShowcaseTab(10));
-            Button("联机恢复 · 验证会话、重连与补拉", () => SelectShowcaseTab(OnlineTab));
-            Button("异步任务监控 · 全局预算、优先级与超时", () => SelectShowcaseTab(TasksTab));
-            if (Orchestration.AsyncDemo.Provider != null)
-                Button("CsAsync · 串行启动、限流加载与切页取消", () => SelectShowcaseTab(AsyncTab));
-            Button("GGData · 配置商店", () => SelectShowcaseTab(ShopTab));
-            Button("返回客户端启动", ShowcaseUguiNavigation.ReturnToStartup);
-            Button("新版 GGUI · UGUI 体验", ShowcaseUguiNavigation.Open);
-            Heading("从一个操作开始，观察框架怎样响应", "建议依次体验：Core → 资源 → HTTP → UI → 用户。每页给出操作顺序与预期结果，下方记录实际回调。");
-            GUILayout.Label("01  Core：发布金币事件，解锁状态转移；取出与归还同一池对象。\n\n02  资源：异步读取本地配置，再次加载命中缓存，释放两个引用。\n\n03  HTTP：成功、业务失败、503、取消与手动重试。\n\n04  UI：主页 → 背包 → 详情窗口 → 返回，观察页面栈与窗口归属。\n\n05  SDK：登录失败后重试、稳定 UID、模拟支付三种结果、登出再登录。\n\n06  Lua：修改计算规则，执行脚本并获取 C# 返回值。", textStyle);
-            GUILayout.Space(16);
-            Button("开始：Core 基础", () => SelectShowcaseTab(1));
-            GUILayout.Label("示例数据与服务仅用于教学。AssetBundle 打包 / 热更新、Pomelo 服务端协议与真实渠道 SDK 的接入边界见仓库体验指南。", smallStyle);
         }
         private void DrawCore()
         {

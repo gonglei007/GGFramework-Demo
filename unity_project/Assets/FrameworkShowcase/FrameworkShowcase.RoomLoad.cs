@@ -150,6 +150,8 @@ namespace GGFramework.Demo
                 return room;
             });
             if (flow != rooms || flow.Current != result) throw new OperationCanceledException();
+            shots = points = lastPoints = 0;
+            travelNotice = null;
             roomLoads[result].View.gameObject.SetActive(true);
             return result;
         }

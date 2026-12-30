@@ -536,8 +536,15 @@ namespace GGFramework.Demo
                 return;
             }
 #endif
-            float width = Mathf.Min(510, Screen.width - 32);
-            GUILayout.BeginArea(new Rect((Screen.width - width) / 2, 45, width, Screen.height - 60), GUI.skin.box);
+            sky ??= new SkyportUI();
+            sky.Begin(true);
+            try { DrawDeparture(); }
+            finally { sky.End(); }
+        }
+
+        private void DrawStartupTools(Rect area)
+        {
+            GUILayout.BeginArea(area);
             scroll = GUILayout.BeginScrollView(scroll);
             GUILayout.Label("<size=24>Client startup</size>", new GUIStyle(GUI.skin.label) { richText = true });
             GUILayout.Label(status);
@@ -581,6 +588,7 @@ namespace GGFramework.Demo
 
         private void OnDestroy()
         {
+            sky?.Dispose();
             onlineFlow?.Dispose();
             offlineFlow?.Dispose();
             current?.Gate?.TrySetResult(true);
@@ -953,6 +961,11 @@ namespace GGFramework.Demo
 #endif
             var args = Environment.GetCommandLineArgs();
 #if UNITY_STANDALONE_WIN
+            if (Array.IndexOf(args, "--showcase-skyport") >= 0)
+            {
+                await VerifySkyportAsync(args);
+                return;
+            }
             if (await RunRestartProbeAsync(args)) return;
 #endif
             if (Array.IndexOf(args, "--showcase-ugui") < 0 && Array.IndexOf(args, "--ugui") >= 0)

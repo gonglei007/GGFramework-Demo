@@ -1,6 +1,12 @@
 # GGFramework-Demo
 
-**Unity 游戏客户端开发者体验大厅**
+**云海航线 · Unity 游戏客户端体验**
+
+[![云海航线启动页，选择离线探索或联机探索](documents/images/skyport/departure.png)](#快速开始)
+
+选择探索模式，启程前往晴空港。依次点亮灯塔、观星台和飞艇，领取一枚金币，再点金币查看 Core 事件记录。[打开体验指南](documents/showcase-guide.md)
+
+先在 **角色背包** 查看当前装备，或从底栏进入[空港补给站](documents/config-shop.md)切换货架、试购补给，或前往[星辉试射场](documents/effects-showcase.md)点击靶心，体验冲击波与镜头震动。选择右上角的 **开发者工具** 可查看图标批次、对象复用和操作记录。
 
 [热更新 preview.11 预发布版](tools/runtime-matrix/README.md) · 主 Demo 验证 ToLua，隔离工程验证纯资源和 HybridCLR。通过 UPM 直接引用已发布的版本标签。
 
@@ -16,11 +22,11 @@ Demo 通过 UPM 直接引用 [GGHotUpdate](https://github.com/gonglei007/GGFrame
 
 [![Demo 公开体验](https://img.shields.io/badge/Demo-%E5%85%AC%E5%BC%80%E4%BD%93%E9%AA%8C-2563eb)](https://github.com/gonglei007/GGFramework-Docs/blob/main/roadmap/package-status.md) [![Unity 6000.7.0f1](https://img.shields.io/badge/Unity-6000.7.0f1-334155)](unity_project/ProjectSettings/ProjectVersion.txt) [![Core v0.4.0-preview.3](https://img.shields.io/badge/Core-v0.4.0--preview.3-2563eb)](https://github.com/gonglei007/GGFramework-Core/tree/v0.4.0-preview.3)
 
-在 Unity 工程里追踪资源释放、断线重连和切场失败回退。从左侧选择模块，按右侧提示操作，在底部「操作记录」查看实际回调。
+在 Unity 工程里追踪资源释放、断线重连和切场失败回退。从晴空港的「全部模块」选择功能页，按页内提示操作，在底部「操作记录」查看实际回调。
 
 **[运行](#快速开始)** · [模块](#体验模块) · [实拍](#功能截图) · [验收](#验证记录) · [源码](#项目导航)
 
-[![Windows Player 开发者体验大厅](documents/images/demo-6000.7/lobby.png)](#快速开始)
+[![晴空港航标巡游和底栏入口](documents/images/skyport/harbor.png)](documents/showcase-guide.md)
 
 **[发布状态](https://github.com/gonglei007/GGFramework-Docs/blob/main/roadmap/package-status.md)**　Demo 随 main 更新。[Unity 6000.7.0f1](unity_project/ProjectSettings/ProjectVersion.txt) 工程使用 [Core v0.4.0-preview.3](unity_project/Packages/manifest.json)，复现时以[锁文件](unity_project/Packages/packages-lock.json)为准。
 
@@ -34,15 +40,15 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 1. 在 Unity Hub 中打开 `GGFramework-Demo/unity_project`，等 Unity Package Manager（UPM）完成导入。
 2. 选择 **GGFramework → Demo → Play Showcase**。缺少示例清单时，菜单会自动构建示例 Bundle。
-3. 点击 **Start offline · activate v2**。示例从本机回环服务获取更新，跳过游戏服认证，使用 v2 数据进入大厅。
+3. 选择 **离线探索 → 启程**，也可以在右上角 **开发者工具** 中点击 **Start offline · activate v2**。示例从本机回环服务获取更新，跳过游戏服认证，使用 v2 数据进入大厅。
 
 [跨模块回归复现](documents/cross-module-regression.md)覆盖重连中结束会话、支付请求重放边界和热更新失败后的可用性。
 
-联机体验选 **Start online · sign in**，由本机回环服务模拟游戏服。要换模式，在大厅「开始体验」页点「返回客户端启动」。
+联机体验选 **联机探索 → 启程**，由本机回环服务模拟游戏服。要换模式，点击大厅右上角「返回启动页」。旧版的启动、取消、重试和故障注入按钮都在「开发者工具」中。
 
 ### 第一次验证
 
-从左侧进入 **资源管理**，观察「当前引用」和下方日志。
+从大厅底栏进入 **全部模块 → 资源管理**，观察「当前引用」和下方日志。
 
 1. 点「加载 / 获取引用」，等加载完成后再点一次。首次异步读取配置，第二次复用缓存。
 2. 点两次「释放一个引用」。第一次释放后仍能读取配置，第二次移除缓存。
@@ -65,13 +71,15 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 [热更新发布管理器](documents/hot-release.md#用-json-发布三组资源) 支持在 Unity 编辑器中预览和发布配置表、Bundle 与 Lua。先运行 `GGFramework/Demo/Build Sample Bundles`，再从 `GGFramework/Demo/Hot Update` 依次打开 v1、v2 配置。
 
-按实际界面找入口。左侧选择功能页，右侧向下滚动可以看到同页的其他示例。
+点底栏「全部模块」查看所有可用功能页。宽屏也可以用左侧栏切换，向下滚动查看其他示例。按 Esc 返回空港。
 
 ### 启动与恢复
 
-在 **开始体验** 页点击 **GGClient · 运行、切场与恢复**。
+从底栏打开 **场景切换**。试试[装备与三发挑战](documents/showcase-guide.md#装备与三发挑战)，在 2/5 处取消一次，再确认启程。用右上角 **开发者工具** 或 **全部模块 → 客户端运行期** 查看 GGClient 的运行、切场与恢复操作。
 
-- **[联机恢复](documents/client-startup-showcase.md#联机恢复)**　启动页选择 **Start online · sign in**，打开「联机恢复」。先推送积分，再模拟后台断线，等服务端序号从 1 变成 3 后回到前台。确认积分从 1 补到 6，再次同步不会重复加分。再试[联机故障注入](documents/client-startup-showcase.md#联机故障注入)，观察两次断线如何共用重试次数，以及登录、支付失败后为何需要手动操作。最后试试[在重连等待时退出大厅、登出或切换账号](documents/client-startup-showcase.md#重连等待时退出或换号)。
+[![训练场实拍，装备星图罗盘后命中靶心](documents/images/skyport/training.png)](documents/showcase-guide.md#装备与三发挑战)
+
+- **[联机恢复](documents/client-startup-showcase.md#联机恢复)**　选择 **联机探索 → 启程**，打开「联机恢复」。先推送积分，再模拟后台断线，等服务端序号从 1 变成 3 后回到前台。确认积分从 1 补到 6，再次同步不会重复加分。再试[联机故障注入](documents/client-startup-showcase.md#联机故障注入)，观察两次断线如何共用重试次数，以及登录、支付失败后为何需要手动操作。最后试试[在重连等待时退出大厅、登出或切换账号](documents/client-startup-showcase.md#重连等待时退出或换号)。
 - **[四类资源作用域](documents/client-startup-showcase.md#四类资源作用域)**　进入背包、返回主页，再进入训练场。模拟切场失败时，共享徽标持有数从 4 增至 5 再回到 4。点「退出账号并留在大厅」，观察新会话继续持有同一枚徽标。
 
 - **[场景资源预加载](documents/client-startup-showcase.md#场景资源预加载)**　进入训练场，选并发 **2** 和「暂留 2/5」，再进补给站。观察两个加载名额与一个排队项，取消后训练场仍可用。勾选「缺少装饰」再试，补给站以 4 份资源接管。移除 CsAsync 后同样可以用协程体验。
@@ -81,11 +89,11 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 ### CsAsync 异步编排（可选）
 
-**[跨启动热更新](documents/client-startup-showcase.md#跨启动热更新)**　在默认启动页点 **Interrupt v2 at 50%**，等下载中断后退出。重开同一程序，点 **Resume v2**，观察剩余字节、Range 和重试次数。进入大厅后可在 **异步任务监控** 查看交接的版本和执行方式。移除 CsAsync 后保留协程路径。
+**[跨启动热更新](documents/client-startup-showcase.md#跨启动热更新)**　在启动页打开 **开发者工具**，点 **Interrupt v2 at 50%**，等下载中断后退出。重开同一程序，点 **Resume v2**，观察剩余字节、Range 和重试次数。进入大厅后可在 **异步任务监控** 查看交接的版本和执行方式。移除 CsAsync 后保留协程路径。
 
 普通离线和联机启动都会[预加载 5 项大厅资源](documents/client-startup-showcase.md#大厅资源预加载)。选并发 **2**，勾选 **Hold after 2**，观察进度、取消和重试。试用 **Fail home once** 或 **Skip shop once**，对比必要项失败与可选项降级。移除 CsAsync 后自动切换为协程。
 
-在启动页选择 **Start offline + CsAsync · serial tasks**，观察配置读取、校验和大厅交接。进入 **CsAsync 编排** 后点击 **暂留首批回调**，等两个名额占满再切页。新页按顺序显示 4 项资源，旧页的 2 个迟到回调不会写入 UI。[安装、原理与验证](documents/client-startup-showcase.md#csasync-异步编排)
+在启动页打开 **开发者工具**，选择 **Start offline + CsAsync · serial tasks**，观察配置读取、校验和大厅交接。进入 **CsAsync 编排** 后点击 **暂留首批回调**，等两个名额占满再切页。新页按顺序显示 4 项资源，旧页的 2 个迟到回调不会写入 UI。[安装、原理与验证](documents/client-startup-showcase.md#csasync-异步编排)
 
 进入大厅的 **[异步任务监控](documents/client-startup-showcase.md#异步任务监控)**，点 **演练并发竞争**，等三个批次出现后点 **放行一项**，观察关键任务优先取得空位。也可以取消排队任务或演练 3 秒超时。两种调度方式都共享 4 个资源读取名额。
 
@@ -125,7 +133,7 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 ### 界面与脚本
 
 - **UI 导航**　进入背包、打开详情窗口再返回主页，观察窗口随页面隐藏。点「启动加载并切页」查看[旧回调隔离](documents/page-generation-showcase.md)。
-- **开始体验**　点击「新版 GGUI · UGUI 体验」，进入[独立 UGUI 场景](documents/ugui-showcase.md)。
+- **晴空港**　从底栏点击「UI 体验」，进入[独立 UGUI 场景](documents/ugui-showcase.md)。
 - **Lua 脚本**　修改金币倍率，执行本地脚本，观察 C# 收到的返回值。[脚本示例](documents/showcase-guide.md#操作与预期结果)
 
 ### 配置商店
@@ -139,7 +147,14 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 ## 功能截图
 
-以下为 Windows Player 运行画面。要查看细节，可点击图片放大。
+以下保留早期 Windows Player 运行画面，功能入口现已迁到「全部模块」。[查看新版大厅](documents/showcase-guide.md)
+
+<details>
+<summary>旧版开发者大厅实拍</summary>
+
+![早期开发者大厅及其功能侧栏](documents/images/demo-6000.7/lobby.png)
+
+</details>
 
 **资源管理 · 引用归零**　[加载两次再释放两次](#第一次验证)，缓存移除，当前引用为 0。
 

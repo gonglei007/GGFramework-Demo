@@ -1,5 +1,47 @@
 # 开发者体验指南
 
+## 云海航线
+
+![晴空港的航标巡游](images/skyport/harbor.png)
+
+1. 运行 **GGFramework → Demo → Play Showcase**，选择离线或联机模式并启程。想复现失败与重试，打开启动页右上角的 **开发者工具**，沿用下文的英文按钮。
+2. 点击发光的航标，按灯塔、观星台、飞艇的顺序走完航线。点 **领取 1 金币** 后，点右上角的金币，查看 Core 事件和记录。若关闭过金币订阅，恢复订阅后再领取。
+3. 航标进度保留到本次大厅退出。切到商店后按 Esc 返回可以继续，每次进入大厅只可领取一次。奖励只影响本地 Core 示例，不写入账号、存档或支付系统。
+4. **全部模块** 打开功能目录。模块内可以收起操作记录，宽屏可用侧栏切换。**UI 体验** 会前往独立的 UGUI 场景，离开当前大厅。
+5. 底栏 **配置商店** 和 **渲染特效** 分别打开[空港补给站](config-shop.md)与[星辉试射场](effects-showcase.md)。用 **开发者工具** 查看底层操作，用 **体验视图** 返回同一模块的游戏界面。
+
+![全部模块入口](images/skyport/modules.png)
+
+### 装备与三发挑战
+
+1. **挑选装备**。在 **配置商店 → 空港集市** 试购星图罗盘，点 **打开背包**。也可以从晴空港底栏打开 **角色背包**。点击物品查看详情，再点 **装备**。再次点开可卸下。Esc 先关详情，再返回原界面。
+2. **出发**。点 **去训练**。候选场景实际完成 2/5 项资源时暂停，点 **确认启程** 交付剩余资源。也可以先从 **场景切换** 进入补给站，再试 **前往训练场 → 取消切换** 或 **模拟切场失败**。两次都应保留补给站，再次启程成功后才卸载旧场景。
+3. **打靶**。点击圆靶，内、中、外圈分别得 10、6、3 分。装备任意物品每次命中再加 2 分。靶外点击不消耗次数，三发后点 **再来一轮**。得分只在本地显示，切换到另一个场景或退出账号时清空。
+4. **查看特效**。在训练场点 **进入试射场**。首次点击靶心按装备的图标类型试射，药剂为命中火花，护盾与水晶为冲击波，星形物品为方向火花。之后可手动选择其他动效。切换装备会重置试射选择。
+
+![飞行员背包与当前装备](images/skyport/inventory.png)
+
+[装备详情](images/skyport/details.png) · [加载到 2/5 时取消或继续](images/skyport/crossing.png) · [训练场实拍](images/skyport/training.png)
+
+[角色背包](../unity_project/Assets/FrameworkShowcase/FrameworkShowcase.FlightPack.cs) 复用 GGUI 的 Inventory 页面和 Details 窗口。背包仅保存物品数据，关闭时归还页面并清空借用的图标引用。[场景切换](../unity_project/Assets/FrameworkShowcase/FrameworkShowcase.Journey.cs) 复用 GGClient 和原有五项场景加载流程。返回空港只切换界面，当前场景由会话继续持有。账号切换后清空背包、装备、得分与场景。**开发者工具** 保留原来的并发、缺少装饰和取消测试。
+
+### Windows Player 实拍复测
+
+运行 **Build Windows Showcase** 后在仓库根目录执行以下 PowerShell 命令。请在有图形设备的 Windows 桌面运行。脚本会进入真实大厅，调用与按钮相同的处理方法，检查点亮顺序、切页保留、订阅关闭和防止重复领奖，还会验证试购超额保护、同 ID 商品隔离、取消后重新上架、试射重播及离开时释放场景，同时覆盖装备、切场取消、失败回退、训练计分及换号清理，共输出 13 张 PNG。请保持窗口可见，空白画面会使验证失败。日志包含 `PASS Voyage`、`PASS Outfitter` 和 `PASS Skyport`，成功退出码为 0。
+
+```powershell
+$out = Join-Path $env:TEMP ("skyport-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $out | Out-Null
+$exe = "./unity_project/output/showcase/GGFrameworkDemo.exe"
+& $exe -force-d3d11 -screen-fullscreen 0 -screen-width 1280 -screen-height 720 --showcase-skyport --showcase-output $out -logFile "$out/player.log" | Out-Null
+```
+
+[主视觉与生成提示词](../art/SkyHarbor.md) · [启动页与进度](../unity_project/Assets/FrameworkShowcase/StartupShowcase.Skyport.cs) · [大厅和航标](../unity_project/Assets/FrameworkShowcase/FrameworkShowcase.Skyport.cs) · [实拍验证](../unity_project/Assets/FrameworkShowcase/SkyportVerification.cs)
+
+## 历史画面
+
+以下是早期的开发者大厅，保留原始截图和当时的操作记录。
+
 ![Windows Player 开发者体验大厅，显示功能侧栏、操作区与操作记录](images/demo-6000.7/lobby.png)
 
 ## 首页实拍

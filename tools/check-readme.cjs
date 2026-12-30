@@ -63,9 +63,19 @@ async function audit(page, url) {
     assert.ok(index >= 0, 'Missing or out of order: ' + text);
     offset = index + text.length;
   }
-  for (const text of ['资源预算 / 队列', 'GGClient · 运行、切场与恢复', '渲染 / 特效', 'e2a7586', '6000.3.13f1']) {
+  for (const text of ['资源预算 / 队列', 'GGClient 的运行、切场与恢复', '渲染 / 特效', 'e2a7586', '6000.3.13f1']) {
     assert.ok(body.includes(text), 'Missing ' + text);
   }
+  // Match the public release links against the same UPM pins the Player uses.
+  const deps = require('../unity_project/Packages/manifest.json').dependencies;
+  for (const pkg of ['gghotupdate', 'gghotupdate.editor', 'gghotupdate.tolua']) {
+    const pin = deps['com.gonglei.ggframework.' + pkg].split('#')[1];
+    assert.match(pin, /^hotupdate(?:-editor|-tolua)?-v[0-9]/);
+    const href = 'https://github.com/gonglei007/GGFramework-GGResource/releases/tag/' + pin;
+    assert.ok(await article.locator('a[href="' + href + '"]').count(), 'Missing release link: ' + pin);
+  }
+  const lobby = article.locator('details').filter({ hasText: '旧版开发者大厅实拍' });
+  if (!await lobby.evaluate(el => el.open)) await lobby.locator('summary').click();
   const gallery = article.locator('img[src*="/demo-6000.7/"]');
   assert.equal(await gallery.count(), shots.length);
   for (const file of shots) {

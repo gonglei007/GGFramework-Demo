@@ -159,6 +159,8 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 [退出后才到的登录回调，会改掉新会话吗](documents/player-middleware.md) · 验证初始化重试、跨线程回调和宿主退出。
 
+[启动失败后，旧请求还能进大厅吗](documents/player-boot.md) · 在 Windows Player 验证启动依赖、重试和两种退出时机。
+
 [图没变，换了来源还要重审吗](documents/editor-candidate.md) · 从候选图复核到 Unity 入库与交付隔离。
 
 [改一张共享贴图，哪些预制体需要重验](documents/editor-delivery.md) · 核对资源依赖、变更范围和交付清单。

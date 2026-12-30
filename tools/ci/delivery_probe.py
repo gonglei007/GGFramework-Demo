@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+from project_release import wait_for_release
 import uuid
 
 PHASES = ("produce", "verify")
@@ -97,6 +98,7 @@ def run_editor(output):
                         "-logFile", str(folder / (phase + ".log"))], cwd=project, check=True, timeout=600,
                        env=dict(os.environ, GG_DELIVERY_RUN=run, GG_DELIVERY_PATH=str(trace),
                                 GG_DELIVERY_PHASE=phase, UNITY_THISISABUILDMACHINE="1"))
+        wait_for_release(project, folder / (phase + ".log"))
         data = json.loads(trace.read_text(encoding="utf-8-sig"))
         validate(data, run, phase, previous)
         live = Path(str(trace) + ".accepted")

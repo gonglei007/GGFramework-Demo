@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+from project_release import wait_for_release
 
 PROTECTION = r'''
             string cross = Environment.GetEnvironmentVariable("GG_UPGRADE_TEST_ROOT");
@@ -122,6 +123,7 @@ def run(project, editor, root, phase, revision):
                                  "-logFile", output / "smoke.log", "-executeMethod",
                                  "GGFramework.Demo.Editor.ShowcaseTools.RunSmokeTests"], env=env, timeout=1800)
         result.check_returncode()
+        wait_for_release(project, output / "smoke.log")
         if report.stat().st_mtime_ns == previous or before != lock.read_bytes():
             raise RuntimeError("Stale report or changed dependency lock")
         for kind in (["state", "download"] if phase in ("baseline", "upgrade") else ["state"]):

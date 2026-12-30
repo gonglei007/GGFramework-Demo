@@ -197,10 +197,14 @@ namespace GGFramework.Demo
             float stalled = Time.realtimeSinceStartup + 40;
             int completed = 0;
             long received = 0;
+            float previous = started;
             while (demo.HotUpdateBusy)
             {
                 var checks = demo.HotUpdateChecks;
                 float now = Time.realtimeSinceStartup;
+                if (now - previous >= 1f)
+                    Debug.Log(FormattableString.Invariant($"[HotFrame] gapMs={(now - previous) * 1000:F0} before={completed} after={checks.Count}"));
+                previous = now;
                 if (now > deadline || now > stalled)
                 {
                     string last = completed == 0 ? "none" : checks[completed - 1];
@@ -224,6 +228,17 @@ namespace GGFramework.Demo
             Action<float> hotProgress, Action<string, int> stage)
         {
             stage?.Invoke("core", passed.Count);
+            // EnteredPlayMode starts this iterator before the first rendered frame.
+            // Keep both cold ticks in the core deadline and its gap measurement.
+            if (Application.isEditor)
+            {
+                double entered = Time.realtimeSinceStartupAsDouble;
+                yield return null;
+                double first = Time.realtimeSinceStartupAsDouble;
+                yield return null;
+                double second = Time.realtimeSinceStartupAsDouble;
+                Debug.Log(FormattableString.Invariant($"[CoreFrame] firstMs={(first - entered) * 1000:F0} secondMs={(second - first) * 1000:F0}"));
+            }
             Check(!demo.ChangeFlow(FrameworkShowcase.Flow.Running), "FSM guard rejects without coins", passed);
             demo.PublishCoin();
             Check(demo.Coins == 1, "Typed event delivers payload", passed);
@@ -243,6 +258,7 @@ namespace GGFramework.Demo
             Check(token && demo.ActiveCount == 1 && demo.InactiveCount == 0 &&
                 pinnedTexture && demo.BudgetTexture("A") == pinnedTexture,
                 "Memory pressure trims idle bytes and preserves pins", passed);
+            double gpuStart = Time.realtimeSinceStartupAsDouble;
             if (demo.RunGpuStress())
             {
                 Check(pinnedTexture && demo.BudgetTexture("A") == pinnedTexture,
@@ -253,6 +269,14 @@ namespace GGFramework.Demo
             demo.ResetBudgetExperience();
             demo.SelectShowcaseTab(0);
             demo.ReleaseToken();
+            if (Application.isEditor)
+            {
+                // Do not mix pending render-target release with dispatcher latency.
+                double submitted = Time.realtimeSinceStartupAsDouble;
+                yield return null;
+                double resumed = Time.realtimeSinceStartupAsDouble;
+                Debug.Log(FormattableString.Invariant($"[CoreFrame] stressMs={(submitted - gpuStart) * 1000:F0} nextMs={(resumed - submitted) * 1000:F0}"));
+            }
             demo.RunBackground();
             demo.RunCoroutine();
             yield return WaitForAsync(demo);

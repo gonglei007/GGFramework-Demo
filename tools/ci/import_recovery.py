@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+from project_release import wait_for_release
 import uuid
 
 
@@ -52,6 +53,7 @@ def run_editor(output):
                         "-logFile", str(folder / (phase + ".log"))], cwd=project,
                        env=dict(os.environ, GG_IMPORT_RUN=run, GG_IMPORT_PATH=str(raw)),
                        timeout=600, check=True)
+        wait_for_release(project, folder / (phase + ".log"))
         data = json.loads(raw.read_text(encoding="utf-8-sig"))
         validate(data, run, phase == "reopen")
         if phase == "recover":

@@ -43,6 +43,7 @@ for ($attempt=1; $attempt -le 3; $attempt++) {
         $process.WaitForExit()
         throw "Unity $Target package import $attempt timed out after 25 minutes"
     }
+    Wait-UnityProjectRelease $project $log
     if ((Get-FileHash -LiteralPath $lock).Hash -ne $hash) {throw 'Package lock changed on import'}
     $missing=@($required | Where-Object {
         # Subpackages from the same Git commit have different UPM cache suffixes.
@@ -52,7 +53,6 @@ for ($attempt=1; $attempt -le 3; $attempt++) {
     })
     Write-Output "$Target package import $attempt, missing $($missing.Count) of $($required.Count) locked Git dependencies"
     if (!$missing.Count -and !$process.ExitCode) {
-        Start-Sleep -Seconds 5
         return
     }
     $upm=Join-Path $project 'Logs/upm.log'

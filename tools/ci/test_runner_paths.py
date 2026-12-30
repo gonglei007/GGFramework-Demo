@@ -177,6 +177,17 @@ class RunnerPaths(unittest.TestCase):
         self.assertEqual(self.preview(), (root, root / 'upm-cache'))
         self.assertFalse(root.exists())
 
+    def test_configured_storage_and_no_system_drive_fallback(self):
+        root = self.base / 'ci storage'
+        config = self.base / '.ggci-location.json'
+        config.write_text(json.dumps(dict(runnerRoot=str(root), cleanupAfterArchive=True)))
+        self.preview(media='unavailable', fail=True)
+        (root / 'archives').mkdir(parents=True)
+        (root / 'upm-cache').mkdir()
+        self.assertEqual(self.preview(media='unavailable'), (root, root / 'upm-cache'))
+        custom = self.base / 'explicit'
+        self.assertEqual(self.preview("-RunnerRoot './explicit'"), (custom, custom / 'upm-cache'))
+
     def test_custom_root_does_not_require_storage_cmdlets(self):
         root = self.base / 'work area'
         self.assertEqual(self.preview("-RunnerRoot './work area'", 'unavailable'),

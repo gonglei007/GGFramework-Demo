@@ -120,7 +120,11 @@ Demo 的 [首次联调](https://github.com/gonglei007/GGFramework-Demo/actions/r
   -PythonExecutable 'C:/Python312/python.exe'
 ```
 
-启动器优先选择 `%USERPROFILE%\.ggci`，其次是 `%LOCALAPPDATA%\.ggci`。它通过 Windows 存储命令确认所在物理盘为 SSD，跳过有目录联接或符号链接的默认路径。若两个位置都不符合条件或无法识别介质，启动器会在注册前停止，提示用 `-RunnerRoot` 指定可信的本地目录。
+可在用户主目录创建 `.ggci-location.json`，例如 `{"runnerRoot":"E:/GG67CI","cleanupAfterArchive":true}`。准备好真实目录 `E:/GG67CI`、`upm-cache` 和权限受限的 `archives` 子目录后，用 `-ShowPaths` 核对。显式 `-RunnerRoot` 和 `-UpmCacheRoot` 优先。配置的磁盘不可用时启动器会报错，不会回退到系统盘。
+
+开启清理后，仅在配置的根目录中处理本次启动的实例。一次性 runner 退出、注销并释放盘符，且工作流成功后，启动器从 GitHub 取回对应尝试的原始证据 ZIP，核对大小和 SHA-256。随后压缩工作区，跳过可再生的 runner 工具、Actions 工具、Unity Library 和 Git 对象缓存。归档按文件逐一核验，整包 SHA-256 写入同名 `.sha256` 文件。原始 ZIP 缺失、归档校验失败、目录仍有注册凭据或盘符占用时保留工作区。私有工作区归档可能包含本地路径和诊断信息，不得公开发布。历史迁移使用 `Save-RunnerWorkspace.ps1 -Full` 全量备份，只有显式加上 `-Cleanup` 才移除原目录。
+
+未配置时，启动器优先选择 `%USERPROFILE%\.ggci`，其次是 `%LOCALAPPDATA%\.ggci`。它通过 Windows 存储命令确认所在物理盘为 SSD，跳过有目录联接或符号链接的默认路径。若两个位置都不符合条件或无法识别介质，启动器会在注册前停止，提示用 `-RunnerRoot` 指定可信的本地目录。
 
 | 用途 | 相对 runner 根目录的位置 | 生命周期 |
 |---|---|---|

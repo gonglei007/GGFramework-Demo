@@ -47,12 +47,34 @@ function Get-DefaultRunnerRoot([bool]$CheckDefaultCache) {
     throw 'No verified SSD in the user profile or LOCALAPPDATA. Specify -RunnerRoot on a trusted local drive.'
 }
 
+# A local preference must not change the defaults for other contributors.
+$preference=Join-Path $HOME '.ggci-location.json'
+$policy=$null
+if (Test-Path -LiteralPath $preference -PathType Leaf) {
+    $policy=Get-Content -LiteralPath $preference -Raw | ConvertFrom-Json
+    if (!$RunnerRoot) {
+        if (![IO.Path]::IsPathFullyQualified([string]$policy.runnerRoot) -or
+            !(Test-Path -LiteralPath $policy.runnerRoot -PathType Container)) {
+            throw 'Configured runner disk unavailable. Check .ggci-location.json or use -RunnerRoot.'
+        }
+        $RunnerRoot=$policy.runnerRoot
+    }
+}
 $root=if ($RunnerRoot) {$PSCmdlet.GetUnresolvedProviderPathFromPSPath($RunnerRoot)} else {Get-DefaultRunnerRoot -CheckDefaultCache (!$UpmCacheRoot)}
 $upmCache=if ($UpmCacheRoot) {$PSCmdlet.GetUnresolvedProviderPathFromPSPath($UpmCacheRoot)} else {Join-Path $root 'upm-cache'}
+$archiveRoot=$null
+if ($policy -and $policy.cleanupAfterArchive -eq $true -and $root -eq $policy.runnerRoot) {
+    $archiveRoot=Join-Path $root 'archives'
+    foreach ($dir in @($root,$archiveRoot,$upmCache)) {
+        if (!(Test-Path -LiteralPath $dir -PathType Container) -or (Get-Item -LiteralPath $dir).LinkTarget) {
+            throw "Configured runner storage missing or redirected: $dir"
+        }
+    }
+}
 if ($PSCmdlet.ParameterSetName -eq 'Preview') {
     $preview=Get-RunnerWorkspacePaths '?:'
     [pscustomobject]@{RunnerRoot=$root;UpmCacheRoot=$upmCache;Work=$preview.Work;
-        HostTemp=$preview.HostTemp;UnityProbeLength=$preview.UnityProbeLength}
+        HostTemp=$preview.HostTemp;UnityProbeLength=$preview.UnityProbeLength;ArchiveRoot=$archiveRoot}
     return
 }
 
@@ -163,4 +185,44 @@ do {
     if ($final.status -ne 'completed') {Start-Sleep -Seconds 5}
 } while ($final.status -ne 'completed' -and [DateTimeOffset]::UtcNow -lt $finishDeadline)
 if ($final.status -ne 'completed' -or $final.conclusion -ne 'success') {throw "Unity CI not successful: $($final.status) / $($final.conclusion)"}
+# Actions has already emptied _temp. Fetch the exact published ZIP first.
+if ($archiveRoot) {
+    if ($final.head_sha -ne $Commit -or $final.run_attempt -ne $target.run_attempt) {
+        throw 'Run identity changed. Workspace retained.'
+    }
+    $listing=Api "repos/$Repository/actions/runs/$($target.id)/artifacts?per_page=100"
+    $artifacts=@($listing.artifacts | Where-Object {
+        $_.name -eq "unity-regression-$Commit" -and !$_.expired -and
+        [datetimeoffset]$_.created_at -ge [datetimeoffset]$final.run_started_at
+    })
+    if ($artifacts.Count -ne 1 -or $listing.total_count -ne @($listing.artifacts).Count) {
+        throw 'No unique evidence for this attempt. Workspace retained.'
+    }
+    $artifact=$artifacts[0]
+    if ($artifact.digest -cnotmatch '^sha256:[0-9a-f]{64}$' -or $artifact.id -notmatch '^\d+$') {
+        throw 'Missing artifact digest. Workspace retained.'
+    }
+    $file=Join-Path $archiveRoot "$($target.id)-$($target.run_attempt)-$($artifact.id).zip"
+    if (Test-Path -LiteralPath $file) {throw 'Existing artifact. Workspace retained.'}
+    $tmp="$file.$([guid]::NewGuid().ToString('N')).partial"
+    $info=[Diagnostics.ProcessStartInfo]::new('gh')
+    $info.UseShellExecute=$false
+    $info.CreateNoWindow=$true
+    $info.RedirectStandardOutput=$true
+    $info.ArgumentList.Add('api')
+    $info.ArgumentList.Add("repos/$Repository/actions/artifacts/$($artifact.id)/zip")
+    $output=[IO.File]::Open($tmp,[IO.FileMode]::CreateNew)
+    try {
+        $download=[Diagnostics.Process]::Start($info)
+        $download.StandardOutput.BaseStream.CopyTo($output)
+        $download.WaitForExit()
+    } finally {$output.Dispose()}
+    if ($download.ExitCode -or (Get-Item -LiteralPath $tmp).Length -ne $artifact.size_in_bytes -or
+        "sha256:$((Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash)" -ne $artifact.digest) {
+        throw 'Artifact verification failed. Workspace retained.'
+    }
+    [IO.File]::Move($tmp,$file)
+    [IO.File]::WriteAllText("$file.sha256",$artifact.digest.Substring(7))
+    & "$PSScriptRoot/Save-RunnerWorkspace.ps1" -RunnerRoot $root -InstanceName (Split-Path $instance -Leaf) -ArchiveRoot $archiveRoot -Cleanup
+}
 Write-Output "CI job finished for commit $Commit; verify all checks before merging."

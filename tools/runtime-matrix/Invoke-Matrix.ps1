@@ -14,8 +14,9 @@ if (!(Test-Path $UnityEditor) -or !(Test-Path $Python)) {throw 'Missing editor o
 if (!(Get-Command openssl -ErrorAction SilentlyContinue)) {$env:Path+=';C:/Program Files/Git/mingw64/bin'}
 if ($Targets -contains 'Win64' -and !(Get-Command openssl -ErrorAction SilentlyContinue)) {throw 'Missing OpenSSL'}
 New-Item -ItemType Directory -Path $work|Out-Null
-function Get-MatrixSource([string]$Name,[string]$Revision) {
-    $root=Join-Path $work $Name
+. "$PSScriptRoot/MatrixPaths.ps1"
+function Get-MatrixSource([string]$Root,[string]$Revision) {
+    $name=Split-Path $Root -Leaf
     git init --quiet $root
     if ($LASTEXITCODE) {throw "Cannot create $Name"}
     for ($attempt=1; $attempt -le 3; $attempt++) {
@@ -29,15 +30,16 @@ function Get-MatrixSource([string]$Name,[string]$Revision) {
 }
 $env:BEE_BUILD_THREADS='4'
 foreach ($mode in $Modes) {
-    $project=Join-Path $work $mode
+    $paths=Get-MatrixPaths $work $mode
+    $project=$paths.Project
     $options=@()
     if ($mode -eq 'HybridCLR') {
-        Get-MatrixSource hybridclr_unity 9795afcc307bc8ca4ea3f2e95b89f5a9595df7db
-        Get-MatrixSource hybridclr 9efffe6d22efa1a517428e395542a6867601f3bf
-        Get-MatrixSource il2cpp_plus 8b5090008ec8db1971ba9c47fefbd399524ff3bc
-        $env:GG_LIBIL2CPP="$work/il2cpp_plus/libil2cpp"
-        Copy-Item -Recurse -LiteralPath "$work/hybridclr/hybridclr" -Destination "$env:GG_LIBIL2CPP/hybridclr"
-        $options=@('--hybrid',"$work/hybridclr_unity")
+        Get-MatrixSource $paths.UnityPackage 9795afcc307bc8ca4ea3f2e95b89f5a9595df7db
+        Get-MatrixSource $paths.Native 9efffe6d22efa1a517428e395542a6867601f3bf
+        Get-MatrixSource $paths.Il2Cpp 8b5090008ec8db1971ba9c47fefbd399524ff3bc
+        $env:GG_LIBIL2CPP=(Join-Path $paths.Il2Cpp 'libil2cpp')
+        Copy-Item -Recurse -LiteralPath (Join-Path $paths.Native 'hybridclr') -Destination "$env:GG_LIBIL2CPP/hybridclr"
+        $options=@('--hybrid',$paths.UnityPackage)
     }
     & $Python -B "$PSScriptRoot/setup.py" $project @options
     if ($LASTEXITCODE) {throw "Setup failed for $mode"}

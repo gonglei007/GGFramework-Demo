@@ -16,6 +16,22 @@ class RunnerPaths(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.base = Path(temp.name).resolve()
 
+    def test_runtime_matrix_paths_do_not_alias_on_windows(self):
+        script = LAUNCHER.parent.parent / 'runtime-matrix' / 'MatrixPaths.ps1'
+        cmd = r"""
+        $ErrorActionPreference='Stop'
+        . $env:MATRIX_PATHS
+        $hybrid=Get-MatrixPaths $env:WORK HybridCLR
+        $none=Get-MatrixPaths $env:WORK None
+        @($hybrid.Project,$none.Project,$hybrid.Native,$hybrid.UnityPackage,$hybrid.Il2Cpp) | ConvertTo-Json
+        """
+        paths = json.loads(subprocess.check_output(
+            ['pwsh', '-NoProfile', '-NonInteractive', '-Command', cmd], text=True, timeout=30,
+            env={**os.environ, 'MATRIX_PATHS': str(script), 'WORK': str(self.base)}))
+        relative = [Path(path).relative_to(self.base).as_posix().casefold() for path in paths]
+        self.assertEqual(len(set(relative)), 5)
+        self.assertTrue(all(not x.startswith(y + '/') for x in relative for y in relative))
+
     def preview(self, args='', media='SSD', fail=False):
         # Storage cmdlets are Windows-only. Use an isolated profile for both platforms.
         command = r"""

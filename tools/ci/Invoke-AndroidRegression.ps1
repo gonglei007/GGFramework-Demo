@@ -53,6 +53,8 @@ try {
         $process.WaitForExit()
         throw 'Android build timed out'
     }
+    . "$PSScriptRoot/RegressionProcess.ps1"
+    Wait-UnityProjectRelease $project $log
     if ($process.ExitCode -ne 0 -or !(Test-Path -LiteralPath $apk)) {
         throw "Android build failed ($($process.ExitCode)). See private/android.log and project Logs/upm.log."
     }

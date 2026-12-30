@@ -100,6 +100,7 @@ class RunnerPaths(unittest.TestCase):
         $fn = $tree.Find({param($a) $a -is [System.Management.Automation.Language.FunctionDefinitionAst] -and
             $a.Name -eq 'Complete-EditorChildren'}, $true)
         . ([scriptblock]::Create($fn.Extent.Text))
+        . (Join-Path (Split-Path $env:RUNNER) 'RegressionProcess.ps1')
         $UnityEditor = $env:RUNNER
         $project = Join-Path $PWD 'host project'
         $now = [DateTimeOffset]::UtcNow
@@ -110,7 +111,10 @@ class RunnerPaths(unittest.TestCase):
             }
             if ($Filter -eq "Name='Unity.DataStore.exe'") {
                 $log = Join-Path $project 'Logs/UDS-Service.log'
-                [pscustomobject]@{ProcessId=5;CommandLine=('--uds-log-file "' + $log + '" --other')}
+                if ($script:late -gt 0) {
+                    $script:late--
+                    [pscustomobject]@{ProcessId=5;CommandLine=('--uds-log-file "' + $log + '" --other')}
+                }
                 [pscustomobject]@{ProcessId=6;CommandLine=('--uds-log-file "' + $log + '.bak"')}
                 [pscustomobject]@{ProcessId=7;CommandLine='--uds-log-file another/Logs/UDS-Service.log'}
                 return
@@ -131,6 +135,7 @@ class RunnerPaths(unittest.TestCase):
                 }
             }
         }
+        $script:late = 2
         $script:events = @()
         function Get-Process($Id) {
             $p = [pscustomobject]@{Child=$Id}
@@ -147,8 +152,17 @@ class RunnerPaths(unittest.TestCase):
         Complete-EditorChildren 73 $now $now 'editor.log' | Out-Null
         Set-Content -LiteralPath 'editor.log' -Value 'Worker process still running after shutdown timeout'
         Complete-EditorChildren 73 $now $now 'editor.log' | Out-Null
-        $base='wait-12,wait-1,wait-2,wait-8,wait-8,wait-5'
-        $expected=$base+',settle-5,wait-5,'+$base+(',settle-5,wait-5'*6)
+        $notice='Lingering sessions upon destruction of worker manager'
+        $closed='Unity Data Store service was successfully shut down'
+        Set-Content editor.log -Value @($notice,$closed)
+        if ((Get-UnityExitState 'editor.log') -ne 'released') {throw 'Ordered release'}
+        Complete-EditorChildren 73 $now $now 'editor.log' | Out-Null
+        Set-Content editor.log -Value @($closed,$notice)
+        if ((Get-UnityExitState 'editor.log') -ne 'pending') {throw 'Out of order'}
+        Set-Content editor.log -Value @($notice,'Unity Data Store service shutdown timeout',$closed)
+        if ((Get-UnityExitState 'editor.log') -ne 'timeout') {throw 'Timeout masked'}
+        $base='wait-12,wait-1,wait-2,wait-8,wait-8'
+        $expected=$base+',wait-5,settle-5,wait-5,settle-5,'+$base+(',settle-5'*6)+','+$base+',settle-5'
         if (($script:events -join ',') -ne $expected) { throw "Unexpected teardown $script:events" }
         """
         check = subprocess.run(['pwsh', '-NoProfile', '-NonInteractive', '-Command', command],

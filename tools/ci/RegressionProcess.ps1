@@ -17,3 +17,49 @@ function Start-RegressionProcess([string]$Executable, [string[]]$Arguments, [boo
         if ($DemoEditor) { $env:UNITY_THISISABUILDMACHINE = $prior }
     }
 }
+
+# Distinguish an actual timeout from Unity's worker-manager notice followed by
+# confirmed Data Store shutdown. Always require project-specific process checks.
+function Get-UnityExitState([string]$Log) {
+    $state='normal'
+    if (Test-Path -LiteralPath $Log -PathType Leaf) {
+        $lines=Select-String -LiteralPath $Log -Pattern 'Worker process still running after shutdown timeout|Lingering sessions upon destruction of worker manager|Unity Data Store service shutdown timeout|^Unity Data Store service was successfully shut down'
+        foreach ($row in $lines) {
+            if ($row.Line -match 'shutdown timeout') {return 'timeout'}
+            if ($row.Line -match 'Lingering sessions') {$state='pending'}
+            elseif ($state -eq 'pending') {$state='released'}
+        }
+    }
+    return $state
+}
+
+function Wait-UnityProjectRelease([string]$ProjectPath,[string]$EditorLog) {
+    $cleanPath=$ProjectPath.Replace('\','/').TrimEnd('/')
+    $udsPattern='(?:^|\s)"?--uds-log-file"?\s+"?'+[regex]::Escape($cleanPath+'/Logs/UDS-Service.log')+'"?(?:\s|$)'
+    $projectPattern='(?:^|\s)"?-projectPath"?\s+"?'+[regex]::Escape($cleanPath)+'/?\"?(?:\s|$)'
+    $state=Get-UnityExitState $EditorLog
+    $samples=if ($state -in 'timeout','pending') {6} else {1}
+    $watch=[Diagnostics.Stopwatch]::StartNew()
+    $quiet=0
+    $observed=0
+    do {
+        if ($watch.Elapsed.TotalSeconds -ge 180) {throw 'Project release did not stabilize'}
+        $active=0
+        foreach ($name in 'Unity.exe','Unity.DataStore.exe') {
+            $pattern=if ($name -eq 'Unity.exe') {$projectPattern} else {$udsPattern}
+            foreach ($item in Get-CimInstance Win32_Process -Filter "Name='$name'") {
+                if (!$item.CommandLine -or $item.CommandLine.Replace('\','/') -notmatch $pattern) {continue}
+                $owner=Get-Process -Id $item.ProcessId -ErrorAction SilentlyContinue
+                if (!$owner -or $owner.HasExited) {continue}
+                $active++
+                if (!$owner.WaitForExit(90000)) {throw "Project still held by $name"}
+            }
+        }
+        # Start the quiet interval again when a late worker appears.
+        if ($active) {$quiet=0; $observed+=$active}
+        if ($quiet -ge $samples) {break}
+        Start-Sleep -Seconds 5
+        $quiet++
+    } while ($true)
+    Write-Output "[ProjectRelease] state=$state observed=$observed quietSeconds=$($samples*5) elapsedMs=$($watch.ElapsedMilliseconds)"
+}

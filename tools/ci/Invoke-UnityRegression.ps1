@@ -73,45 +73,15 @@ function Complete-EditorChildren([int]$EditorPid,[DateTimeOffset]$Started,[DateT
             continue
         }
         # Under load, the helper may still be waiting on an import worker or pending I/O.
-        # Give it the same grace period as the worker before forcing shutdown.
+        # Give it the same grace period as the worker, then fail without killing a shared process.
         if ($owned -and !$owned.WaitForExit(10000)) {
             $label="$($child.Name) PID $($child.ProcessId) for editor $EditorPid"
             Write-Output "Waiting for Unity helper $label"
             if ($owned.WaitForExit(80000)) {continue}
-            $owned.Kill($true)
-            if (!$owned.WaitForExit(90000)) {throw "Owned Unity helper did not finish teardown: $label"}
+            throw "Owned Unity helper did not finish teardown: $label"
         }
     }
-    # A worker may start the shared service, so it need not be a direct editor child.
-    # Match this project's exact UDS log argument and wait only. Never kill a service.
-    $udsLog=(Join-Path $project 'Logs/UDS-Service.log').Replace('\','/')
-    $udsPattern='(?:^|\s)--uds-log-file\s+"?'+[regex]::Escape($udsLog)+'"?(?:\s|$)'
-    $projectPattern='(?:^|\s)"?-projectPath"?\s+"?'+[regex]::Escape($project.Replace('\','/'))+'/?\"?(?:\s|$)'
-    function Wait-ProjectRelease {
-        foreach ($editor in Get-CimInstance Win32_Process -Filter "Name='Unity.exe'") {
-            if (!$editor.CommandLine -or $editor.CommandLine.Replace('\','/') -notmatch $projectPattern) {continue}
-            $worker=Get-Process -Id $editor.ProcessId -ErrorAction SilentlyContinue
-            if ($worker -and !$worker.WaitForExit(90000)) {throw 'Another Editor still holds this project'}
-        }
-        foreach ($service in Get-CimInstance Win32_Process -Filter "Name='Unity.DataStore.exe'") {
-            if (!$service.CommandLine -or $service.CommandLine.Replace('\','/') -notmatch $udsPattern) {continue}
-            $store=Get-Process -Id $service.ProcessId -ErrorAction SilentlyContinue
-            if ($store -and !$store.WaitForExit(90000)) {throw 'Unity Data Store still holds this project'}
-        }
-    }
-    Wait-ProjectRelease
-    # A late worker can already be gone from CIM while shared state is being released.
-    if ((Test-Path -LiteralPath $EditorLog) -and
-        (Select-String -LiteralPath $EditorLog -Quiet -Pattern 'Worker process still running after shutdown timeout|Lingering sessions upon destruction of worker manager')) {
-        Write-Output 'Waiting for Unity to release shared project state after a slow import worker shutdown.'
-        $samples=6
-    } else {
-        $samples=1
-    }
-    for ($i=0;$i -lt $samples;$i++) {
-        Start-Sleep -Seconds 5
-        Wait-ProjectRelease
-    }
+    Wait-UnityProjectRelease $project $EditorLog
 }
 Push-Location $repo
 try {
@@ -165,6 +135,13 @@ try {
             $entry.smokeTiming=@(Select-String -LiteralPath $log -Pattern $timingPattern -CaseSensitive |
                 Select-Object -First 64 -ExpandProperty Line)
         }
+        # A failed process may never have created a report. Preserve its timing
+        # and exit status before checking the outputs of successful stages.
+        if ($timedOut -or $process.ExitCode -ne 0) {
+            $record.stages+=@($entry)
+            $record|ConvertTo-Json -Depth 10|Set-Content -LiteralPath (Join-Path $private 'run.json') -Encoding utf8NoBOM
+            throw "$name failed (exit=$($process.ExitCode), timeout=$timedOut)"
+        }
         foreach ($file in $stage.producedFiles) {
             $path=Join-Path $project $file
             if (!(Test-Path -LiteralPath $path)) {throw "$name did not produce $file"}
@@ -179,7 +156,6 @@ try {
             if ((Get-Item -LiteralPath $source).LastWriteTimeUtc -lt $started.UtcDateTime.AddSeconds(-2)) {throw "$name produced a stale report"}
             Copy-Item -LiteralPath $source -Destination (Join-Path $private "$name-$i.txt")
         }
-        if ($timedOut -or $process.ExitCode -ne 0) {throw "$name failed (exit=$($process.ExitCode), timeout=$timedOut)"}
     }
     & git -C $repo diff --exit-code -- '*.cs' '*.asmdef'
     if ($LASTEXITCODE -ne 0) {throw 'Unity modified tracked runtime/test source during the run'}

@@ -112,8 +112,29 @@ namespace GGFramework.Demo
         {
             // Ephemeral test origin only. Neither key nor grant is shipped with the player.
             // Mono's default RSA provider can ignore KeySize assignment after construction.
-            using var rsa = new RSACryptoServiceProvider(2048) { PersistKeyInCsp = false };
-            var pub = rsa.ExportParameters(false);
+            // Mono can defer expensive key creation until the first export. Keep both
+            // calls off the Unity thread, then use the provider serially on this context.
+            int caller = Thread.CurrentThread.ManagedThreadId;
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            var fixture = await Task.Run(() =>
+            {
+                var provider = new RSACryptoServiceProvider(2048) { PersistKeyInCsp = false };
+                try
+                {
+                    return (provider, pub: provider.ExportParameters(false),
+                        thread: Thread.CurrentThread.ManagedThreadId, ms: timer.ElapsedMilliseconds);
+                }
+                catch
+                {
+                    provider.Dispose();
+                    throw;
+                }
+            }, token);
+            using var rsa = fixture.provider;
+            token.ThrowIfCancellationRequested();
+            var pub = fixture.pub;
+            Debug.Log($"[FixtureTiming] keyReadyMs={fixture.ms} resumedMs={timer.ElapsedMilliseconds} " +
+                $"offThread={caller != fixture.thread} onCaller={Thread.CurrentThread.ManagedThreadId == caller}");
             var key = new ReleaseKey { id = "demo", modulus = Convert.ToBase64String(pub.Modulus),
                 exponent = Convert.ToBase64String(pub.Exponent) };
             var policy = new ReleaseProtection { channel = "qa", platform = "demo", keys = new[] { key },
@@ -125,7 +146,7 @@ namespace GGFramework.Demo
             HotUpdateManager<RewardContent> Open(string scenario) => new HotUpdateManager<RewardContent>(
                 Dir(scenario), "1.2.3", new[] { "table", "bundle", "asset" },
                 (view, _) => Task.FromResult(RewardContent.Open(view)), null, policy, e => { events.Add(e.Stage); transferred += e.PayloadBytes; });
-            string Grant(string id, int sequence, string[] withdrawn = null, int rollout = 100,
+            async Task<string> GrantAsync(string id, int sequence, string[] withdrawn = null, int rollout = 100,
                 string channel = "qa", int validity = 3600, string platform = "demo", bool stable = false, ReleaseInfo lua = null, bool bind = false)
             {
                 var file = Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles", "Releases", "release-sets", (id == "v3" ? "v1" : id) + ".json");
@@ -152,8 +173,16 @@ namespace GGFramework.Demo
                     revoked = withdrawn ?? Array.Empty<string>(), rollout = rollout,
                     expiresUtc = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + validity
                 }));
+                // Only the CPU-bound operation runs in the pool. Each call is awaited
+                // before the next descriptor or before disposing the ephemeral provider.
+                var signing = System.Diagnostics.Stopwatch.StartNew();
+                byte[] signature = await Task.Run(() =>
+                    rsa.SignData(raw, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1), token);
+                token.ThrowIfCancellationRequested();
+                if (signing.ElapsedMilliseconds >= 500)
+                    Debug.Log($"[FixtureTiming] signAndResumeMs={signing.ElapsedMilliseconds}");
                 return JsonUtility.ToJson(new SignedRelease { keyId = key.id, payload = Convert.ToBase64String(raw),
-                    signature = Convert.ToBase64String(rsa.SignData(raw, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)) });
+                    signature = Convert.ToBase64String(signature) });
             }
             Task<UpdateStatus> Install(HotUpdateManager<RewardContent> m, string descriptor)
             {
@@ -172,7 +201,7 @@ namespace GGFramework.Demo
             {
                 foreach (int n in new[] { 1, 2 })
                 {
-                    if (await Install(mounted, Grant("v" + n, n, bind: true)) != UpdateStatus.Installed ||
+                    if (await Install(mounted, await GrantAsync("v" + n, n, bind: true)) != UpdateStatus.Installed ||
                         !mounted.Active.Runtime.Matches(n)) throw new InvalidDataException("Bound Lua activation");
                     mounted.ConfirmHealthy();
                 }
@@ -181,12 +210,12 @@ namespace GGFramework.Demo
                 mounted.ConfirmHealthy();
             }
 
-            string a = Grant("v1", 1), b = Grant("v2", 2);
+            string a = await GrantAsync("v1", 1), b = await GrantAsync("v2", 2);
             foreach (int rate in new[] { 0, 10 })
             {
                 using (var fresh = Open("stable-" + rate))
                 {
-                    if (await Install(fresh, Grant("v2", 3, rollout: rate, stable: true)) != UpdateStatus.Installed ||
+                    if (await Install(fresh, await GrantAsync("v2", 3, rollout: rate, stable: true)) != UpdateStatus.Installed ||
                         !fresh.Active.Runtime.Matches(1)) throw new InvalidDataException("Stable lane missing");
                     fresh.ConfirmHealthy();
                 }
@@ -198,7 +227,7 @@ namespace GGFramework.Demo
             ShowcaseSmoke.Check(events.Contains("stable"), "Release cold rollout miss and pause install the signed stable baseline", passed);
             using (var fresh = Open("canary"))
             {
-                ShowcaseSmoke.Check(await Install(fresh, Grant("v2", 3, rollout: 41, stable: true)) == UpdateStatus.Installed &&
+                ShowcaseSmoke.Check(await Install(fresh, await GrantAsync("v2", 3, rollout: 41, stable: true)) == UpdateStatus.Installed &&
                     fresh.Active.Runtime.StartupReward == 14, "Release eligible cold startup installs the canary and verifies its business result", passed);
                 fresh.ConfirmHealthy();
             }
@@ -231,7 +260,7 @@ namespace GGFramework.Demo
                 await Install(held, a);
                 held.ConfirmHealthy();
                 var vm = held.Active.Runtime;
-                string renewal = Grant("v2", 2, rollout: 0, stable: true);
+                string renewal = await GrantAsync("v2", 2, rollout: 0, stable: true);
                 string file = Path.Combine(held.Active.Files.DirectoryFor("table"), "..", ".grant");
                 ShowcaseSmoke.Check(await Install(held, renewal) == UpdateStatus.Declined &&
                     ReferenceEquals(vm, held.Active.Runtime) && File.ReadAllText(file) == renewal,
@@ -267,7 +296,7 @@ namespace GGFramework.Demo
                 new[] { "table", "bundle", "asset" }, (view, _) => view.Version == "v1"
                     ? throw new IOException("Temporary v1 IO") : Task.FromResult(RewardContent.Open(view)), null, policy))
             {
-                if (await Install(next, Grant("v3", 3)) != UpdateStatus.Installed ||
+                if (await Install(next, await GrantAsync("v3", 3)) != UpdateStatus.Installed ||
                     !(next.RecoveryError is AggregateException)) throw new InvalidDataException("Expected two failed restores");
             }
             using (var retry = Open("mixed-failure"))
@@ -292,7 +321,7 @@ namespace GGFramework.Demo
                 {
                     ["Hotfix/Reward_HF.lua"] = Encoding.UTF8.GetBytes("Reward_HF={Grant=function(n) " + rule + " end}")
                 });
-                try { await Install(manager, Grant("v2", 2, lua: patch)); }
+                try { await Install(manager, await GrantAsync("v2", 2, lua: patch)); }
                 catch (InvalidDataException error) when (error.Message.Contains(reason))
                 {
                     return ReferenceEquals(live, manager.Active.Runtime) && live.Grant(7) == 7 &&
@@ -312,7 +341,7 @@ namespace GGFramework.Demo
                 if (!await fresh.InstallBootstrapAsync(packaged, a, token) || !fresh.Active.Runtime.Matches(1))
                     throw new InvalidDataException("Missing packaged content");
                 fresh.ConfirmHealthy();
-                await Install(fresh, Grant("v2", 3, new[] { "v1" }, rollout: 0));
+                await Install(fresh, await GrantAsync("v2", 3, new[] { "v1" }, rollout: 0));
                 bool blocked = false;
                 try { await fresh.InstallBootstrapAsync(packaged, a, token); }
                 catch (InvalidDataException) { blocked = true; }
@@ -348,7 +377,7 @@ namespace GGFramework.Demo
                 {
                     ["Hotfix/Reward_HF.lua"] = Encoding.UTF8.GetBytes("Reward_HF = { Grant = function(n) return nil end }")
                 });
-                ShowcaseSmoke.Check(await Refused(challenge, Grant("v2", 2, lua: bad)) &&
+                ShowcaseSmoke.Check(await Refused(challenge, await GrantAsync("v2", 2, lua: bad)) &&
                     challenge.Active.Runtime.Matches(1) && File.ReadAllText(selector) == before &&
                     events.Contains("factory-failed"), "Release runtime Lua call failure rejects the candidate before selector commit", passed);
             }
@@ -357,14 +386,14 @@ namespace GGFramework.Demo
                 var modified = JsonUtility.FromJson<SignedRelease>(a);
                 modified.payload = JsonUtility.FromJson<SignedRelease>(b).payload;
                 ShowcaseSmoke.Check(await Refused(m, JsonUtility.ToJson(modified)) &&
-                    await Refused(m, "{}") && await Refused(m, Grant("v1", 1, validity: -1)) &&
-                    await Refused(m, Grant("v1", 1, channel: "other")) &&
-                    await Refused(m, Grant("v1", 1, platform: "other")) && m.Active == null,
+                    await Refused(m, "{}") && await Refused(m, await GrantAsync("v1", 1, validity: -1)) &&
+                    await Refused(m, await GrantAsync("v1", 1, channel: "other")) &&
+                    await Refused(m, await GrantAsync("v1", 1, platform: "other")) && m.Active == null,
                     "Release protection rejects invalid signature expiry channel and platform before activation", passed);
                 ShowcaseSmoke.Check(await Install(m, a) == UpdateStatus.Installed && m.Active.Runtime.Matches(1),
                     "Release protection installs an authenticated table Bundle and Lua set", passed);
                 m.ConfirmHealthy();
-                ShowcaseSmoke.Check(await Install(m, Grant("v2", 2, rollout: 10)) == UpdateStatus.Declined &&
+                ShowcaseSmoke.Check(await Install(m, await GrantAsync("v2", 2, rollout: 10)) == UpdateStatus.Declined &&
                     await Refused(m, b) && await Refused(m, a) && m.Active.Runtime.Matches(1),
                     "Release protection holds out of cohort and rejects conflicting or replayed grants", passed);
             }
@@ -382,7 +411,7 @@ namespace GGFramework.Demo
                 await Install(m, b);
                 m.ConfirmHealthy();
                 var bad = m.Active.Runtime;
-                await Install(m, Grant("v1", 3, new[] { "v2" }));
+                await Install(m, await GrantAsync("v1", 3, new[] { "v2" }));
                 ShowcaseSmoke.Check(bad.Closed && m.Active.Runtime.Matches(1) && !await m.RollbackAsync(token),
                     "Release protection withdraws the bad runtime and blocks manual rollback", passed);
                 m.ConfirmHealthy();
@@ -390,7 +419,7 @@ namespace GGFramework.Demo
             }
             using (var reopened = Open("withdraw"))
                 ShowcaseSmoke.Check(!await reopened.RestoreAsync(token) && reopened.Active == null &&
-                    await Install(reopened, Grant("v2", 4)) == UpdateStatus.NoUsableRelease && reopened.Active == null,
+                    await Install(reopened, await GrantAsync("v2", 4)) == UpdateStatus.NoUsableRelease && reopened.Active == null,
                     "Release protection never restores a withdrawn set when the safe copy is corrupt", passed);
 
             using (var m = Open("health"))
@@ -419,7 +448,7 @@ namespace GGFramework.Demo
                 m.ConfirmHealthy();
                 await Install(m, b);
                 m.ConfirmHealthy();
-                await Install(m, Grant("v3", 3, new[] { "v2" }));
+                await Install(m, await GrantAsync("v3", 3, new[] { "v2" }));
                 if (m.Active.Files.Version != "v3") throw new InvalidDataException("Missing third candidate");
             }
             using (var trial = Open("chain"))
@@ -447,7 +476,7 @@ namespace GGFramework.Demo
                     Directory.CreateDirectory(journal);
                     try
                     {
-                        await Install(m, Grant("v1", 3, new[] { "v2" }));
+                        await Install(m, await GrantAsync("v1", 3, new[] { "v2" }));
                         throw new InvalidOperationException("Expected a blocked journal write");
                     }
                     catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
@@ -493,7 +522,7 @@ namespace GGFramework.Demo
                     }
                     try
                     {
-                        await Install(m, Grant("v1", 3, new[] { "v2" }));
+                        await Install(m, await GrantAsync("v1", 3, new[] { "v2" }));
                         if (both || !m.Active.Runtime.Matches(1)) throw new InvalidOperationException("Withdrawal lost");
                         m.ConfirmHealthy();
                     }
@@ -530,7 +559,7 @@ namespace GGFramework.Demo
             using (var online = Open("intent-blocked"))
             {
                 ShowcaseSmoke.Check(!await online.RestoreAsync(token) && !await online.RollbackAsync(token) &&
-                    await Install(online, Grant("v1", 4, new[] { "v2" })) == UpdateStatus.Current,
+                    await Install(online, await GrantAsync("v1", 4, new[] { "v2" })) == UpdateStatus.Current,
                     "Release online policy requires verified authorization before offline recovery", passed);
                 online.ConfirmHealthy();
             }
@@ -562,7 +591,7 @@ namespace GGFramework.Demo
                 await Install(m, a);
                 m.ConfirmHealthy();
                 var active = m.Active;
-                origin.PublishDescriptor(Grant("v1", 2));
+                origin.PublishDescriptor(await GrantAsync("v1", 2));
                 ShowcaseSmoke.Check(await m.UpdateAsync(origin.Endpoint, new UpdateOptions { AvailableBytes = _ => 0 }, token)
                     == UpdateStatus.Current && active == m.Active && events.Contains("renewed"),
                     "Release renews identical signed content without staging or replacing the runtime", passed);

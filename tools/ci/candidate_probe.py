@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import struct
 import subprocess
+from project_release import wait_for_release
 import uuid
 import zlib
 
@@ -119,6 +120,7 @@ def run_editor(output):
                         "-logFile", str(folder / (phase + ".log"))], cwd=project, check=True, timeout=600,
                        env=dict(os.environ, GG_CANDIDATE_RUN=run, GG_CANDIDATE_WORK=str(folder),
                                 GG_CANDIDATE_PHASE=phase, UNITY_THISISABUILDMACHINE="1"))
+        wait_for_release(project, folder / (phase + ".log"))
         data = json.loads((folder / "trace.json").read_text(encoding="utf-8-sig"))
         validate(data, folder, run, previous)
         previous = data

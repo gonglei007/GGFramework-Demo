@@ -8,6 +8,8 @@
 
 受保护启动路径要求 `ToLua / showcase-1 / Immediate`，候选、稳定版和内置授权均须带相同字段。持久目录在渠道和平台后按这三段隔离。无绑定的旧样本只用于普通发布流程。生产使用自己的兼容 ID、公钥和签发端，禁止把测试私钥打入主包。独立工程见[运行时验证说明](../tools/runtime-matrix/README.md)。
 
+preview.12 验收见[三种运行时与 APK 摘要](../tools/runtime-matrix/README.md#f6bb8c9-远端运行时矩阵)和[云海航线启动与交接](showcase-verification.md#f6bb8c9-云海航线启动)。Android 真机验证仍待完成。
+
 ## preview.11 可选运行时（历史）
 
 [ToLua、HybridCLR 和纯资源的验证路径](../tools/runtime-matrix/README.md)。当时的主工程通过 UPM 安装运行时、编辑器和 ToLua 三个 preview.11 标签，HybridCLR 仅在独立工程安装。下文的 preview.10 结果只覆盖当时的发布版本。

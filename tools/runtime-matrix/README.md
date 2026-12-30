@@ -17,6 +17,36 @@ Demo 通过 UPM 固定到 [GGResource 26d6029](https://github.com/gonglei007/GGF
 - HybridCLR 在正常链之外使用自己的状态目录执行 arm、fault、recover。fault 向真实 DLL 传入负数并验证异常、清队列和重启要求，recover 离线启动已确认的 v1。正常链和故障链共用同一批签名内容，断网后不再签发。
 - 纯资源组不安装代码适配器。Android 截止 APK 检查，不能用构建结果推断设备启动行为。
 
+## f6bb8c9 远端运行时矩阵
+
+2026-12-30，[GitHub Actions · Unity Regression](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52763531967) 在 Unity 6000.7.0f1 通过。主工程使用公开 Git 标签，`Verify optional runtime matrix` 另构建两个独立工程。主工程的双路径统计和云海航线补验见[大厅验收](../../documents/showcase-verification.md#f6bb8c9-远端验收)。
+
+| 模式 | Windows 实际执行 | Android ARM64 静态检查 |
+| --- | --- | --- |
+| 主工程 ToLua | 表、Bundle 和 Lua 一起切换，奖励 7 → 14 → 7。候选失败保留旧 VM，离线回退可用。 | `android.json` 通过签名、96 项资源、IL2CPP 元数据及两份原生库校验。 |
+| None | IL2CPP 三个进程 `install → rollback → reopen`。金币 10 → 20 → 10，主包计算始终返回 7。 | 签名与 ARM64 ELF 通过，未打入 ToLua、奖励插件或 HybridCLR 运行时。 |
+| HybridCLR 10.0.0 | IL2CPP 六个进程通过。正常链验证延迟生效，故障链验证入口异常后的恢复。 | 签名与 ARM64 ELF 通过，`libil2cpp.so` 含 HybridCLR 标记，未打入 ToLua 或奖励插件。 |
+
+Windows 和 Android 均通过 HybridCLR 发布契约检查（`MATRIX CONTRACT PASS`）。按 `MatrixMath → MatrixRules` 加载，反例覆盖平台不符、缺失 AOT 元数据、桥接或泛型输入不全、宿主指纹不符、程序集顺序错误、入口签名错误和 DLL 身份不符。
+
+- **正常链**　`install` 将 v2 入队，当前进程仍返回 7。`rollback` 离线重启后返回 14，申请回滚时仍运行 v2。`reopen` 再次离线启动才返回 7。
+- **故障链**　独立目录中 `arm` 准备候选。`fault` 触发真实 DLL 入口异常，确认 `RequiresRestart` 为真、`Active` 为空、队列已清空。`recover` 在下一进程离线恢复已确认的 v1。
+
+<details>
+<summary>本次构建的 APK SHA-256 和 HybridCLR 宿主指纹</summary>
+
+| 产物 | 标识 |
+| --- | --- |
+| ToLua APK | `03f1eecb681de3f2603d2608cf5c981b92c176bae29931000e332d4dda70f00a` |
+| None APK | `69a33ddcf9bec843ff438f8f4df5dc7ca5555f273dda3530a53c5a85b1073d6c` |
+| HybridCLR APK | `6a7554acd10951a63b3aecb2941dbad58aede19f38ee0dc0442e5de8f785173a` |
+| Windows x64 宿主 | `hybrid-0b01b881af52243a1bf0dccc4462fc635d4ae8be2a25dd4334bcbb565c3d0c12` |
+| Android ARM64 宿主 | `hybrid-cba3c023d063fe78e05b68f6b3fe012e0ecc6c7605bda42cf79e2fd5a6111d65` |
+
+</details>
+
+主包报告为 `NotRun`，独立包日志为 `MATRIX APK STATIC PASS`。三包在 Android 真机上的安装、冷启动、实际切换、断网、强杀重启和回滚均待验。主包还需[分别验证切后台和切网](../../documents/android-regression.md#i3-03-真机切后台与切网)。
+
 ## preview.12 本地验收记录
 
 2026-12-30，Unity 6000.7.0f1。主 Demo 基于 f66bf15 加本次改动，使用本地 UPM 归档。Windows 和 Android 在两个私有验证副本中构建，两个副本的 Git 树一致。运行时矩阵直接引用相邻的包源码。

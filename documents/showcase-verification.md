@@ -2,6 +2,39 @@
 
 2026-12-22 [热更新本地预览回归](hot-release.md) 通过 EditMode 267 项、Editor 冒烟 151 项和 Windows Player 冒烟 150 项。两个冒烟报告均含 11 项新增检查。
 
+## f6bb8c9 远端验收
+
+2026-12-30，[Unity Regression · main · f6bb8c9](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52763531967) 在 Windows / Unity 6000.7.0f1 通过。热更新依赖沿用 [cd13166 的锁文件](https://github.com/gonglei007/GGFramework-Demo/blob/cd13166904894c29d53fd588a9c4919b4b09fb41/unity_project/Packages/packages-lock.json)，对应 [GGResource 26d6029](https://github.com/gonglei007/GGFramework-GGResource/commit/26d6029806ea2dcaa7d2e594a51c9f4e64e882c0) 的 preview.12。前一次 [cd13166 工作流](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52762963126)已取消，以下只统计 f6bb8c9。
+
+| CI 报告 | 阶段 | Editor 冒烟 | Windows Player 冒烟 | 启动与运行期（Editor / Player） |
+| --- | ---: | ---: | ---: | --- |
+| `results.json` · 安装 CsAsync | 11/11 | 272/272 | 271/271 | 148/148 · 148/148 |
+| `coroutine-results.json` · 移除 CsAsync | 6/6 | 272/272 | 271/271 | 142/142 · 142/142 |
+
+主流程另通过 Edit Mode 347 项、Play Mode 15 项。两种组合的四份冒烟报告各含 109 条 `Release` 断言，已计入冒烟总数。工具测试通过 102 项。[运行时矩阵](../tools/runtime-matrix/README.md#f6bb8c9-远端运行时矩阵)另验纯资源与 HybridCLR 的独立进程，未计入上述阶段数。
+
+两种后端各通过一次双进程续传。首进程中断时保留 v1 和 262144 字节，次进程发出 `Range: bytes=262144-`，只接收余下 262144 字节并激活 v2。四份启动报告各含 12 条 `Update` 断言，覆盖已校验文件复用、摘要变化或源站忽略 Range 时重下、取消和立即重试等。
+
+### f6bb8c9 云海航线启动
+
+**远端自动化**　默认入口先进入 ClientStartup。离线跳过认证，更新失败可用 v1 进入大厅。联机正常激活 v2 后，大厅接收预加载资源和 GGUser 会话，随后卸载启动场景。D3D11 Player 的 `boot.json` 另记录 9 个检查点。
+
+| 检查点 | 观察结果 |
+| --- | --- |
+| `invalid`、`rollback` | 无效配置在第一步停止。大厅初始化失败时依次释放大厅、会话、配置。 |
+| `waiting`、`cancel`、`ready`、`late` | 等待会话时取消并重试，只有新尝试交接一次。旧会话迟到后释放，不覆盖大厅。 |
+| `exit`、`closing`、`closed` | 正常离开和启动中关闭两条路径最终都没有残留对象或监听。 |
+
+**同构建补验**　另取本次 runner 的 Windows Player 副本，核对可执行文件、`UnityPlayer.dll` 和 `Assembly-CSharp.dll` 的哈希一致后，用可见 D3D11 窗口（1280 × 720）运行 [`--showcase-skyport`](https://github.com/gonglei007/GGFramework-Demo/blob/f6bb8c93580f860068c8794789a9f5b84b61a239/unity_project/Assets/FrameworkShowcase/SkyportVerification.cs)。共保存 13 张非空画面，`Skyport`、`Outfitter`、`Voyage` 三组检查均通过。这次补验独立于 Actions 计数。
+
+从出发页离线进入晴空港（v2，0/3），乱序或重复点亮信标不推进进度。进入商店、背包和装备，再验证航行取消与失败回滚。完成航线后往返模块仍为 3/3，奖励只发一次（金币 +1），结束会话后清理完成。
+
+### f6bb8c9 Android APK 检查
+
+`android.json` 记录 ARM64 IL2CPP 开发包签名通过，大小 52,130,808 字节。核对了 96 项测试资源、元数据和 `libtolua.so`、`libggreward.so`。另两个独立 APK 通过原生库隔离检查，见[三包摘要](../tools/runtime-matrix/README.md#f6bb8c9-远端运行时矩阵)。
+
+`deviceRun.result = NotRun`。仍需在真机上安装、冷启动云海航线并验证热更新代码执行、离线重启、强杀后恢复及回滚。另按[真机步骤](android-regression.md#i3-03-真机切后台与切网)分别验证切后台和切网，记录设备及网络证据。
+
 ## 启动热更新双路径与跨进程验收
 
 2026-12-30 在两个独立克隆中以 `9023cce` 加本批改动运行 Unity 6000.7.0f1。本次本地专项选取样例资源打包、Editor 启动、Windows Player 构建和 Player 启动四个阶段。两组都另外执行了[双进程续传](../tools/ci/Invoke-UpdateRestart.ps1)，并核对 Editor 和 Player 程序集。完整桌面 CI 与 Android 真机结果另记。

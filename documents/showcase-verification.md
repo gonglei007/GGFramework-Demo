@@ -2,6 +2,17 @@
 
 2026-12-22 [热更新本地预览回归](hot-release.md) 通过 EditMode 267 项、Editor 冒烟 151 项和 Windows Player 冒烟 150 项。两个冒烟报告均含 11 项新增检查。
 
+## 启动热更新双路径与跨进程验收
+
+2026-12-30 在两个独立克隆中以 `9023cce` 加本批改动运行 Unity 6000.7.0f1。本次本地专项选取样例资源打包、Editor 启动、Windows Player 构建和 Player 启动四个阶段。两组都另外执行了[双进程续传](../tools/ci/Invoke-UpdateRestart.ps1)，并核对 Editor 和 Player 程序集。完整桌面 CI 与 Android 真机结果另记。
+
+| 组合 | 专项阶段 | Editor 启动与运行期 | Windows Player 启动与运行期 | 断流退出 → 重开续传 |
+|---|---|---|---|---|
+| CsAsync `unity-v0.1.0-preview.1` | 4/4 | 148/148 | 148/148 | v1 → v2 通过 |
+| 移除包后使用 Unity 协程 | 4/4 | 142/142 | 142/142 | v1 → v2 通过 |
+
+四份报告各含 [12 项更新编排断言](client-startup-showcase.md#自动验证)，每项恰好一次。统一调度器名称后，142 条公共断言一致。损坏候选版本仍回滚到可读的 v1。两组各启动两个独立 Player，首进程保留 262144 字节和 v1，次进程请求 `bytes=262144-`，只接收剩余 262144 字节，复用已校验的表文件并将 v2 交给大厅。
+
 ## 异步任务管理双路径验收
 
 2026-12-29 在两个独立克隆中，以 `2d6d6a3` 加本批改动运行 Unity 6000.7.0f1 [桌面回归](../tools/ci/README.md#csasync-双路径回归)。一份保留 CsAsync `unity-v0.1.0-preview.1`，另一份在首次导入前移除该包并生成协程清单。核对了两端实际程序集和源码，协程工程没有 CsAsync 及其适配程序集。[监控面板与手动步骤](client-startup-showcase.md#异步任务监控)

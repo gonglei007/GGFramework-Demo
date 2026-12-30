@@ -46,6 +46,30 @@ namespace GGFramework.Demo.Orchestration
             return summary;
         }
 
+        public async Task RunStagesAsync(MonoBehaviour owner, Func<Task>[] stages, CancellationToken token)
+        {
+            using var flow = UnityFlow.For(owner, token);
+            var sequence = new Waterfall();
+            foreach (var stage in stages)
+                sequence.AddTask((Action<Exception> done) => _ = DispatchAsync(stage, done));
+
+            // A cancelled caller must still drain the active writer before the host
+            // releases its directory lease. Do not race the callback with RunAsync(ct).
+            await sequence.RunAsync();
+            flow.Token.ThrowIfCancellationRequested();
+
+            async Task DispatchAsync(Func<Task> stage, Action<Exception> done)
+            {
+                try
+                {
+                    var pending = await flow.InvokeAsync<Task>(stage).ConfigureAwait(false);
+                    await pending.ConfigureAwait(false);
+                }
+                catch (Exception error) { done(error); return; }
+                done(null);
+            }
+        }
+
         public async Task RunLimitedAsync(MonoBehaviour owner, int count, int limit,
             Action<int, Action<Exception>> start, CancellationToken token)
         {

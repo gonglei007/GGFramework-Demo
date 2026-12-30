@@ -18,6 +18,7 @@ $revision = git -C $root rev-parse HEAD
 if ($LASTEXITCODE -or $revision -ne (Get-Content "$evidence/results.json" -Raw | ConvertFrom-Json).commit) {
     throw 'Installed profile does not match this checkout'
 }
+& "$PSScriptRoot/Invoke-UpdateRestart.ps1" -RepositoryRoot $root -Backend CsAsync -OutputRoot "$DesktopOutput/private/restart"
 git clone --quiet --no-hardlinks $root $clone
 if ($LASTEXITCODE) { throw 'Cannot create isolated fallback clone' }
 git -C $clone checkout --quiet --detach $revision
@@ -39,4 +40,5 @@ try {
 }
 & $python $profileTool fallback $clone
 if ($LASTEXITCODE) { throw 'Unexpected CsAsync assemblies in fallback build' }
+& "$PSScriptRoot/Invoke-UpdateRestart.ps1" -RepositoryRoot $clone -Backend Coroutine -OutputRoot "$WorkRoot/regression/private/restart"
 Copy-Item -LiteralPath "$WorkRoot/regression/public/results.json" -Destination "$evidence/coroutine-results.json"

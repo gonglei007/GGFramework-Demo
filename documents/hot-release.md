@@ -2,6 +2,8 @@
 
 [热更新交互架构图](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html) · [v1 切换到 v2](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html#upgrade) · [v3 校验失败](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html#digest) · [Lua 语法错误](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html#syntax)
 
+在 [ClientStartup 跨启动演练](client-startup-showcase.md#跨启动热更新) 中可以中断 v2 下载，重开 Player 并从剩余字节继续。可选 CsAsync 和无包协程共用 GGHotUpdate 与 GGNetwork。双进程脚本和回归入口见[自动验证](client-startup-showcase.md#自动验证)。
+
 ## 统一热更新架构图
 
 运行 [Build Sample Bundles](#体验步骤) 生成配置表、AssetBundle 和 Lua 三组内容。跟着图里的发布、下载和激活顺序，查看[构建脚本](../unity_project/Assets/FrameworkShowcase/Editor/BuildHotReleases.cs)和[跨组验收](#跨分组验收)。浏览器演示使用模拟数据，Unity 示例通过本机回环服务读取实际文件。

@@ -79,6 +79,8 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 ### CsAsync 异步编排（可选）
 
+**[跨启动热更新](documents/client-startup-showcase.md#跨启动热更新)**　在默认启动页点 **Interrupt v2 at 50%**，等下载中断后退出。重开同一程序，点 **Resume v2**，观察剩余字节、Range 和重试次数。进入大厅后可在 **异步任务监控** 查看交接的版本和执行方式。移除 CsAsync 后保留协程路径。
+
 普通离线和联机启动都会[预加载 5 项大厅资源](documents/client-startup-showcase.md#大厅资源预加载)。选并发 **2**，勾选 **Hold after 2**，观察进度、取消和重试。试用 **Fail home once** 或 **Skip shop once**，对比必要项失败与可选项降级。移除 CsAsync 后自动切换为协程。
 
 在启动页选择 **Start offline + CsAsync · serial tasks**，观察配置读取、校验和大厅交接。进入 **CsAsync 编排** 后点击 **暂留首批回调**，等两个名额占满再切页。新页按顺序显示 4 项资源，旧页的 2 个迟到回调不会写入 UI。[安装、原理与验证](documents/client-startup-showcase.md#csasync-异步编排)

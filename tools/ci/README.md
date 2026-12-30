@@ -12,6 +12,8 @@ Android 开发包校验通过后，仅清理本次创建的隔离检出目录。
 
 主工程按锁文件安装 CsAsync，先执行原有 11 阶段。随后在独立克隆中移除 `com.gonglei.csasync`，重新导入并运行打包、Editor 冒烟与启动、Windows 构建、Player 冒烟与启动共 6 阶段。两条路径都会核对 Editor 和 Player 的宿主程序集，以及 CsAsync 核心、Unity 适配器和 Demo 适配器是否符合预期。保留旧版 ToLua 兼容程序集。
 
+两种构建各在 [Invoke-UpdateRestart.ps1](Invoke-UpdateRestart.ps1) 中先启动一个 Player 留下半包，等进程退出后再启动第二个 Player 完成续传和大厅交接。这是独立检查，不增加 11 / 6 的阶段计数。核对控制台的进程号和两条 PASS，原始证据分别保存在 `desktop/private/restart`、`fallback/regression/private/restart`。
+
 本地复跑时使用 PowerShell 7，先配置 `GGFRAMEWORK_PYTHON` 与 `GGFRAMEWORK_UNITY_EDITOR`，在已提交的 Demo 根目录执行。工作目录用仓库外的短路径，脚本只在新克隆里修改依赖和验收清单。本地未提交的修改不会进入新克隆。
 
 ```powershell
@@ -21,7 +23,7 @@ $run = Join-Path $env:TEMP ("gg-" + [guid]::NewGuid().ToString('N').Substring(0,
 ./tools/ci/Invoke-CoroutineRegression.ps1 -WorkRoot "$run/fallback" -DesktopOutput "$run/desktop"
 ```
 
-检查 `desktop/public/results.json` 和 `desktop/public/coroutine-results.json`。主工程两端各 136 条启动断言，协程版各 130 条。两者都必须通过 12 条大厅 `Preload`、12 条切场 `Room`、[15 条任务预算 `Tasks`](../../documents/cross-module-regression.md#异步任务预算回归)和 8 条商店批次断言，调度方式必须与安装状态匹配。无包时仅移除串行启动按钮和编排面板对应的 6 条断言。[大厅](../../documents/client-startup-showcase.md#大厅资源预加载) · [场景切换](../../documents/client-startup-showcase.md#场景资源预加载)
+检查 `desktop/public/results.json` 和 `desktop/public/coroutine-results.json`。主工程两端各 148 条启动断言，协程版各 142 条。两者都必须通过 [12 条热更新 `Update`](../../documents/client-startup-showcase.md#自动验证)、 12 条大厅 `Preload`、12 条切场 `Room`、[15 条任务预算 `Tasks`](../../documents/cross-module-regression.md#异步任务预算回归)和 8 条商店批次断言，调度方式必须与安装状态匹配。无包时仅移除串行启动按钮和编排面板对应的 6 条断言。[大厅](../../documents/client-startup-showcase.md#大厅资源预加载) · [场景切换](../../documents/client-startup-showcase.md#场景资源预加载)
 
 ## HTTP 503 手动重试诊断
 

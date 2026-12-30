@@ -57,11 +57,35 @@ Demo 的 [manifest](../unity_project/Packages/manifest.json) 和 [UPM 锁文件]
 
 [编排适配器](../unity_project/Assets/FrameworkShowcase/Async/Package/CsAsyncDemo.cs) 将 Unity API 放进 `UnityFlow.Step` 或 `InvokeAsync`，并将页面取消令牌传给 `CollectAsync`。取消停止等待和排队，已发出的 `ResourceRequest` 仍能完成。面板只读取打包进 Resources 的文本，未取得 GGResource 的持有句柄。
 
-移除 `Packages/manifest.json` 中的 `com.gonglei.csasync` 并等待 UPM 刷新后，CsAsync 专用启动按钮和编排标签自动隐藏。大厅预加载、商店图标批次和场景切换自动改用 Unity 协程。旧 ggsource 同步执行器隔离在 `CsAsync.Legacy`，未装包时启用兼容的 `CsAsync.TaskCallback`，保留 ToLua 的类型名。恢复依赖时使用下面的固定 Git URL，不要再额外导入 DLL。
+移除 `Packages/manifest.json` 中的 `com.gonglei.csasync` 并等待 UPM 刷新后，CsAsync 专用启动按钮和编排标签自动隐藏。启动热更新、大厅预加载、商店图标批次和场景切换自动改用 Unity 协程。旧 ggsource 同步执行器隔离在 `CsAsync.Legacy`，未装包时启用兼容的 `CsAsync.TaskCallback`，保留 ToLua 的类型名。恢复依赖时使用下面的固定 Git URL，不要再额外导入 DLL。
 
 ```text
 https://github.com/gonglei007/CsAsync.git?path=/Packages/com.gonglei.csasync#unity-v0.1.0-preview.1
 ```
+
+## 跨启动热更新
+
+先运行 **GGFramework → Demo → Build Sample Bundles**，再打开 **Play Showcase**。以下按钮面向默认的本机回环服务。普通离线、联机启动使用临时目录。跨启动演练使用独立的 `Application.persistentDataPath/GGDemoResume-v1`，不改受保护的发布目录。
+
+1. 点 **Interrupt v2 at 50%**。首次启动先安装 v1，再更新 v2。回环服务发送额外测试文件的前 256 KiB 后断开连接。等待启动失败提示再退出，此次故意关闭自动重试和降级，以便保留断点。50% 只指这份 512 KiB 文件。
+2. 重开同一程序，点 **Resume v2**。也可在失败后直接点 **Retry from start**。服务端接受 `Range: bytes=262144-`，只传剩余 256 KiB。进度条表示本次传输计划的完成比例，字节数表示本次实际接收量。进入大厅后打开 **异步任务监控**，可核对版本和 Range。
+3. 要观察取消，可在首次下载或续传中点 **Cancel update**，再点 **Resume v2**。取消不进入大厅。重试等待旧写入退出，按已保留的实际字节继续。已经安装 v2 时再次检查不会重复下载。
+4. 用普通启动页的 **Reject corrupt update** 验证失败回滚。允许回退时只交接已验证的 v1 配置表、Bundle 与 Lua。关闭 `allowFallback` 时停在失败页。
+
+GGClient 管理整次启动。内置发布集使用 [三个顺序步骤](../unity_project/Assets/FrameworkShowcase/HotUpdate/ReleaseExercise.Sets.cs)，依次恢复本地版本或安装基线、更新候选版本、读取已激活的数据。可选的 CsAsync Waterfall 通过 UnityFlow 在主线程派发，移除包后由协程执行同一组步骤。GGHotUpdate 管理版本选择、差异、校验和提交，GGNetwork Transport 处理 Range。传输重试只在下载层执行，不占用本地资源的四个读取名额。受保护渠道仍在大厅交接后确认健康，外部 Bundle 地址沿用原有接口。
+
+### 自动验证
+
+Editor 和 Windows Player 的启动回归各新增 12 项 `Update` 检查，覆盖顺序调度、保留半包、复用已校验文件、断点续传、交接与清理、已是最新版、摘要改变、服务器忽略 Range、503 限次重试、实时进度、取消及立即重试。原有损坏版本检查同时要求走回滚路径。
+
+构建 Windows Player 后可在 Demo 仓库根目录独立运行下面的 [双进程验证](../tools/ci/Invoke-UpdateRestart.ps1)。无包克隆改用 `-Backend Coroutine`。每次使用新输出目录。
+
+```powershell
+$run = Join-Path $env:TEMP ("gg-resume-" + [guid]::NewGuid())
+./tools/ci/Invoke-UpdateRestart.ps1 -RepositoryRoot . -OutputRoot $run -Backend CsAsync
+```
+
+第一个 Player 在断流后确认 v1 和半包，退出后第二个 Player 从同一目录恢复。脚本检查两个独立进程的退出码和报告。第二个进程还要核对只下载剩余字节、未重取表文件、无残留半包，以及实际大厅接收到一致的 v2 数据。此用例覆盖断流后退出重开，不模拟断电。
 
 ## 异步任务监控
 

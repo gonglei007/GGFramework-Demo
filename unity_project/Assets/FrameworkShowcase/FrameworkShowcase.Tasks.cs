@@ -18,6 +18,8 @@ namespace GGFramework.Demo
         {
             var budget = BatchBudget.Shared;
             Heading("异步任务监控", "大厅预加载、商店、切场与页面共享名额。空位优先分给关键任务，同级按申请顺序执行。");
+            if (StartupData?.UpdateSummary != null)
+                GUILayout.Label("启动热更新 · " + StartupData.UpdateSummary, smallStyle);
             int queued = 0;
             foreach (var batch in budget.Active) queued += batch.Queued;
             GUILayout.Label($"{(Orchestration.AsyncDemo.Provider == null ? "Unity 协程" : "CsAsync")}    " +

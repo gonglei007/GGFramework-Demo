@@ -28,6 +28,7 @@ namespace GGFramework.Demo
         internal string LastRange { get; private set; }
         internal Uri Endpoint { get; }
         internal string Mode;
+        internal string ProbeRange { get; private set; }
         internal int Count(string path) { lock (hits) return hits.TryGetValue(path, out var n) ? n : 0; }
 
         internal TransferOrigin()
@@ -161,6 +162,21 @@ namespace GGFramework.Demo
                     if (body)
                     {
                         int request = Interlocked.Increment(ref bodies);
+                        if (key == "/asset/continuation.bin")
+                        {
+                            ProbeRange = range;
+                            if (Mode == "interrupt") send /= 2;
+                            else if (Mode == "transient" && n == 1) status = 503;
+                            else if (Mode != "ignore" && range != null && range.StartsWith("bytes=") &&
+                                range.EndsWith("-") && int.TryParse(range.Substring(6, range.Length - 7), out int offset) &&
+                                offset > 0 && offset < length)
+                            {
+                                status = 206;
+                                start = offset;
+                                extra = $"Content-Range: bytes {start}-{length - 1}/{length}\r\n";
+                                send = length -= start;
+                            }
+                        }
                         if (Mode == "deny-batch")
                         {
                             if (request == 1) status = 403;
@@ -195,7 +211,8 @@ namespace GGFramework.Demo
                     if (status >= 400) length = send = 0;
                     byte[] headers = Encoding.ASCII.GetBytes($"HTTP/1.1 {status} Test\r\nContent-Length: {length}\r\n{extra}Connection: close\r\n\r\n");
                     stream.Write(headers, 0, headers.Length);
-                    if (body && (Mode == "slow" || Mode == "deadline"))
+                    if (body && (Mode == "slow" || Mode == "deadline" ||
+                        key == "/asset/continuation.bin" && Mode == "paced"))
                     {
                         const int block = 32768;
                         for (int pos = 0; pos < send; pos += block)

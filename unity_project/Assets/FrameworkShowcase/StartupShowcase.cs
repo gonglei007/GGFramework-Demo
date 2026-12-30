@@ -18,7 +18,7 @@ namespace GGFramework.Demo
         public const string ScenePath = "Assets/FrameworkShowcase/Scenes/ClientStartup.unity";
         public const string LobbyPath = "Assets/FrameworkShowcase/Scenes/FrameworkShowcase.unity";
 
-        private enum Mode { Normal, Orchestrated, Fallback, FailInitialization, Held, Online, RejectAuthentication, OnlineFailInitialization, OnlineHeld }
+        private enum Mode { Resume, Interrupt, Normal, Orchestrated, Fallback, FailInitialization, Held, Online, RejectAuthentication, OnlineFailInitialization, OnlineHeld }
 
         internal sealed class LobbyData : IDisposable
         {
@@ -33,6 +33,7 @@ namespace GGFramework.Demo
             }
 
             public string Version { get; }
+            public string UpdateSummary { get; set; }
             public string AsyncSummary { get; set; }
             public LobbyPreload Preload { get; set; }
             public int Coins { get; }
@@ -62,6 +63,9 @@ namespace GGFramework.Demo
             }
 
             public Mode Mode { get; }
+            public StartupUpdate Update;
+            public string ProbeRoot;
+            public string Probe;
             public int Limit = 2;
             public string Missing;
             public int PauseAfter = -1;
@@ -339,7 +343,8 @@ namespace GGFramework.Demo
         private async Task PrepareAsync(Request request, StartupContext context)
         {
             var (version, text, coins, reward) = await LoadDataAsync(request, context);
-            var data = new LobbyData(version, text, coins, reward);
+            context.CancellationToken.ThrowIfCancellationRequested();
+            var data = new LobbyData(version, text, coins, reward) { UpdateSummary = request.Update?.Summary };
             if (!context.TryOwn(data, transferOnSuccess: true)) return;
             request.Prepared = data;
             if (request.ExtraResource != null && !context.TryOwn(request.ExtraResource, transferOnSuccess: true)) return;
@@ -386,8 +391,19 @@ namespace GGFramework.Demo
                 }
                 // Keep the existing external Bundle-only contract. The built-in server publishes complete release sets.
                 if (server != null)
-                    return await ReleaseExercise.LoadStartupSetAsync(server.Address, update.ReleaseRoot,
-                        mode == Mode.Fallback, settings.AllowFallback, settings.MaxDownloadRetries, token);
+                {
+                    bool resume = mode == Mode.Resume || mode == Mode.Interrupt;
+                    string root = resume ? request.ProbeRoot ?? ResumeRoot : update.ReleaseRoot;
+                    string probe = resume ? request.Probe ?? (mode == Mode.Interrupt ? "interrupt" : "paced") : null;
+                    request.Update = new StartupUpdate();
+                    await updateGate.WaitAsync(token);
+                    try
+                    {
+                        return await ReleaseExercise.LoadStartupSetAsync(server.Address, root, mode == Mode.Fallback,
+                            settings.AllowFallback, settings.MaxDownloadRetries, token, this, request.Update, probe);
+                    }
+                    finally { updateGate.Release(); }
+                }
                 await DriveAsync(update.InstallStartupVersion("v1", token), token);
                 string version = mode == Mode.Fallback ? "v3" : "v2";
                 try
@@ -412,7 +428,7 @@ namespace GGFramework.Demo
             }
         }
 
-        private static async Task DriveAsync(IEnumerator routine, CancellationToken cancellation)
+        internal static async Task DriveAsync(IEnumerator routine, CancellationToken cancellation)
         {
             try
             {
@@ -535,6 +551,7 @@ namespace GGFramework.Demo
             if (current?.Prepared != null)
                 GUILayout.Label(current.Prepared.IsDisposed ? "Prepared data released." : "Prepared data ready.");
             GUI.enabled = !entering;
+            DrawUpdate();
             DrawPreload();
             if (GUILayout.Button("Start offline · activate v2")) Present(Mode.Normal);
             if (AsyncDemo.Provider != null && GUILayout.Button("Start offline + CsAsync · serial tasks")) Present(Mode.Orchestrated);
@@ -547,7 +564,8 @@ namespace GGFramework.Demo
             if (GUILayout.Button("Fail initialization after sign-in")) Present(Mode.OnlineFailInitialization);
             if (GUILayout.Button("Hold an online login response")) Present(Mode.OnlineHeld);
             if (GUILayout.Button("Cancel")) { CancelCurrent(); status = "Cancelled"; }
-            if (GUILayout.Button("Retry from start")) Present(current?.Mode ?? Mode.Normal);
+            if (GUILayout.Button("Retry from start"))
+                Present(current?.Mode == Mode.Interrupt ? Mode.Resume : current?.Mode ?? Mode.Normal);
             if (GUILayout.Button("Deliver the old callback")) stale?.Gate?.TrySetResult(true);
             if (GUILayout.Button("Continue the current attempt")) current?.Gate?.TrySetResult(true);
             GUI.enabled = true;
@@ -577,6 +595,7 @@ namespace GGFramework.Demo
             using (var update = new ShowcaseHotUpdate(server.Address))
                 await DriveAsync(update.Exercise(rows), CancellationToken.None);
 #endif
+            await VerifyUpdatesAsync(rows);
             var normal = new Request(Mode.Normal);
             int readyChecks = 0;
             normal.ConfirmHealthy = () =>
@@ -615,6 +634,7 @@ namespace GGFramework.Demo
                 throw new InvalidOperationException(
                     $"Fallback startup ended in {fallbackResult.State} at {fallbackResult.Stage}", fallbackResult.Error);
             Require(fallbackResult.State == StartupState.Succeeded && fallback.Published?.Version == "v1" &&
+                (settings.UpdateEndpoint != null || fallback.Update.RolledBack) &&
                 (settings.UpdateEndpoint != null || (fallback.Published.Coins == 10 && fallback.Published.Reward == 7 &&
                     fallback.Published.Text == "GGFramework hot update payload v1")),
                 "Startup rejects corrupt v3 and reads retained v1", rows);
@@ -926,6 +946,9 @@ namespace GGFramework.Demo
             finally { preparing = false; }
 #endif
             var args = Environment.GetCommandLineArgs();
+#if UNITY_STANDALONE_WIN
+            if (await RunRestartProbeAsync(args)) return;
+#endif
             if (Array.IndexOf(args, "--showcase-ugui") < 0 && Array.IndexOf(args, "--ugui") >= 0)
             {
                 ShowcaseUguiNavigation.Open();

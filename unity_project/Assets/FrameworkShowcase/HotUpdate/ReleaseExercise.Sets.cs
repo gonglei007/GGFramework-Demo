@@ -76,32 +76,59 @@ namespace GGFramework.Demo
         }
 
         internal static async Task<(string Version, string Text, int Coins, int Reward)> LoadStartupSetAsync(
-            string address, string root, bool broken, bool allowFallback, int retries, CancellationToken token)
+            string address, string root, bool broken, bool allowFallback, int retries, CancellationToken token,
+            MonoBehaviour host, StartupUpdate run, string probe = null)
         {
             using var manager = new HotUpdateManager<RewardContent>(root, "1.2.3", new[] { "table", "bundle", "asset" },
                 (files, _) => Task.FromResult(RewardContent.Open(files)));
-            // The startup fixture has one synchronous loopback listener. Keep queued
-            // requests out of its socket backlog. Production endpoints use separate options.
+            // Serialize the fixture listener. GGHotUpdate owns transport retries and the atomic commit.
             var options = new UpdateOptions { Retries = retries, Concurrency = 1, AdaptiveConcurrency = false };
-            async Task Install(string name)
+            run.Observe(options, token);
+            Uri Url(string name) => new Uri(address + "hot-update/releases/release-sets/" + name + ".json");
+            async Task Install(Uri url)
             {
-                var url = new Uri(address + "hot-update/releases/release-sets/" + name + ".json");
-                if (await manager.UpdateAsync(url, options, token) != UpdateStatus.Installed)
-                    throw new InvalidDataException("Startup release not installed");
+                var status = await manager.UpdateAsync(url, options, token);
+                if (status != UpdateStatus.Installed && status != UpdateStatus.Current)
+                    throw new InvalidDataException("Startup release not installed: " + status);
             }
-            await Install("v1");
-            try
+
+            async Task Restore()
             {
-                await Install(broken ? "bad-digest" : "v2");
-                if (broken) throw new InvalidOperationException("Corrupt startup release accepted");
+                if (!await manager.RestoreAsync(token)) await Install(Url("v1"));
+                run.Baseline(manager.Active.Files.Version);
             }
-            catch (Exception e) when (allowFallback && (e is IOException || e is InvalidDataException))
+
+            async Task Upgrade()
             {
-                if (manager.Active.Files.Version != "v1") throw;
+                using var origin = probe == null ? null : StartupUpdate.OpenOrigin(probe);
+                if (probe == "interrupt") options.Retries = 0;
+                try
+                {
+                    await Install(origin?.Endpoint ?? Url(broken ? "bad-digest" : "v2"));
+                    if (broken) throw new InvalidOperationException("Corrupt startup release accepted");
+                    run.Candidate(false);
+                }
+                catch (Exception e) when (allowFallback && probe != "interrupt" &&
+                    (e is IOException || e is InvalidDataException))
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (manager.Active?.Files.Version != run.Version) throw;
+                    run.Candidate(true);
+                }
+                finally { if (origin != null) run.Record(origin); }
             }
-            token.ThrowIfCancellationRequested();
-            var active = manager.Active;
-            return (active.Files.Version, active.Runtime.Payload, active.Runtime.Coins, active.Runtime.StartupReward);
+
+            (string, string, int, int) result = default;
+            Task Read()
+            {
+                token.ThrowIfCancellationRequested();
+                var active = manager.Active;
+                result = (active.Files.Version, active.Runtime.Payload, active.Runtime.Coins, active.Runtime.StartupReward);
+                run.Finish(active.Files.Version);
+                return Task.CompletedTask;
+            }
+            await run.RunAsync(host, token, Restore, Upgrade, Read);
+            return result;
         }
 
         private static async Task ExerciseSets(string server, string root, List<string> passed, CancellationToken token)

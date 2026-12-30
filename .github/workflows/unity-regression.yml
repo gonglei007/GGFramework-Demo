@@ -4,6 +4,11 @@ on:
   push:
     branches: ['**']
   workflow_dispatch:
+    inputs:
+      runtime_matrix:
+        description: 'Build None and HybridCLR IL2CPP using the locked hot update release'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -59,6 +64,19 @@ jobs:
         run: |
           $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"
           & './tools/ci/Invoke-UnityRegression.ps1' -RepositoryRoot $env:GITHUB_WORKSPACE -OutputRoot $reportRoot
+      - name: Verify optional runtime matrix
+        if: inputs.runtime_matrix || contains(github.event.head_commit.message, '[runtime-matrix]')
+        run: |
+          $lock=Get-Content unity_project/Packages/packages-lock.json -Raw | ConvertFrom-Json -AsHashtable
+          $env:MATRIX_REF=$lock.dependencies['com.gonglei.ggframework.gghotupdate'].hash
+          if ($env:MATRIX_REF -cnotmatch '^[a-f0-9]{40}$') { throw 'Expected full GGResource SHA' }
+          $env:GG_RESOURCE_SOURCE=Join-Path $env:RUNNER_TEMP "hu-source-$env:GITHUB_RUN_ID"
+          git init --quiet $env:GG_RESOURCE_SOURCE
+          git -C $env:GG_RESOURCE_SOURCE fetch --depth=1 https://github.com/gonglei007/GGFramework-GGResource.git $env:MATRIX_REF
+          if ($LASTEXITCODE) { throw 'Cannot fetch runtime source' }
+          git -C $env:GG_RESOURCE_SOURCE checkout --detach FETCH_HEAD
+          if ($LASTEXITCODE -or (git -C $env:GG_RESOURCE_SOURCE rev-parse HEAD) -ne $env:MATRIX_REF) {throw 'Wrong source'}
+          & ./tools/runtime-matrix/Invoke-Matrix.ps1 -OutputRoot "$env:RUNNER_TEMP/hu-$env:GITHUB_RUN_ID"
       - name: Verify lobby preload and shop without CsAsync in a fresh clone
         run: |
           $reportRoot=Join-Path $env:RUNNER_TEMP "ggframework-$env:GITHUB_RUN_ID"

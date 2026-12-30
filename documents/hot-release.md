@@ -1,5 +1,9 @@
 # 在 Demo 验证分组热更和 Lua 补丁
 
+## preview.11 可选运行时
+
+[ToLua、HybridCLR 和纯资源的验证路径](../tools/runtime-matrix/README.md)。主工程通过 UPM 安装运行时、编辑器和 ToLua 三个 preview.11 标签，HybridCLR 仅在独立工程安装。下文的 preview.10 结果只覆盖当时的发布版本。
+
 [热更新交互架构图](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html) · [v1 切换到 v2](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html#upgrade) · [v3 校验失败](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html#digest) · [Lua 语法错误](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html#syntax)
 
 在 [ClientStartup 跨启动演练](client-startup-showcase.md#跨启动热更新) 中可以中断 v2 下载，重开 Player 并从剩余字节继续。可选 CsAsync 和无包协程共用 GGHotUpdate 与 GGNetwork。双进程脚本和回归入口见[自动验证](client-startup-showcase.md#自动验证)。
@@ -24,7 +28,7 @@
 
 ## preview.10 本地验收
 
-Demo 通过 [UPM 直接引用两个 preview.10 标签](#upm-安装来源)。本节记录发布前的本地验收，使用的两个归档与 GitHub Release 附件逐字节一致。
+当时的 Demo 使用两个 preview.10 标签。本节记录发布前的本地验收，使用的两个归档与 GitHub Release 附件逐字节一致。
 
 | 验收场景 | 观察结果 |
 | --- | --- |
@@ -175,9 +179,9 @@ APK SHA-256 为 `a96c8bcc1a2f3337eb696f900fd791412a004588e59e71a8221ad22dd8e3c0b
 
 下表列出当前 Demo 锁定的 Git 依赖。本地验收使用下方打包命令生成的归档。
 
-运行时和编辑器标签均锁定到 [GGResource fe774dc](https://github.com/gonglei007/GGFramework-GGResource/commit/fe774dcd30c834811e5b369133f3331c419489f3)，包含 [JSON 发布管理器](https://github.com/gonglei007/GGFramework-GGResource/blob/fe774dcd30c834811e5b369133f3331c419489f3/documents/release-manager.md)。
+四个热更标签均锁定到 [GGResource ac41213](https://github.com/gonglei007/GGFramework-GGResource/commit/ac41213106baede02b5ed0279fd55922580cb69c)，包含 [JSON 发布管理器](https://github.com/gonglei007/GGFramework-GGResource/blob/ac41213106baede02b5ed0279fd55922580cb69c/documents/release-manager.md)。
 
-若需联调未发布的改动，可在同级目录检出 GGFramework-GGResource，在 Demo 根目录执行以下命令。它会将两个包切换为本地归档，提交前请恢复 Git 引用。
+若需联调未发布的改动，可在同级目录检出 GGFramework-GGResource，在 Demo 根目录执行以下命令。它会将主工程的三个包切换为本地归档，提交前请恢复 Git 引用。
 
 ```shell
 python tools/pack-hot-update.py --use-local-hot-update
@@ -187,8 +191,10 @@ python tools/pack-hot-update.py --use-local-hot-update
 
 | 包 | UPM 来源 | 用途 |
 | --- | --- | --- |
-| GGHotUpdate | [hotupdate-v0.1.0-preview.10](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.10) | 受保护激活、启动恢复与整套回滚 |
-| GGHotUpdate.Editor | [hotupdate-editor-v0.1.0-preview.10](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.10) | JSON 规则、差异预览、版本集发布与兼容范围预检 |
+| GGHotUpdate | [hotupdate-v0.1.0-preview.11](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.11) | 受保护激活、启动恢复与整套回滚 |
+| GGHotUpdate.Editor | [hotupdate-editor-v0.1.0-preview.11](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.11) | JSON 规则、差异预览、版本集发布与兼容范围预检 |
+| GGHotUpdate.ToLua | [hotupdate-tolua-v0.1.0-preview.11](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-tolua-v0.1.0-preview.11) | 主 Demo 的隔离 VM 和试算 |
+| GGHotUpdate.HybridCLR | [hotupdate-hybridclr-v0.1.0-preview.11](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-hybridclr-v0.1.0-preview.11) | 仅 HybridCLR 工程使用，整套更新和回滚均需重启 |
 | GGNetwork Transport | [preview.6 传输层](https://github.com/gonglei007/GGFramework-GGNetwork/releases/tag/transport-v0.1.0-preview.6) | 流式写盘、分段请求与响应限制 |
 | GGLua | [lua-v0.1.0-preview.1](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/lua-v0.1.0-preview.1) | 由 Demo 的 ToLua 插件提供解释器 |
 

@@ -126,11 +126,17 @@ namespace GGFramework.Demo
                 Dir(scenario), "1.2.3", new[] { "table", "bundle", "asset" },
                 (view, _) => Task.FromResult(RewardContent.Open(view)), null, policy, e => { events.Add(e.Stage); transferred += e.PayloadBytes; });
             string Grant(string id, int sequence, string[] withdrawn = null, int rollout = 100,
-                string channel = "qa", int validity = 3600, string platform = "demo", bool stable = false, ReleaseInfo lua = null)
+                string channel = "qa", int validity = 3600, string platform = "demo", bool stable = false, ReleaseInfo lua = null, bool bind = false)
             {
                 var file = Path.Combine(ShowcaseFiles.Root, "ShowcaseBundles", "Releases", "release-sets", (id == "v3" ? "v1" : id) + ".json");
                 var set = JsonUtility.FromJson<ReleaseSet>(File.ReadAllText(file));
                 set.version = id;
+                if (bind)
+                {
+                    set.runtime = "ToLua";
+                    set.host = "showcase-1";
+                    set.activation = "Immediate";
+                }
                 var baseUrl = new Uri(server + "hot-update/releases/release-sets/");
                 foreach (var group in set.groups)
                     group.dataUrlList = group.dataUrlList.Select(x => new Uri(baseUrl, x).AbsoluteUri).ToArray();
@@ -158,6 +164,21 @@ namespace GGFramework.Demo
             {
                 try { await Install(m, descriptor); return false; }
                 catch (InvalidDataException) { return true; }
+            }
+
+            using (var mounted = new HotUpdateManager<RewardContent>(Dir("mounted"), "1.2.3",
+                new[] { "table", "bundle", "asset" }, (view, _) => Task.FromResult(RewardContent.Open(view)),
+                null, policy, null, RewardContent.Adapter))
+            {
+                foreach (int n in new[] { 1, 2 })
+                {
+                    if (await Install(mounted, Grant("v" + n, n, bind: true)) != UpdateStatus.Installed ||
+                        !mounted.Active.Runtime.Matches(n)) throw new InvalidDataException("Bound Lua activation");
+                    mounted.ConfirmHealthy();
+                }
+                if (!await mounted.RollbackAsync(token) || !mounted.Active.Runtime.Matches(1))
+                    throw new InvalidDataException("Bound Lua rollback");
+                mounted.ConfirmHealthy();
             }
 
             string a = Grant("v1", 1), b = Grant("v2", 2);

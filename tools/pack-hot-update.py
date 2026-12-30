@@ -41,13 +41,13 @@ def pack(root, local=False):
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--use-local-hot-update", action="store_true",
-                    help="Pack both hot update packages and switch the Demo to local UPM archives.")
+                    help="Pack the hot update runtime, editor and ToLua adapter and switch the Demo to local UPM archives.")
 if parser.parse_args().use_local_hot_update:
     manifest_file = output.parent / "manifest.json"
     lock_file = output.parent / "packages-lock.json"
     manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
     lock = json.loads(lock_file.read_text(encoding="utf-8"))
-    for directory in ("HotUpdate", "HotUpdate.Editor"):
+    for directory in ("HotUpdate", "HotUpdate.Editor", "HotUpdate.ToLua"):
         package, url = pack(resource / directory, local=True)
         name = package["name"]
         manifest["dependencies"][name] = url

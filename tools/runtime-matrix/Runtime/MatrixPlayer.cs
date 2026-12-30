@@ -1,0 +1,115 @@
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using GGFramework.GGHotUpdate;
+using UnityEngine;
+
+public static class MatrixPlayer
+{
+    private sealed class Content : IDisposable
+    {
+        internal int Coins, Grant;
+        internal string Payload;
+        internal IDisposable Code;
+        public void Dispose() => Code?.Dispose();
+    }
+
+    private static void Require(bool success, string message)
+    {
+        if (!success) throw new Exception(message);
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static async void Start()
+    {
+        try
+        {
+            var args = Environment.GetCommandLineArgs();
+            var arg = Array.IndexOf(args, "--matrix");
+            if (arg < 0) return;
+            var root = args[arg + 1];
+            var endpoint = args[arg + 2];
+            var phase = args[arg + 3];
+            var policy = JsonUtility.FromJson<ReleaseProtection>(File.ReadAllText(root + "/keys.json"));
+            string host = "matrix-StandaloneWindows64";
+#if UNITY_ANDROID
+            host = "matrix-Android";
+#endif
+#if GG_HYBRID
+            var binding = new HybridCode(host, new[] { "MatrixRules" }, "MatrixEntry",
+                () => new[] { Resources.Load<TextAsset>("MatrixMetadata").bytes });
+            var groups = new[] { "table", "bundle", "code" };
+#else
+            var binding = new ResourcesOnly(host);
+            var groups = new[] { "table", "bundle" };
+#endif
+            Content Prepare(ReleaseView view)
+            {
+                var content = new Content();
+                try
+                {
+                    content.Coins = int.Parse(File.ReadAllLines(view.DirectoryFor("table") + "/items.csv")[1].Split(',')[1]);
+                    var bundle = AssetBundle.LoadFromFile(view.DirectoryFor("bundle") + "/payload" + view.Version);
+                    Require(bundle, "Cannot load bundle");
+                    try { content.Payload = bundle.LoadAllAssets<TextAsset>()[0].text; }
+                    finally { bundle.Unload(true); }
+#if GG_HYBRID
+                    var code = binding.Open(view);
+                    content.Code = code;
+                    content.Grant = (int)code.Entry.GetMethod("Grant").Invoke(null, new object[] { 7 });
+#else
+                    content.Grant = 7;
+#endif
+                    return content;
+                }
+                catch { content.Dispose(); throw; }
+            }
+
+            using var manager = new HotUpdateManager<Content>(root, "1.2.3", groups,
+                (view, _) => Task.FromResult(Prepare(view)), null, policy, null, binding);
+            void Verify(int n)
+            {
+                var active = manager.Active;
+                var value = active.Runtime;
+                Require(active.Files.Version == "v" + n && value.Coins == n * 10 &&
+                    value.Payload == "Bundle v" + n && value.Grant == (binding.Runtime == "None" ? 7 : 7*n),
+                    "Mixed content or wrong rule at " + active.Files.Version + ": " + value.Grant);
+            }
+            if (phase == "install")
+            {
+                Require(await manager.UpdateAsync(new Uri(endpoint + "v1.grant")) == UpdateStatus.Installed, "Install");
+                Verify(1);
+                manager.ConfirmHealthy();
+                var result = await manager.UpdateAsync(new Uri(endpoint + "v2.grant"));
+#if GG_HYBRID
+                Require(result == UpdateStatus.NextLaunch && manager.HasQueuedRelease, "Queue");
+                Verify(1);
+#else
+                Require(result == UpdateStatus.Installed, "Upgrade");
+                Verify(2);
+                manager.ConfirmHealthy();
+#endif
+            }
+            else
+            {
+                Require(await manager.RestoreAsync(), "Recovery: " + manager.RecoveryError);
+                Verify(phase == "rollback" ? 2 : 1);
+                manager.ConfirmHealthy();
+                if (phase == "rollback")
+                {
+#if GG_HYBRID
+                    Require(await manager.QueueRollbackAsync() == UpdateStatus.NextLaunch, "Rollback queue");
+                    Verify(2);
+#else
+                    Require(await manager.RollbackAsync(), "Rollback");
+                    Verify(1);
+                    manager.ConfirmHealthy();
+#endif
+                }
+            }
+            Debug.Log("MATRIX PASS " + binding.Runtime + " " + phase);
+            Application.Quit(0);
+        }
+        catch (Exception e) { Debug.LogException(e); Application.Quit(1); }
+    }
+}

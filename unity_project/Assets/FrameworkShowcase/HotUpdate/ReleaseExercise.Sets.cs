@@ -17,7 +17,12 @@ namespace GGFramework.Demo
         // Read the three values from one owned runtime. No live table, Bundle or VM is modified during preparation.
         private sealed class RewardContent : IDisposable
         {
-            private readonly LuaPatchSession<RewardVm> lua = new LuaPatchSession<RewardVm>();
+            internal static readonly ToLuaCode<RewardVm> Adapter = new ToLuaCode<RewardVm>("showcase-1", path => new RewardVm(path), patch =>
+            {
+                patch.AddHotfixLuaFile("Reward", "Hotfix/Reward_HF.lua");
+                if (!patch.HasPatch("Reward", "Grant")) throw new InvalidDataException("Missing Lua patch");
+            });
+            private LuaPatchSession<RewardVm> lua;
             private int coins;
             private string payload;
             internal bool Closed { get; private set; }
@@ -54,11 +59,7 @@ namespace GGFramework.Demo
                     }
                     finally { bundle.Unload(true); }
 
-                    runtime.lua.Activate(() => new RewardVm(files.DirectoryFor("asset")), patch =>
-                    {
-                        patch.AddHotfixLuaFile("Reward", "Hotfix/Reward_HF.lua");
-                        if (!patch.HasPatch("Reward", "Grant")) throw new InvalidDataException("Missing Lua patch");
-                    });
+                    runtime.lua = Adapter.Open(files);
                     // The Demo's Grant is a pure rule. Execute it in the isolated VM before commit.
                     try { runtime.StartupReward = runtime.Grant(7); }
                     catch (OverflowException error) { throw new InvalidDataException("Invalid reward result", error); }
@@ -72,7 +73,7 @@ namespace GGFramework.Demo
                 payload == "GGFramework hot update payload v" + number &&
                 Grant(7) == 7 * number;
 
-            public void Dispose() { Closed = true; lua.Dispose(); }
+            public void Dispose() { Closed = true; lua?.Dispose(); }
         }
 
         internal static async Task<(string Version, string Text, int Coins, int Reward)> LoadStartupSetAsync(

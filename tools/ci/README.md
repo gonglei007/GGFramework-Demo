@@ -12,7 +12,7 @@ Android 开发包校验通过后，仅清理本次创建的隔离检出目录。
 
 主工程按锁文件安装 CsAsync，先执行原有 11 阶段。随后在独立克隆中移除 `com.gonglei.csasync`，重新导入并运行打包、Editor 冒烟与启动、Windows 构建、Player 冒烟与启动共 6 阶段。两条路径都会核对 Editor 和 Player 的宿主程序集，以及 CsAsync 核心、Unity 适配器和 Demo 适配器是否符合预期。保留旧版 ToLua 兼容程序集。
 
-两种构建各在 [Invoke-UpdateRestart.ps1](Invoke-UpdateRestart.ps1) 中先启动一个 Player 留下半包，等进程退出后再启动第二个 Player 完成续传和大厅交接。这是独立检查，不增加 11 / 6 的阶段计数。核对控制台的进程号和两条 PASS，原始证据分别保存在 `desktop/private/restart`、`fallback/regression/private/restart`。
+两种构建各在 [Invoke-UpdateRestart.ps1](Invoke-UpdateRestart.ps1) 中先启动一个 Player 留下半包，等进程退出后再启动第二个 Player 完成续传和大厅交接。这是独立检查，不增加 11 / 6 的阶段计数。随后各启动八个进程验证 [I4-03](../../documents/hot-release.md#i4-03-资源与商店同版)。核对原来的两条 PASS、七条 shop PASS 和一条 `interrupted before v2 commit`。仅 `shop-prepare` 应被脚本强制终止。原始证据分别保存在 `desktop/private/restart`、`fallback/regression/private/restart`。
 
 本地复跑时使用 PowerShell 7，先配置 `GGFRAMEWORK_PYTHON` 与 `GGFRAMEWORK_UNITY_EDITOR`，在已提交的 Demo 根目录执行。工作目录用仓库外的短路径，脚本只在新克隆里修改依赖和验收清单。本地未提交的修改不会进入新克隆。
 

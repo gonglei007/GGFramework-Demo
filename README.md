@@ -138,7 +138,7 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 ### 配置商店
 
-- **配置 / 商店**　打开「GGData · 配置商店」，从 V1 更新到 V2，再试重复 ID、缺少价格和错误引用。观察商品与图标保持在最后可用版本。打开 **8 件集市**，体验 CsAsync 的 1 / 2 / 4 并发上限、缺图恢复和取消释放。移除包后自动使用协程。[操作与 JSON 示例](documents/config-shop.md)
+- **配置 / 商店**　[验证跨启动恢复](documents/hot-release.md#i4-03-资源与商店同版)。内置更新成功后初始为 V2，拒绝损坏候选后为 V1。打开「GGData · 配置商店」，手动从 V1 更新到 V2，再试重复 ID、缺少价格和错误引用。观察商品与图标保持在最后可用版本。打开 **8 件集市**，体验 CsAsync 的 1 / 2 / 4 并发上限、缺图恢复和取消释放。移除包后自动使用协程。[操作与 JSON 示例](documents/config-shop.md)
 
 ### 渲染、音频与存档
 

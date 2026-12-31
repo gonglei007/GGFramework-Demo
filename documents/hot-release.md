@@ -10,6 +10,19 @@
 2. 运行 `python -B -m unittest discover -s tools/ci -p "test_*.py" -v`，再按[完整回归](../tools/ci/README.md)运行桌面和 APK 流程。Editor 与 Windows Player 的受保护用例会使 previous 的旧授权过期，在 v2 刷新包含 v1 的授权，执行回退后同时核对配置、Bundle 和真实 Lua 结果。
 3. 按[独立运行时矩阵](../tools/runtime-matrix/README.md)验证另外两种模式。仅在联调副本中使用本地包。正式发布后再统一切回发行标签并重新生成锁文件。
 
+## I4-03 资源与商店同版
+
+先重新运行 **GGFramework → Demo → Build Sample Bundles**。内置 v1 和 v2 通过 [发布脚本](../unity_project/Assets/FrameworkShowcase/Editor/BuildHotReleases.cs) 把 I2 原始 JSON 放入 table 组的 `shop.json`，与 `items.csv` 一起发布。清单摘要通过后，[候选工厂](../unity_project/Assets/FrameworkShowcase/HotUpdate/ReleaseShop.cs) 用商店相同的 GGData 规则检查商品、ID 和引用，并核对表内版本、三个分组版本及发布集版本。失败时不提交选择指针。
+
+| 默认回环启动 | 大厅资源 | 奖励表 / Lua Grant(7) | 首次打开配置商店 |
+| --- | --- | --- | --- |
+| 正常更新或续传成功 | v2 | 20 / 14 | V2 远航护盾，65 金币 |
+| 拒绝损坏更新，保留基线 | v1 | 10 / 7 | V1 星露药剂，20 金币 |
+
+大厅复用已解析的表。`Skip shop once` 只跳过预加载，打开商店时仍从同次交接的 JSON 读取。手动切表不修改磁盘上的发布集。这里的同版约束只适用于 Demo 内置启动配置。GGHotUpdate 仍允许发布管理器按组复用快照，旧外部 Bundle 和受保护渠道无需新增字段。
+
+运行 [重启脚本](../tools/ci/Invoke-UpdateRestart.ps1) 检查真实跨进程恢复。先跑原有断点续传，再用八个进程共用另一份隔离安装目录。[八步用例](../unity_project/Assets/FrameworkShowcase/HotUpdate/ReleaseExercise.ShopRecovery.cs) 按顺序检查空间不足、摘要损坏、摘要校验通过但版本不符、无效商品引用、激活前中断、重开再升级、移走 v2 商店文件和离线回退。Editor 和普通 Player 冒烟在提交前取消，独立 Windows 脚本在候选已就绪时结束自己启动的进程，并核查重启后残留目录已清理。
+
 ## I4-01 下载前计划
 
 [GGResource 审核回调与预算公式](https://github.com/gonglei007/GGFramework-GGResource/blob/ef1bf2fa6486f43bc60b7e5b224d6336a456438f/documents/hot-update.md#i4-01-下载前审核) · [启动操作](client-startup-showcase.md#跨启动热更新)
@@ -310,7 +323,7 @@ Android APK 静态检查还要求 baseline、v1、v2 三份描述符均有完整
 
 1. 在 Unity 6000.7.0f1 运行 `GGFramework/Demo/Build Sample Bundles`。构建器生成真实 Bundle 和 manifest.dat、CSV、Lua，保留两套输入在 `Library/ShowcaseReleaseInputs/`。重建会刷新样例输入，需要长期保留的修改请放在自己的源目录。
 2. 选择 `GGFramework/Demo/Hot Update/Open v1 Release Profile`，核对 [v1 配置](../unity_project/HotReleaseProfiles/v1.json)。点「预览差异」，检查 table、bundle、asset 三组，再点「发布到本地目录」。首次练习请使用空输出目录。
-3. 打开同一菜单中的 [v2 配置](../unity_project/HotReleaseProfiles/v2.json)，沿用同一输出目录。预览应显示修改 items.csv 和 Hotfix/Reward_HF.lua、删除 obsolete.txt、替换 showcasehotfix-v1 为 showcasehotfix-v2。shared.txt 不重复下载。发布后查看 `Build/ShowcaseReleases/release-sets/current.json`，应选中 v2，v1 快照仍在。
+3. 打开同一菜单中的 [v2 配置](../unity_project/HotReleaseProfiles/v2.json)，沿用同一输出目录。预览应显示修改 items.csv、shop.json 和 Hotfix/Reward_HF.lua、删除 obsolete.txt、替换 showcasehotfix-v1 为 showcasehotfix-v2。shared.txt 不重复下载。发布后查看 `Build/ShowcaseReleases/release-sets/current.json`，应选中 v2，v1 快照仍在。
 4. 点「生成下一版」。只想更新表时，保留 table 的新版本，勾选 bundle 和 asset 的「复用已发布快照」并把这两组版本填回 v2。调整表的源目录，预览后另存为自己的 JSON。再次练习可为 v1 和 v2 指定同一个全新输出目录。
 
 窗口发布与运行时样例分开存放。构建脚本读取同一对配置，在隔离目录发布并检查 v1 → v2 差异，随后生成故障样例和旧接口所需的单组描述，复制到 `Assets/StreamingAssets/ShowcaseBundles/Releases`。手工发布不会切换游戏内回环服务。运行时体验见下文。

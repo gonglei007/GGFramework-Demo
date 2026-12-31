@@ -2,6 +2,23 @@
 
 2026-12-22 [热更新本地预览回归](hot-release.md) 通过 EditMode 267 项、Editor 冒烟 151 项和 Windows Player 冒烟 150 项。两个冒烟报告均含 11 项新增检查。
 
+## I4-03 资源与商店同版
+
+2026-12-31，Windows / Unity 6000.7.0f1，独立克隆 [Demo 7f98102](https://github.com/gonglei007/GGFramework-Demo/commit/7f9810249fe79022d4b4b102a3eb87d725d977a2)。沿用 [preview.13 标签依赖](https://github.com/gonglei007/GGFramework-Demo/blob/1953d9bc0dc58f18b8ec80686123ce23576f7bba/unity_project/Packages/packages-lock.json)，用进程级 Git 镜像按锁定提交解析 27 个依赖。锁文件未变。以下记录本地桌面回归。
+
+| 检查 | 结果 |
+| --- | --- |
+| 工具与发布配置 | 105/105。v1 和 v2 的 `shop.json` 与 I2 源文件逐字节一致，清单长度、摘要均匹配 |
+| 完整桌面回归 | 11/11 阶段，Edit Mode 350/350、Play Mode 15/15 |
+| 冒烟 | Editor 289 项、Windows Player 288 项，各含 126 条 `Release` 断言，新增 `Release shop` 各 8/8 |
+| 启动与运行期 | 两端各 149/149，含更新编排 13 项。正常交接 V2，拒绝损坏 v3 后交接 V1。跳过可选预加载后打开商店仍读 V2 |
+| Windows 续传 | 首进程留下 262144 字节，第二进程按 `bytes=262144-` 取剩余部分，核对交接的 V2 商品 |
+| Windows 激活中断 | 另起八个进程。七个正常退出，`shop-prepare` 在候选完整、旧指针仍有效时由父脚本强制结束。后继进程先离线读回 v1，确认残留候选清除后再升级 |
+
+[八步检查](hot-release.md#i4-03-资源与商店同版)覆盖零可用空间、传输时篡改商店文件、清单正确但商店版本错误、商品引用无效、准备后中断、恢复并完成 v2、重开 v2 后移走商店文件、离线恢复 v1。每次核对真实 Bundle 文本、奖励表、Lua 调用及 `kit` 价格。v1 对应 10、7、20，v2 对应 20、14、65。普通冒烟用取消模拟中断，强退单独由 [PowerShell 脚本](../tools/ci/Invoke-UpdateRestart.ps1)验证，不累加阶段数。
+
+Editor 日志仍出现 [I4-01](#i4-01-下载计划与空间预算) 同样的 `UnityEditor.Search.SearchDatabase` 启动索引异常，未阻断验收。空间不足通过注入余量模拟。此次未跑 Android APK、Android 真机低存储与强杀、无 CsAsync 组合或独立 HybridCLR 矩阵。
+
 ## I4-01 下载计划与空间预算
 
 2026-12-31，Windows / Unity 6000.7.0f1，独立克隆 [Demo a913cf0](https://github.com/gonglei007/GGFramework-Demo/commit/a913cf027e555b963a0c38f3e320af4166bd4ac3) 和 [GGResource 4330403](https://github.com/gonglei007/GGFramework-GGResource/commit/433040337f372fe7bf672358ac9ce472fbc7a6da)。发布前用临时 Git 镜像按完整提交解析依赖，未改成工程路径。以下为本地完整桌面回归，保留下方 preview.12 的远端历史记录。

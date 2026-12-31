@@ -42,7 +42,7 @@ ClientStartup 运行阶段、管理交接资源并隔离旧尝试。Demo 提供�
 |---|---|---|
 | `Config`、`NavigationHome` | 必要 | 大厅标题和首页资料。串行编排示例也借用这份 Config，余额仍来自原有业务流程。 |
 | `NavigationInventory` | 可选 | 打开背包时借用资料。资料缺失不阻塞导航，切页竞态示例仍主动发出真实读取。 |
-| `Shop/V1`、`EffectRecipes` | 可选 | 分别交接通过校验的 GGData 表和特效目录。缺失时在对应模块按需加载。 |
+| `Shop`、`EffectRecipes` | 可选预加载 | 内置发布集交接已验证的 GGData 商店表。跳过商店预加载后首次打开仍使用同版 JSON。特效目录缺失时按需加载。 |
 
 [预加载实现](../unity_project/Assets/FrameworkShowcase/LobbyPreload.cs)通过可选适配器的 `RunLimitedAsync` 调用 CsAsync。移除包后自动改用协程，两条路径共用同一份读取、校验和交付逻辑。状态按资源清单顺序显示。Unity 主线程上的 `Resources.LoadAsync` 可以在取消后完成，回调必须检查尝试是否仍然有效。
 
@@ -69,12 +69,12 @@ https://github.com/gonglei007/CsAsync.git?path=/Packages/com.gonglei.csasync#uni
 
 ## 跨启动热更新
 
-先运行 **GGFramework → Demo → Build Sample Bundles**，再打开 **Play Showcase**。打开右上角 **开发者工具**，以下按钮面向默认的本机回环服务。普通离线、联机启动使用临时目录。跨启动演练使用独立的 `Application.persistentDataPath/GGDemoResume-v1`，不改受保护的发布目录。
+先运行 **GGFramework → Demo → Build Sample Bundles**，再打开 **Play Showcase**。打开右上角 **开发者工具**，以下按钮面向默认的本机回环服务。普通离线、联机启动使用临时目录。跨启动演练使用独立的 `Application.persistentDataPath/GGDemoResume-v2`。旧版 `GGDemoResume-v1` 缺少商店清单，保留原目录，首次使用新目录重新安装。受保护的发布目录不变。
 
 1. 点 **Interrupt v2 at 50%**。首次启动先安装 v1，再更新 v2。回环服务发送额外测试文件的前 256 KiB 后断开连接。等待启动失败提示再退出，此次故意关闭自动重试和降级，以便保留断点。50% 只指这份 512 KiB 文件。
 2. 重开同一程序，点 **Resume v2**。也可在失败后直接点 **Retry from start**。服务端接受 `Range: bytes=262144-`，只传剩余 256 KiB。进度条表示本次传输计划的完成比例，字节数表示本次实际接收量。进入大厅后打开 **异步任务监控**，可核对版本和 Range。
 3. 要观察取消，可在首次下载或续传中点 **Cancel update**，再点 **Resume v2**。取消不进入大厅。重试等待旧写入退出，按已保留的实际字节继续。已经安装 v2 时再次检查不会重复下载。
-4. 用启动页开发者工具中的 **Reject corrupt update** 验证失败回滚。允许回退时只交接已验证的 v1 配置表、Bundle 与 Lua。关闭 `allowFallback` 时停在失败页。
+4. 用启动页开发者工具中的 **Reject corrupt update** 验证失败回滚。允许回退时只交接已验证的 v1 奖励表、商店、Bundle 与 Lua。[核对商品与恢复结果](hot-release.md#i4-03-资源与商店同版)。关闭 `allowFallback` 时停在失败页。
 
 GGClient 管理整次启动。内置发布集使用 [三个顺序步骤](../unity_project/Assets/FrameworkShowcase/HotUpdate/ReleaseExercise.Sets.cs)，依次恢复本地版本或安装基线、更新候选版本、读取已激活的数据。可选的 CsAsync Waterfall 通过 UnityFlow 在主线程派发，移除包后由协程执行同一组步骤。GGHotUpdate 管理版本选择、差异、校验和提交，GGNetwork Transport 处理 Range。传输重试只在下载层执行，不占用本地资源的四个读取名额。受保护渠道仍在大厅交接后确认健康，外部 Bundle 地址沿用原有接口。
 

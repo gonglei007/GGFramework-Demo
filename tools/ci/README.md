@@ -27,6 +27,20 @@ $run = Join-Path $env:TEMP ("gg-" + [guid]::NewGuid().ToString('N').Substring(0,
 
 检查 `desktop/public/results.json` 和 `desktop/public/coroutine-results.json`。主工程两端各 196 条启动断言，协程版各 190 条。两组都覆盖 [星轨挑战 16 项和续玩 13 项](../../documents/star-flight.md)。两者都必须通过 [13 条热更新 `Update`](../../documents/client-startup-showcase.md#自动验证)、 12 条大厅 `Preload`、12 条切场 `Room`、[15 条任务预算 `Tasks`](../../documents/cross-module-regression.md#异步任务预算回归)、8 条商店批次断言和[运行诊断](../../documents/runtime-diagnostics.md)的 6 条启动与 8 条冒烟断言，以及 12 条 `Fault panel` 启动断言，调度方式必须与安装状态匹配。发布前另做[开发版与正式版程序集对照](../../documents/runtime-diagnostics.md#正式构建隔离)。无包时仅移除串行启动按钮和编排面板对应的 6 条断言。[大厅](../../documents/client-startup-showcase.md#大厅资源预加载) · [场景切换](../../documents/client-startup-showcase.md#场景资源预加载)
 
+## 星轨挑战跨进程回归
+
+使用独立克隆，先按上文运行 `Invoke-UnityRegression.ps1`，保留生成的资源包与 Windows 开发版，关闭 Editor。在切换协程组合之前执行 [Invoke-StarFlightRegression.ps1](Invoke-StarFlightRegression.ps1)。PowerShell 7.2+，环境变量 `GGFRAMEWORK_UNITY_EDITOR` 指向 Unity 6000.7.0f1。
+
+```powershell
+$star = Join-Path $env:TEMP ("star-" + [guid]::NewGuid().ToString('N'))
+./tools/ci/Invoke-StarFlightRegression.ps1 -RepositoryRoot . -OutputRoot "$star/normal"
+./tools/ci/Invoke-StarFlightRegression.ps1 -RepositoryRoot . -OutputRoot "$star/stripped" -WithoutDiagnostics
+```
+
+每种组合各起 3 个 Editor 和 3 个 Windows Player 进程。`write` 从空目录通关第一关，`read` 校验原分数、第二关解锁、超时重试和再次通关，`online` 按默认契约逐条核对 13 条续玩断言。检查 `summary.txt` 中的进程号、分数和关卡数，以及各端报告和 `progress/offline.json`。每次指定全新输出目录。
+
+裁剪组合临时创建 `Assets/csc.rsp` 和对应 meta，传入 `GG_DEMO_NO_DIAGNOSTICS`，单独构建 `output/star-no-diagnostics`。遇到现有响应文件会拒绝覆盖。测试结束清理本次创建的文件。每个进程检查程序集中的诊断类型与组合匹配。专项不替代默认 11 阶段回归。
+
 ## HTTP 503 手动重试诊断
 
 Windows Player 可单独运行 `GGFrameworkDemo.exe -batchmode -nographics --showcase-smoke --showcase-http-probe --showcase-output <独立目录> -logFile <日志路径>`。Editor 在构建样例资源后，给 `-executeMethod GGFramework.Demo.Editor.ShowcaseTools.RunSmokeTests` 增加 `--showcase-http-probe`。此模式只跑 100 轮首发、手动重试、取消，每次都校验 HTTP 和 JSON 的 503、弹窗和服务端计数，不能替代完整回归。完整回归保留一轮同样的检查。

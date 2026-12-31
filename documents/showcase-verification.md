@@ -2,6 +2,33 @@
 
 2026-12-22 [热更新本地预览回归](hot-release.md) 通过 EditMode 267 项、Editor 冒烟 151 项和 Windows Player 冒烟 150 项。两个冒烟报告均含 11 项新增检查。
 
+## I5-01 运行诊断
+
+2026-12-31，Unity 6000.7.0f1，在独立克隆中验证 [Demo d035bba](https://github.com/gonglei007/GGFramework-Demo/commit/d035bbaef01078d3883eba824062308bb522b653)。使用进程级 Git 镜像按锁文件解析全部 27 个 Git 依赖。原 UPM 版本未变。[体验步骤与计数说明](runtime-diagnostics.md)
+
+| 检查 | Editor | Windows Player |
+| --- | ---: | ---: |
+| 冒烟总数 | 297 | 296 |
+| 其中运行诊断 | 8/8 | 8/8 |
+| 启动与运行期 | 155/155 | 155/155 |
+| 其中运行诊断 | 6/6 | 6/6 |
+
+本地桌面共 11/11 阶段。Edit Mode 350/350、Play Mode 15/15。Editor 生命周期三轮各 44 项，Player 生命周期 44 项、独立 UGUI 14 项。工具测试 105/105，含带包与协程回退两份断言合约的核对。以下 14 项已计入上表。
+
+| 断言所在报告 | 验证内容 |
+| --- | --- |
+| 冒烟 1–2 | 检查快照字段类型，连续读取 32 次仍只有两份配置持有。冻结后释放最后一份，旧快照保留数字 2，当前读数归零，实际对象销毁 |
+| 冒烟 3–4 | 双组先释放 lobby，room 独立持有共享资源。退出商店后图标持有归零，原副本销毁 |
+| 冒烟 5–6 | GGUI 显示 Home → Inventory，Details 归属 Inventory。返回后只剩 Home，旧页面卡片销毁，共享徽标仍有三份持有 |
+| 冒烟 7–8 | 503 手动重试一次，状态码和业务码均为 503。下一次独立请求成功，重试次数归零 |
+| 启动 1–2 | 暂停预加载时持有数为 2。冻结后触发已知的交接释放异常，退出仍清空快照和资源 |
+| 运行期 3–4 | 挂起时仍可读三模块和五份交接资源。取消候选后已进入的场景保留五份持有，候选两份归零 |
+| 运行期 5–6 | 瞬时 503 触发一次资料重试。切换账号清除冻结快照、窗口和场景，新会话从 Home 开始 |
+
+Windows 专项另在第二个克隆中验证。[云海航线脚本](../unity_project/Assets/FrameworkShowcase/SkyportVerification.cs)先检查商店交接 V2，再切换到 V1 试购。试射场改在进入时预选已装备的特效。隐藏窗口会跳过 `OnGUI`，首次截图检查在启动页拒绝空白帧。D3D11 路径测试使用 `--showcase-skyport --showcase-route-only`，在无重绘时显式采样，核对启动状态、装备详情窗口、切场持有、取消时的冻结快照和恢复刷新。诊断、航行、整备和大厅交接四组检查均通过。该专项不计入 11 阶段，实际画面与点击交互仍待可见窗口复核。
+
+本次未执行远端 CI、无 CsAsync 的 Unity 构建、Android APK 或真机检查。Editor 日志沿用此前记录的 `UnityEditor.Search.SearchDatabase` 索引异常，未阻断回归。
+
 ## I4-03 资源与商店同版
 
 2026-12-31，Windows / Unity 6000.7.0f1，独立克隆 [Demo 7f98102](https://github.com/gonglei007/GGFramework-Demo/commit/7f9810249fe79022d4b4b102a3eb87d725d977a2)。沿用 [preview.13 标签依赖](https://github.com/gonglei007/GGFramework-Demo/blob/1953d9bc0dc58f18b8ec80686123ce23576f7bba/unity_project/Packages/packages-lock.json)，用进程级 Git 镜像按锁定提交解析 27 个依赖。锁文件未变。以下记录本地桌面回归。

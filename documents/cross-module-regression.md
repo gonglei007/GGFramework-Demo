@@ -34,6 +34,12 @@ Player 由 **Build Windows Showcase** 构建。每次追加 `--showcase-output` 
 - 构建样例时，若版本已落盘但 `current.json` 暂时受占用，重选时重新验证目标，读回指针与描述文件比较。只在单写者的临时样例目录内重试，退避为 100、200、400、800 毫秒。持续占用或内容不符都应失败。
 - 启动报告需同时包含 `Lobby detaches` 和 `Lobby still clears`。先同步检查资源所有权和事件，再在原 5 秒内等待场景、播放、租约和 Unity 对象全部释放。超时日志按对象指出残留。
 
+## I5-01 运行诊断
+
+[面板操作与读数](runtime-diagnostics.md) · [验收记录](showcase-verification.md#i5-01-运行诊断)
+
+在两端的冒烟和启动报告中搜索 `PASS: Diagnostics `。每端冒烟 8 条，启动与运行期 6 条。先对照持有数，再确认退出一帧后旧对象已销毁。冻结快照应保留当时的数字，恢复刷新后显示当前持有者。不要将历史数字当作仍持有资源的证据。
+
 ## 从登录到连续重玩
 
 [知识库实测与证据边界](https://github.com/gonglei007/GameDevMind/blob/main/docs/工程专题/GGFramework完整业务流程与真机验证.md) · [Android 两次冷启动](android-regression.md)

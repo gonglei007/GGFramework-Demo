@@ -1,6 +1,38 @@
 # 热更新运行时矩阵
 
-## preview.13 验证重点
+## preview.14 发布标签
+
+主工程直接使用 [UPM 发布标签](../../documents/hot-release.md#upm-安装来源)。独立工程依据核心标签选择 `hotupdate-hybridclr-v0.1.0-preview.14`。四个标签必须解析为同一个 GGResource 提交 `ea7fbfd37178b99f74a4add6052db037654cebc6`。主工程不挂载 HybridCLR。远端完整验收启用 `runtime_matrix` 或在提交说明中包含 `[runtime-matrix]`。
+
+### preview.14 源码验收
+
+先按[本地联调](../../documents/hot-release.md#preview14-本地联调)在隔离工程中生成同版归档，设置 `GG_RESOURCE_SOURCE` 指向相同的 GGResource 源码。矩阵启用 `requireRollback`，验证纯资源与 HybridCLR 的 v1 健康确认、携带稳定版授权的 v2、重启和回退。检查每次进程结果，尤其是不可逆加载异常后的隔离和离线恢复。Android 只验证构建产物。运行发行版本时使用 Git 标签和锁文件，不需要本地归档。
+
+### preview.14 本地验收记录
+
+2026-12-31 在 Windows 使用 Unity 6000.7.0f1 验证。基于 Demo `b8c668f`、GGResource `ef1bf2f` 加本次改动。验证使用隔离副本，主工程实际导入的三份本地归档共 57 个文件逐一核对，独立工程直接挂载同一份源码。这次本地验收时主工程发行依赖仍为 preview.13。
+
+验收过程中另有星轨挑战改动合入 Demo `a3ed6f8`。该基线复跑工具测试 106/106，核对 Editor 和 Player 冒烟契约以及两个热更用例源文件与验收副本完全相同。下表中的 Unity 结果对应 `b8c668f` 联调快照，不包含后来扩充到 196 条的启动测试。
+
+| 项目 | 结果 |
+| --- | --- |
+| 工具与故障注入 | GGResource 81/81，Demo 106/106，Docs 依赖锁 3/3，包边界检查通过 |
+| CsAsync | 桌面 11/11 阶段，EditMode 351/351，音频 PlayMode 15/15，Editor 和 Player 启动各 183 条 |
+| 协程 | 独立副本 6/6 阶段，Editor 和 Player 启动各 177 条 |
+| 两种后端的冒烟与重启 | 每种后端 Editor 299 条、Player 298 条，分别含 128 条 Release。256 KiB 断点恢复和八步商店跨进程演练通过 |
+| 独立 Windows IL2CPP | 纯资源 3/3，HybridCLR 11/11，包含真实 DLL 加载后注入异常、再次尝试、隔离和离线恢复 |
+| 其他 | 性能检查和 13 个专项探针通过，包括导入恢复、候选切换和启动恢复 |
+| Android | 三个 ARM64 IL2CPP APK 通过签名和静态检查。主包检查 98 项样例、libtolua.so 与 libggreward.so，另两个包均无这两个插件 |
+
+| 模式 | APK 字节 | SHA-256 |
+| --- | ---: | --- |
+| ToLua | 52388698 | `30d0abdccd3d012548bf30c8f649b7f8566b75ee78220507e531239811956863` |
+| None | 22211974 | `fb4a9da05e8edce1482c262acd908d5f7124632bb287ea9785e023d333219563` |
+| HybridCLR | 23490718 | `921af45b01e1f6017d424b7be4d9533d07d377e9afb552e55f0a28c1d7305d75` |
+
+主包 Android 冷导入出现一次 UDS 关闭超时提示。Editor 退出码 0，等待后无残留进程，后续构建和检查正常。早期工具试跑出现一次 .NET 子进程 30 秒超时，改用独立临时目录后全套通过，未放宽用例断言。CDN 使用回环测试，未连接生产节点。Android 仅验收到 APK，未执行真机测试。
+
+## preview.13 历史验证重点
 
 主工程通过 UPM 引用 preview.13 的核心、Editor 和 ToLua 标签。独立工程根据核心标签推导 `hotupdate-hybridclr-v0.1.0-preview.13`，校验四包都锁到 `ef1bf2fa6486f43bc60b7e5b224d6336a456438f`。版本包含 I4-01 下载前计划。运行已发布版本无需设置本地源码路径。
 

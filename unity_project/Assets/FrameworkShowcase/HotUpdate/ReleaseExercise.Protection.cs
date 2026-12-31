@@ -220,6 +220,29 @@ namespace GGFramework.Demo
             }
 
             string a = await GrantAsync("v1", 1), b = await GrantAsync("v2", 2);
+            using (var guarded = Open("busy-baseline"))
+            {
+                await Install(guarded, a);
+                guarded.ConfirmHealthy();
+                string dir = Path.GetDirectoryName(guarded.Active.Files.DirectoryFor("table"));
+                string signedPair = await GrantAsync("v2", 2, stable: true);
+                File.WriteAllText(Path.Combine(dir, ".grant"), await GrantAsync("v1", 1, validity: -60));
+                bool deferred = false;
+                int first = events.Count;
+                using (var busy = new FileStream(Path.Combine(dir, ".catalog"), FileMode.Open, FileAccess.Read, FileShare.None))
+                {
+                    try { await Install(guarded, signedPair); }
+                    catch (IOException) { deferred = guarded.Active?.Files.Version == "v1"; }
+                }
+                ShowcaseSmoke.Check(deferred && events.IndexOf("rollback-unavailable", first) >= first &&
+                    await Install(guarded, signedPair) == UpdateStatus.Installed && guarded.Active.Runtime.Matches(2) &&
+                    File.ReadAllText(Path.Combine(dir, ".grant")) == signedPair,
+                    "Release blocks a busy baseline until the stable proof is durable", passed);
+                guarded.ConfirmHealthy();
+                if (!await guarded.RollbackAsync(token) || !guarded.Active.Runtime.Matches(1))
+                    throw new InvalidDataException("Renewed rollback unavailable after unlock");
+                guarded.ConfirmHealthy();
+            }
             using (var rotating = Open("previous-renewal"))
             {
                 await Install(rotating, a);

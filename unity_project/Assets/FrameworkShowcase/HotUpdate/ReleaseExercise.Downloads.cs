@@ -144,6 +144,22 @@ namespace GGFramework.Demo
                     "Release download falls back to another group for the same digest", passed);
             }
 
+            using (var server = new TransferOrigin())
+            using (var manager = Open("cancel-dialog", "bundle"))
+            using (var stop = CancellationTokenSource.CreateLinkedTokenSource(token))
+            {
+                server.Publish("v1", server.Group("bundle", "v1", new Dictionary<string, byte[]> { ["main"] = big }));
+                var dialog = new TaskCompletionSource<bool>();
+                var options = new UpdateOptions { Confirm = (n, bytes, ct) => { stop.Cancel(); return dialog.Task; } };
+                bool cancelled = false;
+                try { await manager.UpdateAsync(server.Endpoint, options, stop.Token); }
+                catch (OperationCanceledException) when (!token.IsCancellationRequested) { cancelled = true; }
+                finally { dialog.TrySetResult(true); }
+                ShowcaseSmoke.Check(cancelled && manager.Active == null && server.Bodies == 0 &&
+                    await manager.UpdateAsync(server.Endpoint, noRetry, token) == UpdateStatus.Installed && server.Bodies == 1,
+                    "Release abandons a lost confirmation and ignores the late answer", passed);
+            }
+
             using (var server = new TransferOrigin { Mode = "slow" })
             using (var manager = Open("slow", "bundle"))
             {

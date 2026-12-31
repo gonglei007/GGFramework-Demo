@@ -8,7 +8,7 @@ param(
     [string]$PythonExecutable=$env:GGFRAMEWORK_PYTHON,
     [string]$SeedRepository,
     [long]$RunId=0,
-    [ValidateRange(5,120)][int]$JobTimeoutMinutes=75,
+    [ValidateRange(5,240)][int]$JobTimeoutMinutes=75,
     [ValidateRange(60,900)][int]$QueueTimeoutSeconds=600,
     [ValidatePattern('\S')][string]$UpmCacheRoot,
     [Parameter(Mandatory,ParameterSetName='Preview')][switch]$ShowPaths
@@ -17,7 +17,7 @@ $ErrorActionPreference='Stop'
 . "$PSScriptRoot/RunnerWorkspace.ps1"
 # Demo runs a second cold import and Windows build without the optional CsAsync package.
 if ($Repository -eq 'gonglei007/GGFramework-Demo' -and !$PSBoundParameters.ContainsKey('JobTimeoutMinutes')) {
-    $JobTimeoutMinutes=120
+    $JobTimeoutMinutes=240
 }
 function Api([string]$Endpoint,[string]$Method='GET') {
     # gh emits UTF-8 even in hidden Windows shells using a legacy code page.

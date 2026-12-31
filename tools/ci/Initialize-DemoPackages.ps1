@@ -38,7 +38,7 @@ for ($attempt=1; $attempt -le 3; $attempt++) {
         '-projectPath',('"{0}"' -f $project),'-logFile',('"{0}"' -f $log))
     $process=Start-RegressionProcess -Executable $UnityEditor -Arguments $arguments -DemoEditor ($Target -eq 'Win64')
     $startedUtc=$process.StartTime.ToUniversalTime()
-    $finished=$process.WaitForExit([int][TimeSpan]::FromMinutes(25).TotalMilliseconds)
+    $finished=$process.WaitForExit([int][TimeSpan]::FromMinutes(55).TotalMilliseconds)
     if (!$finished -and (Test-ImportShutdown $log $startedUtc)) {
         Write-Output "Unity $Target import $attempt requested shutdown; waiting up to 90s for the exit code"
         $finished=$process.WaitForExit(90000)

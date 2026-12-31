@@ -18,7 +18,8 @@ namespace GGFramework.Demo
             {
                 float panel = Mathf.Min(w, 660);
                 Box(new Rect(w - panel, 0, panel, h), Alpha(Ink, .97f));
-                ui.Text(new Rect(w - panel + 32, 21, 310, 54), "启动调试", 26, Gold, false, true);
+                if (ui.Action(new Rect(w - 317, 25, 136, 46), "运行诊断")) diagnostics.Show();
+                ui.Text(new Rect(w - panel + 32, 21, 240, 54), "启动调试", 26, Gold, false, true);
                 if (ui.Action(new Rect(w - 165, 25, 138, 46), "返回启程  ×") || Escape())
                 {
                     tools = false;

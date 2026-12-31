@@ -13,6 +13,8 @@ namespace GGFramework.Demo
     {
         private RawHttpClient httpClient;
         private int httpSequence;
+        private int manualRetries;
+        private string diagnosticRoute;
         private string lastHttpResult;
         private long requestPayload;
         internal bool HasUnavailableResponse => !NetworkBusy && HasNetworkDialog &&
@@ -37,6 +39,8 @@ namespace GGFramework.Demo
             if (route != "success" && route != "business-error" && route != "unavailable")
                 throw new ArgumentException("Unknown loopback fixture route.", nameof(route));
 
+            diagnosticRoute = route; // Only the three fixed fixture names above.
+            manualRetries = retry ? manualRetries + 1 : 0;
             httpClient ??= new RawHttpClient();
             NetworkHttpStatus = NetworkCode = 0;
             lastHttpResult = "pending";

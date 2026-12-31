@@ -97,6 +97,7 @@ namespace GGFramework.Demo
                 cleanup.Run("Session", () => runtime.ReplaceSession());
                 DisposeAuthExperience(cleanup);
                 CloseSocket(cleanup);
+                Diagnostics.Close();
                 StartupData = null;
                 AuthGeneration = AuthProfileReads = 0;
                 AuthStatus = "已退出当前会话";
@@ -225,6 +226,10 @@ namespace GGFramework.Demo
             if (runtime.State != ClientState.Running || runtime.StartedCount != 3) throw new Exception("Missing modules");
             runtime.Suspend();
             if (runtime.State != ClientState.Suspended) throw new Exception("Suspend failed");
+            var paused = CaptureDiagnostics();
+            Verify(paused.State == "Suspended" && paused.Started == 3 && paused.Preloaded == 5 &&
+                paused.Account == 1 && paused.Page == 1 && paused.Badge == 3 && SharedBadge.HoldCount == 3,
+                "Diagnostics show suspended state and handed off resources without changing owners");
             runtime.Resume();
             if (runtime.State != ClientState.Running) throw new Exception("Resume failed");
             passed("Runtime modules suspend and resume in the live lobby");
@@ -282,6 +287,7 @@ namespace GGFramework.Demo
             Verify(stale.Completed == 2 && stale.Holds == 2 && stale.Running == 2 && stale.Peak == 2 &&
                 stale.Queued == 1 && Mathf.Approximately(rooms.Progress, .4f) && ActiveLoad == training,
                 "Room Pause reports two delivered two running and one queued");
+            var dual = CaptureDiagnostics();
             stale.HoldLateForTest = true;
             rooms.Cancel();
             try { await pending; }
@@ -292,6 +298,11 @@ namespace GGFramework.Demo
                 badge.HoldCount == 4 && roomCards.Count == 1,
                 "Scope cancelled scene releases its card before same-name retry");
 
+            var afterCancel = CaptureDiagnostics();
+            Verify(dual.Switching && dual.ActiveAssets == 5 && dual.PendingAssets == 2 && dual.Badge == 5 &&
+                dual.Room == 1 && dual.Candidate == 1 && afterCancel.Room == 1 && afterCancel.Candidate == 0 &&
+                afterCancel.ActiveAssets == 5 && afterCancel.PendingAssets == 0 && afterCancel.Badge == 4 && !cancelled.Asset,
+                "Diagnostics keep active and pending room owners separate through cancellation");
             Verify(stale.Started == 4 && stale.Holds == 0 && stale.Completed == 2 &&
                 PendingLoad == null && template.HoldCount == 1 && training.View.Star == star,
                 "Room Cancel returns candidate holds without starting queued work");
@@ -330,6 +341,8 @@ namespace GGFramework.Demo
             AuthServer.Auth.FailNextProfile();
             await ReadStartupProfileAsync();
             if (AuthProfileReads != 2 || recovery.Attempts != 2) throw new Exception("Profile retry failed");
+            Verify(CaptureDiagnostics().ProfileRetries == 1 && AuthProfileReads == 2,
+                "Diagnostics report exactly one profile retry after a transient 503");
             passed("ClientRecovery retries a transient 503 using the handed-off session");
             var old = runtime.SessionContext.Token;
             var root = runtime.RootContext.Token;
@@ -345,6 +358,10 @@ namespace GGFramework.Demo
             interrupted.HoldLateForTest = true;
             var imported = template.Asset;
             var crystal = candidate.View.Emblem;
+            Diagnostics.Show();
+            Diagnostics.Publish(CaptureDiagnostics(), Time.realtimeSinceStartupAsDouble);
+            Diagnostics.ToggleFreeze();
+            var frozen = Diagnostics.Sample;
             var release = await HoldRecoveryAsync(passed, "Account switch");
             await EndAccountAsync();
             if (account.HoldCount != 0 || previousPage.HoldCount != 0 || nextCard.HoldCount != 0)
@@ -362,6 +379,12 @@ namespace GGFramework.Demo
             await Awaitable.NextFrameAsync();
             if (old.IsCurrent || !root.IsCurrent || !runtime.SessionContext.IsCurrent || previous.UserId != null ||
                 StartupData != null || AuthSignedIn) throw new Exception("Account cleanup failed");
+            var replaced = CaptureDiagnostics();
+            Verify(frozen.Session + 1 == replaced.Session && frozen.WindowOwner == "Inventory" &&
+                !Diagnostics.Open && Diagnostics.Sample.Session == 0 && replaced.Preloaded == 0 &&
+                replaced.ActiveAssets == 0 && replaced.PendingAssets == 0 && replaced.ProfileRetries == 0 &&
+                replaced.Top == "Home" && replaced.WindowOwner == null && replaced.Badge == 3 && !crystal,
+                "Diagnostics account replacement discards frozen data and retains only current owners");
             Verify(switching.IsCanceled && !crystal && interrupted.Holds == 0 && candidate.Holds == 0 &&
                 roomLoads.Count == 0 && !rooms.IsSwitching && ActiveLoad == null,
                 "Room Account switch cancels pending loads and unloads both scenes");

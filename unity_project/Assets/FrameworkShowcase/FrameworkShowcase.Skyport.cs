@@ -208,7 +208,8 @@ namespace GGFramework.Demo
                 directory = false;
                 return;
             }
-            sky.Text(new Rect(45,25,400,60), "全部模块", 32, Gold, false, true);
+            if (sky.Action(new Rect(w-356, 31, 150, 48), "运行诊断")) Diagnostics.Show();
+            sky.Text(new Rect(45,25,210,60), "全部模块", 32, Gold, false, true);
             sky.Text(new Rect(46,89,w-90,28), $"GGFramework   /   Unity {Application.unityVersion}   /   {runtime.State}",16,Mist);
             if (StartupData?.Preload is { IsDisposed: false } preload)
                 sky.Text(new Rect(46,117,w-80,30), preload.Summary, 15, Mist);

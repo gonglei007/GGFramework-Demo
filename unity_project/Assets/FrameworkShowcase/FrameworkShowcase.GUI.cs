@@ -36,10 +36,17 @@ namespace GGFramework.Demo
         {
             if (!ready) return;
             PrepareStyles();
-            sky.Begin(selected == 0 || immersive || packOpen, !packOpen && immersive && selected == JourneyTab && InTraining);
+            Diagnostics.HandleShortcut();
+            sky.Begin(!Diagnostics.Open && (selected == 0 || immersive || packOpen), !packOpen && immersive && selected == JourneyTab && InTraining);
             try
             {
-                if (packOpen) DrawPack();
+                if (Diagnostics.Open)
+                {
+                    double now = Time.realtimeSinceStartupAsDouble;
+                    if (Diagnostics.Due(now)) Diagnostics.Publish(CaptureDiagnostics(), now);
+                    Diagnostics.Draw(sky);
+                }
+                else if (packOpen) DrawPack();
                 else if (selected == 0) DrawHarbor();
                 else if (immersive) DrawDestination();
                 else DrawModule();
@@ -112,6 +119,7 @@ namespace GGFramework.Demo
 
             Box(new Rect(left, logY, width-left-20, logHeight), new Color32(15, 40, 55, 255), 6);
             sky.Text(new Rect(left+16, logY+5, 170, 42), $"操作记录   {messages.Count}", 17, Gold);
+            if (sky.Action(new Rect(width-365, logY+7, 119, 38), "运行诊断", false, 15)) Diagnostics.Show();
             if (sky.Action(new Rect(width-234, logY+7, 95, 38), "清空", false, 15)) messages.Clear();
             if (sky.Action(new Rect(width-127, logY+7, 95, 38), compactLog ? "展开" : "收起", false, 15))
                 compactLog = !compactLog;

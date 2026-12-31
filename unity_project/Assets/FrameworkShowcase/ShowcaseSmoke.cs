@@ -305,6 +305,17 @@ namespace GGFramework.Demo
             demo.LoadResource();
             Check(demo.LocalHolds == 2 && ReferenceEquals(cached, demo.CachedResource) && cached.HoldCount == 2 &&
                 demo.ResourceStatus.Contains("缓存命中"), "Resource cache preserves identity and retains", passed);
+            bool scalar = true;
+            foreach (var field in typeof(RuntimeSnapshot).GetFields(System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public))
+                scalar &= field.FieldType == typeof(string) || field.FieldType == typeof(int) || field.FieldType == typeof(bool);
+            var panel = demo.Diagnostics;
+            panel.Show();
+            panel.Publish(demo.CaptureDiagnostics(), 1);
+            for (int i = 0; i < 32; ++i) scalar &= demo.CaptureDiagnostics().Local == 2;
+            Check(scalar && panel.Sample.Local == 2 && !panel.Due(1.24) && panel.Due(1.25) &&
+                cached.HoldCount == 2 && demo.LocalHolds == 2, "Diagnostics repeated snapshots contain only scalar values and never retain config", passed);
+            panel.ToggleFreeze();
             demo.LoadResource(true);
             yield return Until(() => !demo.ResourceBusy, "Missing Resources read alongside a live entry");
             Check(ReferenceEquals(cached, demo.CachedResource) && cached.HoldCount == 2 && owned &&
@@ -317,6 +328,10 @@ namespace GGFramework.Demo
             Check(demo.LocalHolds == 0 && !demo.BorrowConfig() && cached.HoldCount == 0,
                 "Groups extra config release is harmless", passed);
             yield return null;
+            panel.Publish(demo.CaptureDiagnostics(), 2);
+            Check(panel.Frozen && panel.Sample.Local == 2 && !owned && demo.CaptureDiagnostics().Local == 0,
+                "Diagnostics frozen snapshot survives final release without keeping its asset", passed);
+            panel.Close();
             Check(demo.CachedResource == null && owned == null && source && source.text.Length > 0,
                 "Final Groups release destroys the runtime copy and preserves its source", passed);
             demo.LoadResource(true);
@@ -347,8 +362,13 @@ namespace GGFramework.Demo
                 "Both group batches complete in parallel", passed);
             Check(demo.LobbyHolds == 1 && demo.RoomHolds == 1,
                 "Groups shared copy has one handle per group", passed);
+            var both = demo.CaptureDiagnostics();
             demo.ReleaseLobbyGroup();
             yield return Until(() => !demo.GroupsBusy, "First group release");
+            var roomOnly = demo.CaptureDiagnostics();
+            Check(both.LobbyShared == 1 && both.LobbyExclusive == 1 && both.RoomShared == 1 &&
+                roomOnly.LobbyShared == 0 && roomOnly.LobbyExclusive == 0 && roomOnly.RoomShared == 1,
+                "Diagnostics distinguish both bundle groups and their independent owners", passed);
             Check(demo.LobbyReleaseVerified && demo.LobbyHolds == 0 && demo.RoomHolds == 1, "First group release preserves the shared asset and its bundles", passed);
             demo.ReleaseRoomGroup();
             yield return Until(() => !demo.GroupsBusy, "Final group release");
@@ -388,6 +408,9 @@ namespace GGFramework.Demo
             Check(demo.CurrentPage.Name == "Inventory" && demo.WindowShowing &&
                 ReferenceEquals(demo.Ui.GetWindow("Details").Parent, demo.CurrentPage),
                 "Packaged GGUI opens a window owned by the current page", passed);
+            var stack = demo.CaptureDiagnostics();
+            Check(stack.Pages == "Home → Inventory" && stack.Top == "Inventory" && stack.WindowOwner == "Inventory" &&
+                stack.Page == 1 && stack.Badge == 3, "Diagnostics report the real GGUI stack and Details owner", passed);
             demo.HideDetails();
             Check(!demo.WindowShowing, "HideAllWindows tolerates dictionary removal", passed);
             demo.ShowDetails();
@@ -396,6 +419,9 @@ namespace GGFramework.Demo
                 "Back restores page and hides owned window without dialog", passed);
 
             yield return null;
+            var home = demo.CaptureDiagnostics();
+            Check(!inventoryCard.Asset && home.Pages == "Home" && home.Top == "Home" && home.WindowOwner == null &&
+                home.Badge == 3 && home.Page == 1, "Diagnostics back removes the window and released page without adding a badge hold", passed);
             Check(!homeCard.Asset && !inventoryCard.Asset && inventoryCard.HoldCount == 0 &&
                 demo.VisiblePageCard.HoldCount == 1 && demo.VisiblePageCard.Asset &&
                 ReferenceEquals(badge, demo.SharedBadge) && badge.Asset && badge.HoldCount == 3,
@@ -473,9 +499,15 @@ namespace GGFramework.Demo
             demo.SendRequest("unavailable");
             yield return ExpectUnavailable(demo, beforeUnavailable + 1, "HTTP 503");
             Check(demo.HasUnavailableResponse, "HTTP 503 validates status payload and manual retry", passed);
+            var failedRequest = demo.CaptureDiagnostics();
             int attempts = demo.UnavailableRequests;
             demo.ResolveNetworkDialog(true);
             yield return ExpectUnavailable(demo, attempts + 1, "Retried HTTP 503");
+            var retry = demo.CaptureDiagnostics();
+            Check(failedRequest.ManualRetries == 0 && retry.HttpId == failedRequest.HttpId + 1 &&
+                retry.HttpStatus == 503 && retry.BusinessCode == 503 && retry.ManualRetries == 1 &&
+                retry.Route == "unavailable" && retry.RetryAvailable && !retry.Busy,
+                "Diagnostics count one manual retry and expose only the loopback route and codes", passed);
             Check(demo.NetworkHttpStatus == 503 && demo.UnavailableRequests == attempts + 1,
                 "Manual HTTP retry sends exactly one request", passed);
             demo.ResolveNetworkDialog(false);
@@ -488,6 +520,10 @@ namespace GGFramework.Demo
                 "Cancel in-flight HTTP request clears the active attempt", passed);
             demo.SendRequest("success");
             yield return Until(() => demo.NetworkCode == 200, "HTTP recovery");
+            var fresh = demo.CaptureDiagnostics();
+            Check(fresh.Route == "success" && fresh.ManualRetries == 0 && !fresh.Dialog &&
+                !fresh.RetryAvailable && fresh.HttpStatus == 200 && !fresh.Busy,
+                "Diagnostics clear retry state on the next independent request", passed);
             Check(!demo.HasNetworkDialog, "HTTP recovers after failure", passed);
             stage?.Invoke("lua", passed.Count);
             demo.RunLua();

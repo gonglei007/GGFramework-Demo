@@ -301,6 +301,7 @@ namespace GGFramework.Demo
             if (disposed) return;
             disposed = true;
             ready = false;
+            Diagnostics.Close();
             CancelDemonstration();
             memory?.Dispose();
             stress.Clear();

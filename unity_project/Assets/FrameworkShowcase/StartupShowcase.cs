@@ -34,6 +34,7 @@ namespace GGFramework.Demo
 
             public string Version { get; }
             public string UpdateSummary { get; set; }
+            public int UpdateRetries { get; set; } = -1;
             public string AsyncSummary { get; set; }
             public LobbyPreload Preload { get; set; }
             public int Coins { get; }
@@ -350,7 +351,7 @@ namespace GGFramework.Demo
         {
             var (version, text, coins, reward) = await LoadDataAsync(request, context);
             context.CancellationToken.ThrowIfCancellationRequested();
-            var data = new LobbyData(version, text, coins, reward) { UpdateSummary = request.Update?.Summary };
+            var data = new LobbyData(version, text, coins, reward) { UpdateSummary = request.Update?.Summary, UpdateRetries = request.Update?.Retries ?? -1 };
             if (!context.TryOwn(data, transferOnSuccess: true)) return;
             request.Prepared = data;
             if (request.ExtraResource != null && !context.TryOwn(request.ExtraResource, transferOnSuccess: true)) return;
@@ -537,8 +538,18 @@ namespace GGFramework.Demo
             }
 #endif
             sky ??= new SkyportUI();
-            sky.Begin(true);
-            try { DrawDeparture(); }
+            diagnostics.HandleShortcut();
+            sky.Begin(!diagnostics.Open);
+            try
+            {
+                if (diagnostics.Open)
+                {
+                    double now = Time.realtimeSinceStartupAsDouble;
+                    if (diagnostics.Due(now)) diagnostics.Publish(CaptureDiagnostics(), now);
+                    diagnostics.Draw(sky);
+                }
+                else DrawDeparture();
+            }
             finally { sky.End(); }
         }
 
@@ -588,6 +599,7 @@ namespace GGFramework.Demo
 
         private void OnDestroy()
         {
+            diagnostics.Close();
             sky?.Dispose();
             onlineFlow?.Dispose();
             offlineFlow?.Dispose();
@@ -740,10 +752,18 @@ namespace GGFramework.Demo
                 Require(coins > 0 && token && texture && playback.IsPlaying && effects.Leases == 1 &&
                     lobby.AuthSignedIn, "Lobby owns live resources before a simulated release failure", rows);
 
+                var diagnostic = lobby.Diagnostics;
+                diagnostic.Show();
+                diagnostic.Publish(lobby.CaptureDiagnostics(), 1);
+                diagnostic.ToggleFreeze();
+                var sample = diagnostic.Sample;
                 AggregateException failure = null;
                 try { lobby.Shutdown(); }
                 catch (AggregateException error) { failure = error; }
                 lobby.Shutdown();
+                Require(sample.Effects == 1 && sample.Preloaded == 5 && !diagnostic.Open && !diagnostic.Frozen &&
+                    diagnostic.Sample.Effects == 0 && lobby.CaptureDiagnostics().Badge == 0,
+                    "Diagnostics shutdown clears frozen effect and preload data despite cleanup errors", rows);
                 lobby.PublishCoin();
                 Require(failure?.InnerExceptions.Count == 1 && failure.InnerException.InnerException is AggregateException handoff &&
                     handoff.InnerException == broken.Failure && broken.Releases == 1 &&

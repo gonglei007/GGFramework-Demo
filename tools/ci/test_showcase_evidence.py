@@ -62,7 +62,7 @@ class ShowcaseEvidenceTests(unittest.TestCase):
         installed = json.loads(path.read_text(encoding="utf-8"))
         fallback = coroutine_profile(json.loads(path.read_text(encoding="utf-8")))
         self.assertEqual(tuple(s["name"] for s in fallback["stages"]), STAGES)
-        for contract, backend, total in ((installed, "CsAsync", 149), (fallback, "Coroutine", 143)):
+        for contract, backend, total in ((installed, "CsAsync", 155), (fallback, "Coroutine", 149)):
             stages = {s["name"]: s for s in contract["stages"]}
             for host in ("editor", "player"):
                 report = stages[host + "-startup"]["reports"][0]
@@ -76,13 +76,15 @@ class ShowcaseEvidenceTests(unittest.TestCase):
                 self.assertEqual(15, len([r for r in required if r.startswith("Tasks ")]))
                 self.assertIn(f"Preload {backend} delivers all five lobby resources", required)
                 self.assertEqual(12, len([r for r in required if r.startswith("Preload ")]))
+                self.assertEqual(6, len([r for r in required if r.startswith("Diagnostics ")]))
                 rows = ["PASS: " + name for name in required]
                 check_startup(rows, required)
                 for row in rows:
-                    if row.startswith(("PASS: Preload ", "PASS: Room ", "PASS: Tasks ", "PASS: Update ")):
+                    if row.startswith(("PASS: Preload ", "PASS: Room ", "PASS: Tasks ", "PASS: Update ", "PASS: Diagnostics ")):
                         with self.assertRaises(ValueError):
                             check_startup([x for x in rows if x != row], required)
                 shop = stages[host + "-smoke"]["reports"][0]["required"]
+                self.assertEqual(8, len([r for r in shop if r.startswith("Diagnostics ")]))
                 name = "CsAsync" if backend == "CsAsync" else "coroutine fallback"
                 self.assertIn(f"Shop batch uses {name} for limited icon dispatch", shop)
 

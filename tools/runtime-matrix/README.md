@@ -1,4 +1,36 @@
-# preview.12 运行时矩阵
+# 热更新运行时矩阵
+
+## preview.13 验证重点
+
+主工程通过 UPM 引用 preview.13 的核心、Editor 和 ToLua 标签。独立工程根据核心标签推导 `hotupdate-hybridclr-v0.1.0-preview.13`，校验四包都锁到 `ef1bf2fa6486f43bc60b7e5b224d6336a456438f`。版本包含 I4-01 下载前计划。运行已发布版本无需设置本地源码路径。
+
+主工程通过本地归档联调时，独立工程使用同一份 GGResource 源码。设置 `GG_RESOURCE_SOURCE` 为该仓库的绝对路径，按下文命令运行两个模式和两个目标。
+
+- Windows 的 v2 签名同时授权稳定版 v1。后续进程把最低序号提高到 2，旧的单独 v1 授权失效。覆盖 v2 激活、申请整体回退和断网恢复。None 共启动 3 次。
+- HybridCLR 共启动 11 次。原有 6 次覆盖正常链和真实业务入口抛错。另用独立数据目录执行 `load-arm → load-first → load-retry → load-second → load-recover`。在加载完真实 AOT 元数据和两份 DLL 后，由测试工厂注入 FileLoadException，检查首次失败计数、重启后重新排队、第二次隔离和最终断网恢复 v1。此处模拟加载异常，不要求向产品交付损坏的 DLL。
+- Android 分别构建签名 APK，检查 ARM64 和原生插件隔离。APK 检查不覆盖设备端 DLL 加载或后台恢复。
+
+### preview.13 本地验收记录
+
+以 Demo `ae015c9` 和 GGResource `229e9e8` 为基线，加上 preview.13 变更，在隔离副本中使用 Unity 6000.7.0f1 验证。主工程的 UPM 归档与实际导入内容逐文件一致。矩阵工程使用同一份框架源码。并行开发中的下载计划改动不在此次验收范围内。
+
+| 检查 | 结果 |
+| --- | --- |
+| GGResource 跨进程和发布测试 | 53 项通过。包括续签落盘前受阻、落盘后退出、密钥轮换、已撤回版本禁止续签、候选目录缺失、同号冲突和发布前缀隔离。 |
+| Windows 主 Demo | 11 个阶段通过，EditMode 347 项，PlayMode 15 项。Editor 与 Player 冒烟分别 273 和 272 条断言，各含 110 条 Release 断言。 |
+| 无 CsAsync 副本 | 6 个阶段通过。两种后端均从 262144 字节处跨进程恢复。 |
+| Windows IL2CPP | None 3 次、HybridCLR 11 次独立进程全部通过。两种模式的回滚均要求稳定版使用 v2 中的新授权。 |
+| Android ARM64 IL2CPP | 三包通过签名和静态检查。ToLua 核对 96 项样例及原生库，另两包排除 ToLua 和奖励插件。未执行设备端运行。 |
+
+若生成 HybridCLR 文件时意外中止，下一轮可能继承 Gradle 项目导出设置。构建器会显式关闭该设置和 AAB 模式，并要求 APK 是实际文件。若上次留下了名为 `Matrix.apk` 的目录，保留现场并改用新的输出目录。此次中断后在原 HybridCLR 工程恢复构建，已通过 APK 复验。
+
+| 本地制品 | SHA-256 |
+| --- | --- |
+| ToLua | `8bf752feb278867fcb204e5500229218c8fe3a5c6688ecad7954a08639ba585e` |
+| None | `bd1a29a60941d15ad1ea5d2e804652e64f7299525492a3ebf37c384ef24fba74` |
+| HybridCLR | `3b5e604b3f7ca9b2e49bfb5c59c0f9eee3b892d27a4413b10f52ea0b8e1e3af0` |
+
+## preview.12 发行基线
 
 这里的两个最小 Player 和主 Demo 分开构建。主 Demo 自带历史 ToLua 脚本和原生插件，切换一个布尔字段无法证明最终安装包移除了它们。通过独立 Unity 工程验证依赖边界，同时复用 GGHotUpdate、Release Manager 构建器、真实 AssetBundle 和签名授权。
 
@@ -10,7 +42,7 @@
 
 ## preview.12 重点检查
 
-I4-01 使用 [GGResource 4330403](https://github.com/gonglei007/GGFramework-GGResource/commit/433040337f372fe7bf672358ac9ce472fbc7a6da)，独立工程按主工程锁文件中的完整 SHA 安装配套包。以下为标签模式的历史基线。
+I4-01 初次联调使用 [GGResource 4330403](https://github.com/gonglei007/GGFramework-GGResource/commit/433040337f372fe7bf672358ac9ce472fbc7a6da)，独立工程按主工程锁文件中的完整 SHA 安装配套包。以下为标签模式的历史基线。
 
 Demo 通过 UPM 固定到 [GGResource 26d6029](https://github.com/gonglei007/GGFramework-GGResource/commit/26d6029806ea2dcaa7d2e594a51c9f4e64e882c0)。独立工程从主工程的版本标签推导 `hotupdate-hybridclr-v0.1.0-preview.12`，并校验四个包的提交号一致。仅当主工程改用本地归档时，独立工程才从相邻 GGResource 挂载包源码。
 

@@ -147,8 +147,10 @@ namespace GGFramework.Demo
             using (var server = new TransferOrigin { Mode = "slow" })
             using (var manager = Open("slow", "bundle"))
             {
-                server.Publish("v1", server.Group("bundle", "v1", new Dictionary<string, byte[]> { ["main"] = big }));
-                var options = new UpdateOptions { TimeoutSeconds = 1, Retries = 0, SessionTimeoutSeconds = 12 };
+                // Sixteen 32 KiB chunks at 250 ms intervals take at least 3.75 s.
+                // Allow for editor scheduling jitter while still exceeding one idle window.
+                server.Publish("v1", server.Group("bundle", "v1", new Dictionary<string, byte[]> { ["main"] = Bytes(512 * 1024) }));
+                var options = new UpdateOptions { TimeoutSeconds = 3, Retries = 0, SessionTimeoutSeconds = 12 };
                 ShowcaseSmoke.Check(await manager.UpdateAsync(server.Endpoint, options, token) == UpdateStatus.Installed &&
                     server.Bodies == 1, "Release download keeps a slow stream alive while it makes progress", passed);
             }

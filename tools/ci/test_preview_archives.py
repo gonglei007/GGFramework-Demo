@@ -34,7 +34,7 @@ class PreviewArchiveTests(unittest.TestCase):
             sha = "a" * 40
             base = "https://example.org/resource.git?path=/HotUpdate"
             hot = "com.gonglei.ggframework.gghotupdate"
-            for rev, expected in ((sha, sha), ("hotupdate-v0.1.0-preview.11", "hotupdate-hybridclr-v0.1.0-preview.11")):
+            for rev, expected in ((sha, sha), ("hotupdate-v0.1.0-preview.13", "hotupdate-hybridclr-v0.1.0-preview.13")):
                 with self.subTest(revision=rev):
                     project = root / rev
                     packages[hot] = dict(source="git", version=base + "#" + rev, hash=sha)
@@ -60,7 +60,7 @@ class PreviewArchiveTests(unittest.TestCase):
                 for folder in ("HotUpdate", "HotUpdate.Editor", "HotUpdate.ToLua"):
                     source = root / "GGFramework-GGResource" / folder
                     source.mkdir(parents=True, exist_ok=True)
-                    info = dict(name="com.example." + folder.lower(), version="0.1.0-preview.12",
+                    info = dict(name="com.example." + folder.lower(), version="0.1.0-preview.13",
                                 dependencies={"com.unity.nuget.mono-cecil": "1.11.6"})
                     (source / "package.json").write_bytes(json.dumps(info).encode() + eol)
                     (source / "Source.cs").write_bytes(b"class Fixture {}" + eol)

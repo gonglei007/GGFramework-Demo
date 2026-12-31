@@ -220,6 +220,20 @@ namespace GGFramework.Demo
             }
 
             string a = await GrantAsync("v1", 1), b = await GrantAsync("v2", 2);
+            using (var rotating = Open("previous-renewal"))
+            {
+                await Install(rotating, a);
+                rotating.ConfirmHealthy();
+                string sidecar = Path.Combine(rotating.Active.Files.DirectoryFor("table"), "..", ".grant");
+                await Install(rotating, b);
+                rotating.ConfirmHealthy();
+                File.WriteAllText(sidecar, await GrantAsync("v1", 1, validity: -60));
+                string renewed = await GrantAsync("v2", 3, stable: true);
+                ShowcaseSmoke.Check(await Install(rotating, renewed) == UpdateStatus.Current &&
+                    File.ReadAllText(sidecar) == renewed && await rotating.RollbackAsync(token) &&
+                    rotating.Active.Runtime.Matches(1), "Release renews expired previous proof before full Lua rollback", passed);
+                rotating.ConfirmHealthy();
+            }
             foreach (int rate in new[] { 0, 10 })
             {
                 using (var fresh = Open("stable-" + rate))

@@ -91,7 +91,8 @@ with tempfile.TemporaryDirectory(dir=output) as temp:
     (root / "keys.json").write_text(json.dumps(policy))
     for i, s in enumerate(releases, 1):
         proof = sign_set(s, key=key, key_id="test", openssl=args.openssl, channel="qa", platform="Windows",
-                         sequence=i, expires=int(time.time()) + 3600, revoked=[], rollout=100)
+                         sequence=i, expires=int(time.time()) + 3600, revoked=[], rollout=100,
+                         stable=releases[0] if i == 2 else None)
         (sets / f"v{i}.grant").write_bytes(proof)
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=str(origin)))
     Thread(target=server.serve_forever, daemon=True).start()
@@ -100,9 +101,16 @@ with tempfile.TemporaryDirectory(dir=output) as temp:
         separate = root / "fault-case"
         separate.mkdir()
         (separate / "keys.json").write_text(json.dumps(policy))
-        phases = ["install", "arm", "rollback", "reopen", "fault", "recover"]
+        loader = root / "load-case"
+        loader.mkdir()
+        (loader / "keys.json").write_text(json.dumps(policy))
+        phases = ["install", "arm", "load-arm", "load-first", "load-retry", "rollback", "reopen",
+                  "fault", "recover", "load-second", "load-recover"]
     for phase in phases:
-        state = separate if phase in ("arm", "fault", "recover") else root
+        state = loader if phase.startswith("load-") else separate if phase in ("arm", "fault", "recover") else root
+        if phase not in ("install", "arm", "load-arm"):
+            # v1 can now only be restored with the newer grant, not its original proof.
+            (state / "keys.json").write_text(json.dumps(dict(policy, minimumSequence=2)))
         log = output / (phase + ".log")
         if phase == "rollback":
             server.shutdown()
@@ -114,4 +122,10 @@ with tempfile.TemporaryDirectory(dir=output) as temp:
         marker = f"MATRIX PASS {runtime} {phase}"
         if result.returncode or marker not in log.read_text(encoding="utf-8", errors="replace"):
             raise SystemExit(f"{phase} failed, see {log}")
+        if phase in ("load-first", "load-second"):
+            journal = json.loads((state / "release-safety.json").read_bytes())
+            if phase == "load-first" and {"version": "v2", "count": 1} not in journal["failures"]:
+                raise AssertionError("Missing load failure charge")
+            if phase == "load-second" and "v2" not in journal["denied"]:
+                raise AssertionError("Repeated DLL error did not quarantine v2")
         print(marker)

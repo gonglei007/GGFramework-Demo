@@ -44,6 +44,7 @@ public static class MatrixPlayer
             var binding = new ResourcesOnly(host);
             var groups = new[] { "table", "bundle" };
 #endif
+            bool loadFault = phase == "load-first" || phase == "load-second";
             Content Prepare(ReleaseView view)
             {
                 var content = new Content();
@@ -57,6 +58,9 @@ public static class MatrixPlayer
 #if GG_HYBRID
                     var code = binding.Open(view);
                     content.Code = code;
+                    // Real metadata and DLLs are resident. Model a load error without reflection wrapping.
+                    if (loadFault && view.Version == "v2")
+                        throw new FileLoadException("Injected binding failure");
                     content.Grant = (int)code.Entry.GetMethod("Grant").Invoke(null, new object[] { phase == "fault" ? -1 : 7 });
 #else
                     content.Grant = 7;
@@ -76,16 +80,16 @@ public static class MatrixPlayer
                     value.Payload == "Bundle v" + n && value.Grant == (binding.Runtime == "None" ? 7 : 7*n),
                     "Mixed content or wrong rule at " + active.Files.Version + ": " + value.Grant);
             }
-            if (phase == "fault")
+            if (phase == "fault" || loadFault)
             {
                 bool rejected = false;
                 try { await manager.RestoreAsync(); }
                 catch (InvalidOperationException error) when (error.InnerException is InvalidDataException &&
-                    error.ToString().Contains("Injected entry failure")) { rejected = true; }
+                    error.ToString().Contains(loadFault ? "Injected binding failure" : "Injected entry failure")) { rejected = true; }
                 Require(rejected && binding.RequiresRestart && manager.Active == null &&
                     !manager.HasQueuedRelease, "Failed DLL must require restart and leave no queued candidate");
             }
-            else if (phase == "install" || phase == "arm")
+            else if (phase == "install" || phase == "arm" || phase == "load-arm")
             {
                 Require(await manager.UpdateAsync(new Uri(endpoint + "v1.grant")) == UpdateStatus.Installed, "Install");
                 Verify(1);
@@ -105,6 +109,12 @@ public static class MatrixPlayer
                 Require(await manager.RestoreAsync(), "Recovery: " + manager.RecoveryError);
                 Verify(phase == "rollback" ? 2 : 1);
                 manager.ConfirmHealthy();
+                if (phase == "load-retry")
+                {
+                    Require(await manager.UpdateAsync(new Uri(endpoint + "v2.grant")) == UpdateStatus.NextLaunch,
+                        "First failure must allow a controlled retry");
+                    Verify(1);
+                }
                 if (phase == "rollback")
                 {
 #if GG_HYBRID

@@ -112,7 +112,16 @@ public static class MatrixBuild
 #endif
             ReleasePublisher.PublishProfile(profile, ReleasePublisher.Preview(profile));
         }
-        if (BuildPipeline.BuildPlayer(build).summary.result != BuildResult.Succeeded)
+        if (apk)
+        {
+            // GenerateAll can leave export mode enabled if a previous build was interrupted.
+            EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
+            EditorUserBuildSettings.buildAppBundle = false;
+            if (Directory.Exists(build.locationPathName))
+                throw new IOException("Move the previous Gradle export out of " + build.locationPathName);
+        }
+        if (BuildPipeline.BuildPlayer(build).summary.result != BuildResult.Succeeded ||
+            (apk && !File.Exists(build.locationPathName)))
             throw new Exception("Matrix build failed");
         Debug.Log("MATRIX BUILD PASS " + target);
     }

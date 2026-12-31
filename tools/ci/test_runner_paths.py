@@ -120,6 +120,33 @@ class RunnerPaths(unittest.TestCase):
         subprocess.run(['pwsh', '-NoProfile', '-Command', command], check=True,
                        env={**os.environ, 'RUNNER': str(runner)})
 
+    def test_star_flight_uses_demo_environment_only_for_editor(self):
+        runner = LAUNCHER.with_name('Invoke-StarFlightRegression.ps1')
+        command = r"""
+        $ErrorActionPreference = 'Stop'
+        $tree = [System.Management.Automation.Language.Parser]::ParseFile($env:RUNNER, [ref]$null, [ref]$null)
+        $fn = $tree.Find({param($a) $a -is [System.Management.Automation.Language.FunctionDefinitionAst] -and
+            $a.Name -eq 'Invoke-StarProcess'}, $true)
+        . ([scriptblock]::Create($fn.Extent.Text))
+        $editor = 'Unity.exe'
+        $env:UNITY_THISISABUILDMACHINE = 'parent'
+        . (Join-Path (Split-Path $env:RUNNER) 'RegressionProcess.ps1')
+        function Start-Process($FilePath, $ArgumentList, $WindowStyle, [switch]$PassThru) {
+            if ($env:UNITY_THISISABUILDMACHINE -cne $expected) { throw 'Wrong Star Flight child environment' }
+            $proc = [pscustomobject]@{Id=42; ExitCode=0}
+            $proc | Add-Member ScriptMethod WaitForExit { return $true }
+            return $proc
+        }
+        function Wait-UnityProjectRelease {}
+        foreach ($exe in @($editor, 'GGFrameworkDemo.exe')) {
+            $expected = if ($exe -eq $editor) {'1'} else {'parent'}
+            if ((Invoke-StarProcess $exe 'run.log' @('-test')) -ne 42) { throw 'Missing Star Flight process' }
+            if ($env:UNITY_THISISABUILDMACHINE -cne 'parent') { throw 'Leaked to Star Flight parent' }
+        }
+        """
+        subprocess.run(['pwsh', '-NoProfile', '-Command', command], check=True,
+                       env={**os.environ, 'RUNNER': str(runner)})
+
     def test_editor_teardown_waits_for_owned_workers_and_lingering_state(self):
         runner = LAUNCHER.with_name('Invoke-UnityRegression.ps1')
         # Load just the teardown function. No Unity instance or real process is touched.

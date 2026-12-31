@@ -25,7 +25,7 @@ New-Item -ItemType Directory -Path $folder | Out-Null
 
 function Invoke-StarProcess([string]$exe, [string]$log, [string[]]$options) {
     $arguments = @('-batchmode','-nographics','-logFile',('"{0}"' -f $log)) + $options
-    $proc = Start-Process -FilePath $exe -ArgumentList $arguments -WindowStyle Hidden -PassThru
+    $proc = Start-RegressionProcess -Executable $exe -Arguments $arguments -DemoEditor ($exe -eq $editor)
     if (!$proc.WaitForExit(1800000)) {
         $proc.Kill()
         $proc.WaitForExit()

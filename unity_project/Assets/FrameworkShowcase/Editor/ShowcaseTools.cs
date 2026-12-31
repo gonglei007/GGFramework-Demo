@@ -16,6 +16,12 @@ namespace GGFramework.Demo.Editor
         internal double Deadline { get; private set; }
         internal double HotSeconds { get; private set; }
 
+        // Loading the domain and importing assets are not test progress. Bound the
+        // transition separately and never renew it on a script reload or late event.
+        internal const double EntryWindow = 600;
+        internal static bool CanEnter(double requested, double now) =>
+            requested >= 0 && now >= requested && now - requested < EntryWindow;
+
         internal SmokeDeadline(double start)
         {
             Deadline = start + Window;
@@ -45,16 +51,17 @@ namespace GGFramework.Demo.Editor
         private const string SmokeKey = "GGFramework.ShowcaseSmoke";
         private const string StartupSmokeKey = "GGFramework.StartupSmoke";
         private const string ExitKey = "GGFramework.ShowcaseSmoke.Exit";
+        private const string RequestKey = SmokeKey + ".Requested";
         private static SmokeDeadline watchdog;
         private static bool finished;
         private static string phase;
         private static double started, phaseStarted, lastTick, maxGap;
         private static int phaseChecks;
 
-        private static void BeginTiming()
+        private static void AwaitPlayMode()
         {
-            started = phaseStarted = lastTick = EditorApplication.timeSinceStartup;
-            watchdog = new SmokeDeadline(started);
+            started = phaseStarted = lastTick = SessionState.GetFloat(RequestKey, -1);
+            watchdog = null;
             finished = false;
             phase = "play-mode";
             phaseChecks = 0;
@@ -72,12 +79,12 @@ namespace GGFramework.Demo.Editor
             if (finished) return;
             double now = EditorApplication.timeSinceStartup;
             Tick(now);
-            double remaining = watchdog.Deadline - now;
+            double remaining = (watchdog?.Deadline ?? started + SmokeDeadline.EntryWindow) - now;
             bool terminal = next == "success" || next == "failure";
             if (!terminal && remaining <= 0) throw new TimeoutException(TimeoutMessage(now));
             if (!terminal) watchdog.Advance(now, checks);
             Debug.LogFormat(LogType.Log, LogOption.NoStacktrace, null, "{0}", FormattableString.Invariant(
-                $"[SmokeTiming] phase={phase} next={next} totalMs={(now - started) * 1000:F0} phaseMs={(now - phaseStarted) * 1000:F0} gapMs={maxGap * 1000:F0} checks={checks} delta={checks - phaseChecks} leftMs={remaining * 1000:F0} hotMs={watchdog.HotSeconds * 1000:F0}"));
+                $"[SmokeTiming] phase={phase} next={next} totalMs={(now - started) * 1000:F0} phaseMs={(now - phaseStarted) * 1000:F0} gapMs={maxGap * 1000:F0} checks={checks} delta={checks - phaseChecks} leftMs={remaining * 1000:F0} hotMs={(watchdog?.HotSeconds ?? 0) * 1000:F0}"));
             phase = next;
             phaseStarted = now;
             phaseChecks = checks;
@@ -89,7 +96,7 @@ namespace GGFramework.Demo.Editor
             EditorApplication.playModeStateChanged += OnPlayModeChanged;
             if (SessionState.GetBool(SmokeKey, false))
             {
-                BeginTiming();
+                AwaitPlayMode();
                 EditorApplication.update += Watchdog;
             }
         }
@@ -143,7 +150,8 @@ namespace GGFramework.Demo.Editor
             SessionState.SetBool(SmokeKey, true);
             SessionState.SetBool(StartupSmokeKey, startup);
             SessionState.SetInt(ExitKey, 1);
-            BeginTiming();
+            SessionState.SetFloat(RequestKey, (float)EditorApplication.timeSinceStartup);
+            AwaitPlayMode();
             EditorApplication.update -= Watchdog;
             EditorApplication.update += Watchdog;
             EditorSceneManager.OpenScene(scene);
@@ -275,7 +283,8 @@ namespace GGFramework.Demo.Editor
             if (!SessionState.GetBool(SmokeKey, false)) { EditorApplication.update -= Watchdog; return; }
             double now = EditorApplication.timeSinceStartup;
             Tick(now);
-            if (now >= watchdog.Deadline) Finish(false, TimeoutMessage(now));
+            if (watchdog == null ? !SmokeDeadline.CanEnter(started, now) : now >= watchdog.Deadline)
+                Finish(false, TimeoutMessage(now));
             else EditorApplication.QueuePlayerLoopUpdate();
         }
 
@@ -284,6 +293,19 @@ namespace GGFramework.Demo.Editor
             if (!SessionState.GetBool(SmokeKey, false)) return;
             if (state == PlayModeStateChange.EnteredPlayMode)
             {
+                if (finished || watchdog != null) return;
+                double now = EditorApplication.timeSinceStartup;
+                if (!SmokeDeadline.CanEnter(started, now))
+                {
+                    Finish(false, TimeoutMessage(now));
+                    return;
+                }
+                Debug.Log($"[SmokeInitialization] playModeMs={(now - started) * 1000:F0}");
+                SessionState.EraseFloat(RequestKey);
+                started = phaseStarted = lastTick = now;
+                maxGap = 0;
+                phase = "exercise";
+                watchdog = new SmokeDeadline(now);
                 EditorApplication.isPaused = false;
                 Application.runInBackground = true;
                 if (SessionState.GetBool(StartupSmokeKey, false))
@@ -300,6 +322,7 @@ namespace GGFramework.Demo.Editor
             }
             if (state == PlayModeStateChange.EnteredEditMode)
             {
+                SessionState.EraseFloat(RequestKey);
                 SessionState.SetBool(SmokeKey, false);
                 SessionState.SetBool(StartupSmokeKey, false);
                 EditorApplication.update -= Watchdog;

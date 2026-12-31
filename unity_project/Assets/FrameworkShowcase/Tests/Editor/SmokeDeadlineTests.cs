@@ -21,6 +21,22 @@ namespace GGFramework.Demo.Tests
             Policy.GetMethod("ObserveHot", Members).Invoke(clock, new object[] { now, elapsed });
 
         [Test]
+        public void SlowDomainReloadDoesNotConsumeExerciseWindowOrExtendEntryLimit()
+        {
+            var entry = Policy.GetMethod("CanEnter", BindingFlags.NonPublic | BindingFlags.Static);
+            bool CanEnter(double start, double now) => (bool)entry.Invoke(null, new object[] { start, now });
+            Assert.IsFalse(CanEnter(-1, 20));
+            Assert.IsFalse(CanEnter(10, 9));
+            Assert.IsTrue(CanEnter(10, 268));
+            Assert.IsTrue(CanEnter(10, 609.99));
+            Assert.IsFalse(CanEnter(10, 610));
+            clock = Activator.CreateInstance(Policy, Members, null, new object[] { 268d }, null);
+            Assert.AreEqual(368, Deadline);
+            Advance(368, 1);
+            Assert.AreEqual(368, Deadline);
+        }
+
+        [Test]
         public void NoProgressAndRepeatedChecksDoNotRenew()
         {
             Advance(55, 0);

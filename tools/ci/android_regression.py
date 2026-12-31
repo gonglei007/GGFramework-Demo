@@ -63,6 +63,7 @@ def check_payload(apk):
         required.update(f"HotUpdate/v{i}/{file}" for i in (1, 2, 3) for file in ("checksums.json", "manifest.dat"))
         required.update(("showcasegroups", "showcasehotfix-v1", "showcasehotfix-v2"))
         required.update(("Releases/legacy.json", "Releases/legacy/tables.txt", "Releases/legacy/items.csv"))
+        required.update(f"Releases/table/v{i}/shop.json" for i in (1, 2))
         for i in (1, 2, 3):
             for group in ("asset", "table"):
                 required.add(f"Releases/{group}/v{i}.json")

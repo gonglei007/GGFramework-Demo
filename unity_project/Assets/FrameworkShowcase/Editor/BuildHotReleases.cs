@@ -68,7 +68,12 @@ namespace GGFramework.Demo.Editor
                 Directory.CreateDirectory(input);
                 File.WriteAllText(Path.Combine(input, "shared.txt"), "unchanged");
                 if (group == "table")
+                {
+                    if (number <= 2)
+                        File.Copy($"Assets/FrameworkShowcase/Resources/FrameworkShowcase/Shop/V{number}.json",
+                            Path.Combine(input, "shop.json"), true);
                     File.WriteAllText(Path.Combine(input, "items.csv"), number == 4 ? "wrong,schema\n1,40\n" : "id,coins\n1," + number * 10 + "\n");
+                }
                 else
                 {
                     string scripts = Path.Combine(input, "Hotfix");
@@ -95,6 +100,7 @@ namespace GGFramework.Demo.Editor
             if (preview.Groups.Length != 3 || table == null || asset == null || bundle == null ||
                 Array.Exists(preview.Groups, r => r.To != version || r.Reuse) ||
                 (version == "v2" && (table.From != "v1" || !Array.Exists(table.Changed, f => f == "items.csv") ||
+                    !Array.Exists(table.Changed, f => f == "shop.json") ||
                     !Array.Exists(asset.Removed, f => f == "obsolete.txt") ||
                     !Array.Exists(asset.Changed, f => f == "Hotfix/Reward_HF.lua") ||
                     !Array.Exists(bundle.Added, f => f == ShowcaseHotUpdateFixture.BundleName("v2")))))

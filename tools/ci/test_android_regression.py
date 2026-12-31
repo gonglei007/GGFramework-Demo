@@ -50,6 +50,7 @@ class AndroidTests(unittest.TestCase):
         files = ["manifest.json", "ShowcaseBundles", "showcaseconfig", "groups-manifest.json",
                  "showcasegroups-dependency", "showcasegroups", "showcasehotfix-v1", "showcasehotfix-v2"]
         files += [f"HotUpdate/v{i}/{name}" for i in (1, 2, 3) for name in ("checksums.json", "manifest.dat")]
+        files.extend(f"Releases/table/v{i}/shop.json" for i in (1, 2))
         files += ["Releases/legacy.json", "Releases/legacy/tables.txt", "Releases/legacy/items.csv",
                   "Releases/asset/v1/obsolete.txt"]
         for group, names in (("asset", ["Hotfix/Reward_HF.lua"]), ("table", ["achieve.zip", "items.csv"])):
@@ -99,6 +100,9 @@ class AndroidTests(unittest.TestCase):
         without_set = [name for name in files if name != "Releases/release-sets/v2.json"]
         with self.assertRaisesRegex(ValueError, "Incomplete fixture index"):
             check({android.BUNDLE + "android-index.txt": "\n".join(without_set).encode()})
+        without_shop = [name for name in files if name != "Releases/table/v2/shop.json"]
+        with self.assertRaisesRegex(ValueError, "Incomplete fixture index"):
+            check({android.BUNDLE + "android-index.txt": "\n".join(without_shop).encode()})
         without_lua = [name for name in files if name != "Releases/asset/v2/Hotfix/Reward_HF.lua"]
         with self.assertRaisesRegex(ValueError, "Incomplete fixture index"):
             check({android.BUNDLE + "android-index.txt": "\n".join(without_lua).encode()})

@@ -66,6 +66,7 @@ namespace GGFramework.Demo
             if (data.Preload is { IsDisposed: false } preload)
             {
                 if (preload.Products != null) products = preload.Products;
+                lastValidCatalog = preload.ShopVersion;
                 effectCatalog = preload.Recipes;
                 PageLoadedContent = preload.Borrow(LobbyPreload.Home).text.Trim();
                 Log($"{preload.Title} · {PageLoadedContent} · {preload.Summary}");

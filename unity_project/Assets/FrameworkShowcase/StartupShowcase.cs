@@ -620,7 +620,8 @@ namespace GGFramework.Demo
             };
             var normalResult = await Begin(normal);
             Require(readyChecks == 0 && normalResult.State == StartupState.Succeeded && normal.Published?.Version == "v2" &&
-                (settings.UpdateEndpoint != null || (normal.Published.Coins == 20 && normal.Published.Reward == 14)),
+                (settings.UpdateEndpoint != null || (normal.Published.Coins == 20 && normal.Published.Reward == 14 &&
+                    normal.Update.Shop.Matches(2) && ReferenceEquals(normal.Update.Shop.Table, normal.Batch.Products))),
                 "Startup activates and reads v2", rows);
             var (scene, lobby) = await LoadLobbyAsync(normal, normalResult);
             Require(readyChecks == 1, "Normal startup enters the lobby", rows);
@@ -650,6 +651,7 @@ namespace GGFramework.Demo
             Require(fallbackResult.State == StartupState.Succeeded && fallback.Published?.Version == "v1" &&
                 (settings.UpdateEndpoint != null || fallback.Update.RolledBack) &&
                 (settings.UpdateEndpoint != null || (fallback.Published.Coins == 10 && fallback.Published.Reward == 7 &&
+                    fallback.Update.Shop.Matches(1) && ReferenceEquals(fallback.Update.Shop.Table, fallback.Batch.Products) &&
                     fallback.Published.Text == "GGFramework hot update payload v1")),
                 "Startup rejects corrupt v3 and reads retained v1", rows);
             (scene, lobby) = await LoadLobbyAsync(fallback, fallbackResult);

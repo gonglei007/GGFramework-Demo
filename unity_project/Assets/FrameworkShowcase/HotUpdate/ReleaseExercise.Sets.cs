@@ -28,10 +28,11 @@ namespace GGFramework.Demo
             internal bool Closed { get; private set; }
             internal int StartupReward { get; private set; }
             internal int Coins => coins;
+            internal ReleaseShop Shop { get; private set; }
             internal string Payload => payload;
             internal int Grant(int amount) => Convert.ToInt32(lua.Active.CallPatch("Reward", "Grant", amount));
 
-            internal static RewardContent Open(ReleaseView files)
+            internal static RewardContent Open(ReleaseView files, bool requireShop = false)
             {
                 var runtime = new RewardContent();
                 try
@@ -64,6 +65,8 @@ namespace GGFramework.Demo
                     try { runtime.StartupReward = runtime.Grant(7); }
                     catch (OverflowException error) { throw new InvalidDataException("Invalid reward result", error); }
                     if (runtime.StartupReward < 0) throw new InvalidDataException("Negative reward");
+                    if (requireShop)
+                        runtime.Shop = ReleaseShop.Read(files);
                     return runtime;
                 }
                 catch { runtime.Dispose(); throw; }
@@ -81,7 +84,7 @@ namespace GGFramework.Demo
             MonoBehaviour host, StartupUpdate run, string probe = null)
         {
             using var manager = new HotUpdateManager<RewardContent>(root, "1.2.3", new[] { "table", "bundle", "asset" },
-                (files, _) => Task.FromResult(RewardContent.Open(files)));
+                (files, _) => Task.FromResult(RewardContent.Open(files, requireShop: true)));
             // Serialize the fixture listener. GGHotUpdate owns transport retries and the atomic commit.
             var options = new UpdateOptions { Retries = retries, Concurrency = 1, AdaptiveConcurrency = false };
             run.Observe(options, token);
@@ -125,7 +128,7 @@ namespace GGFramework.Demo
                 token.ThrowIfCancellationRequested();
                 var active = manager.Active;
                 result = (active.Files.Version, active.Runtime.Payload, active.Runtime.Coins, active.Runtime.StartupReward);
-                run.Finish(active.Files.Version);
+                run.Finish(active.Files.Version, active.Runtime.Shop);
                 return Task.CompletedTask;
             }
             await run.RunAsync(host, token, Restore, Upgrade, Read);
@@ -143,13 +146,13 @@ namespace GGFramework.Demo
                 (files, ct) =>
                 {
                     ct.ThrowIfCancellationRequested();
-                    candidate = RewardContent.Open(files);
+                    candidate = RewardContent.Open(files, requireShop: true);
                     cancelPrepared?.Cancel();
                     return Task.FromResult(candidate);
                 });
             bool Matches(ActiveRelease<RewardContent> active, int number) =>
                 active.Files.Version == "v" + number && groups.All(g => active.Files.GroupVersion(g) == "v" + number) &&
-                active.Runtime.Matches(number);
+                active.Runtime.Matches(number) && active.Runtime.Shop.Matches(number);
 
             using (var manager = Open())
             {

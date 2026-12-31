@@ -14,7 +14,7 @@ namespace GGFramework.Demo
     internal sealed class LobbyPreload : LimitedBatch, IDisposable
     {
         internal const string Config = "Config", Home = "NavigationHome", Inventory = "NavigationInventory",
-            Shop = "Shop/V1", Effects = "EffectRecipes";
+            Shop = "Shop", Effects = "EffectRecipes";
         private const string Folder = "FrameworkShowcase", Group = "lobby-preload";
         private static readonly string[] Keys = { Config, Home, Inventory, Shop, Effects };
 
@@ -29,6 +29,7 @@ namespace GGFramework.Demo
         private readonly List<IDisposable> leases = new();
         private readonly string[] states = new string[Keys.Length];
         private readonly string missing;
+        private ReleaseShop shop;
         private readonly int pauseAfter;
         internal bool HoldLateForTest;
         private bool paused;
@@ -42,8 +43,10 @@ namespace GGFramework.Demo
         public string Summary => $"{Backend} · {Completed}/{Keys.Length} · peak {Peak}/{Limit} · held {Holds}";
         public string Details => string.Join("   ", states);
 
-        public LobbyPreload(int limit, string missing = null, int pauseAfter = -1) : base("大厅预加载", BatchPriority.Critical, Keys.Length, limit)
+        public LobbyPreload(int limit, string missing = null, int pauseAfter = -1, ReleaseShop shop = null)
+            : base("大厅预加载", BatchPriority.Critical, Keys.Length, limit)
         {
+            this.shop = shop;
             this.missing = missing;
             this.pauseAfter = pauseAfter;
             paused = pauseAfter >= 0;
@@ -52,6 +55,9 @@ namespace GGFramework.Demo
 
         public TextAsset Borrow(string key) => IsDisposed ? null :
             groups.FindAsset(Group, ResourceTag.Other, key) as TextAsset;
+
+        public string ShopVersion => shop?.Version ?? "V1";
+        public string ShopJson => shop?.Json;
 
         public void Resume() => paused = false;
 
@@ -62,8 +68,11 @@ namespace GGFramework.Demo
                 if (!context.IsCurrent || IsDisposed) { done(new OperationCanceledException()); return; }
                 string key = Keys[index];
                 states[index] = key + " loading";
-                var read = Resources.LoadAsync<TextAsset>(Folder + "/" + (key == missing ? "__missing__" : key));
-                owner.StartCoroutine(Deliver(Track(read), index, context, done));
+                // Keep the same dispatch and cancellation boundary without reading Resources over a verified release.
+                bool fromRelease = key == Shop && shop != null && key != missing;
+                string path = key == missing ? "__missing__" : key == Shop ? "Shop/V1" : key;
+                var read = fromRelease ? null : Track(Resources.LoadAsync<TextAsset>(Folder + "/" + path));
+                owner.StartCoroutine(Deliver(read, index, context, done));
             }
 
             await DispatchAsync(owner, StartRead, context.CancellationToken);
@@ -85,11 +94,11 @@ namespace GGFramework.Demo
             Exception failure = null;
             try
             {
-                string text = (read.asset as TextAsset)?.text;
+                string text = read == null ? shop.Json : (read.asset as TextAsset)?.text;
                 Validate(key, text);
                 groups.RegisterAsset(Group, ResourceTag.Other, Folder, key, new TextAsset(text) { name = key });
                 leases.Add(groups.AcquireAsset(Group, ResourceTag.Other, key, _ => { }));
-                states[index] = key + " ready";
+                states[index] = (key == Shop ? "Shop/" + Products.Current.Version : key) + " ready";
             }
             catch (Exception error)
             {
@@ -112,6 +121,7 @@ namespace GGFramework.Demo
                     Title = settings.title;
                     break;
                 case Shop:
+                    if (shop != null) { Products = shop.Table; break; }
                     var table = FrameworkShowcase.CreateShopTable();
                     if (!table.TryReplace(text, out string error)) throw new InvalidDataException(error);
                     Products = table;
@@ -132,6 +142,7 @@ namespace GGFramework.Demo
             leases.Clear();
             cleanup.Run("Lobby group", groups.Dispose);
             Products = null;
+            shop = null;
             Recipes = null;
             cleanup.ThrowIfFailed();
         }

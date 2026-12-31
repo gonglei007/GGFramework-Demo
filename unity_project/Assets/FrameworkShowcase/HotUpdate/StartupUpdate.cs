@@ -24,6 +24,7 @@ namespace GGFramework.Demo
         internal long Received => transfer?.ReceivedBytes ?? 0;
         internal int Retries => transfer?.Retries ?? 0;
         internal string Version { get; private set; }
+        internal ReleaseShop Shop { get; private set; }
         internal string Range { get; private set; }
         internal int CacheHits { get; private set; }
         internal int Requests { get; private set; }
@@ -112,8 +113,9 @@ namespace GGFramework.Demo
             phase = "Read active release";
         }
 
-        internal void Finish(string version)
+        internal void Finish(string version, ReleaseShop shop)
         {
+            Shop = shop;
             Completed = 3;
             Version = version;
             phase = (RolledBack ? "Rolled back to " : "Ready ") + version;
@@ -142,13 +144,23 @@ namespace GGFramework.Demo
                         string path = row.Split('|')[0];
                         files.Add(path, File.ReadAllBytes(Path.Combine(dir, path)));
                     }
+                    if (name == "table")
+                    {
+                        if (mode == "mismatch")
+                            files["shop.json"] = File.ReadAllBytes(Path.Combine(dir, "..", "v1", "shop.json"));
+                        if (mode == "broken")
+                            files["shop.json"] = UnityEngine.Resources.Load<UnityEngine.TextAsset>("FrameworkShowcase/Shop/Broken").bytes;
+                    }
                     if (name == "asset")
                     {
                         var bytes = new byte[Size];
                         new System.Random(mode == "changed" ? 52 : 51).NextBytes(bytes);
                         files.Add("continuation.bin", bytes);
                     }
-                    return origin.Group(name, "v2", files);
+                    var group = origin.Group(name, "v2", files);
+                    // Corrupt the served bytes only after the manifest has been calculated.
+                    if (name == "table" && mode == "digest") files["shop.json"][0] ^= 1;
+                    return group;
                 }
                 origin.Publish("v2", Group("table"), Group("bundle"), Group("asset"));
                 return origin;

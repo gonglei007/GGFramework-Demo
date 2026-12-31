@@ -9,7 +9,7 @@ namespace GGFramework.Demo
 {
     public sealed partial class StartupShowcase
     {
-        private static string ResumeRoot => Path.Combine(Application.persistentDataPath, "GGDemoResume-v1");
+        private static string ResumeRoot => Path.Combine(Application.persistentDataPath, "GGDemoResume-v2");
 
         private void DrawUpdate()
         {
@@ -37,7 +37,8 @@ namespace GGFramework.Demo
         private static bool Ready(Request request) =>
             request.Update?.Completed == 3 && !request.Update.RolledBack &&
             request.Published?.Version == "v2" && request.Published.Coins == 20 &&
-            request.Published.Text == "GGFramework hot update payload v2" && request.Published.Reward == 14;
+            request.Published.Text == "GGFramework hot update payload v2" && request.Published.Reward == 14 &&
+            request.Update.Shop.Matches(2) && ReferenceEquals(request.Update.Shop.Table, request.Batch.Products);
 
         private async Task VerifyUpdatesAsync(List<string> rows)
         {
@@ -127,6 +128,24 @@ namespace GGFramework.Demo
                 if (output < 0 || output + 1 >= args.Length || index + 1 >= args.Length)
                     throw new ArgumentException("Missing resume phase or output directory");
                 string phase = args[index + 1];
+                if (phase.StartsWith("shop-", StringComparison.Ordinal))
+                {
+                    string folder = args[output + 1];
+                    string store = Path.Combine(folder, "shop-recovery");
+                    if (Directory.Exists(store) == (phase == "shop-space"))
+                        throw new IOException("Invalid shop restart state");
+                    using var server = phase == "shop-loss" || phase == "shop-recover" ? null : new ShowcaseServer(BundleDirectory);
+                    int active = await ReleaseExercise.ShopRecoveryStep(server?.Address, store, phase.Substring(5),
+                        destroyCancellationToken, () =>
+                        {
+                            string marker = Path.Combine(folder, "prepared.txt");
+                            File.WriteAllText(marker + ".tmp", "READY v2");
+                            File.Move(marker + ".tmp", marker);
+                        });
+                    File.WriteAllText(Path.Combine(folder, phase + ".txt"), $"PASS {phase} v{active} V{active}");
+                    Application.Quit(0);
+                    return true;
+                }
                 if (phase != "interrupt" && phase != "resume") throw new ArgumentException("Unknown resume phase");
                 string root = Path.Combine(args[output + 1], "release");
                 bool first = phase == "interrupt";

@@ -38,9 +38,9 @@ namespace GGFramework.Demo
                 File.ReadAllText(Path.Combine(first.Directory, "items.csv")).Contains("1,10"),
                 "Release POST installs verified table ZIP", passed);
             var second = await Install(tables, "table/v2");
-            ShowcaseSmoke.Check(second.ArchiveFailed && second.Reused == 1 && second.Downloaded == 1 &&
+            ShowcaseSmoke.Check(second.ArchiveFailed && second.Reused == 1 && second.Downloaded == 2 &&
                 File.ReadAllText(Path.Combine(second.Directory, "items.csv")).Contains("1,20"),
-                "Release falls back from corrupt ZIP to one changed table", passed);
+                "Release falls back from corrupt ZIP to changed reward and shop tables", passed);
 
             options.PreferFullArchive = false;
             using var lua = new LuaPatchSession<RewardVm>();
@@ -120,6 +120,7 @@ namespace GGFramework.Demo
                 File.ReadAllText(Path.Combine(migrated.Directory, "items.csv")).Contains("1,5"),
                 "Release migrates legacy MD5 list to SHA-256 installation", passed);
             await ExerciseSets(server, Path.Combine(root, "sets"), passed, token);
+            await ExerciseShopRecovery(server, Path.Combine(root, "shop-recovery"), passed, token);
             await ExerciseDownloads(Path.Combine(root, "downloads"), passed, token, transferred);
             await ExerciseProtection(server, Path.Combine(root, "protected"), passed, token);
         }

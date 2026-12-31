@@ -16,7 +16,7 @@ namespace GGFramework.Demo
 
         private async Task PreloadAsync(Request request, StartupContext context)
         {
-            var batch = request.Batch = new LobbyPreload(request.Limit, request.Missing, request.PauseAfter);
+            var batch = request.Batch = new LobbyPreload(request.Limit, request.Missing, request.PauseAfter, request.Update?.Shop);
             if (!context.TryOwn(batch, transferOnSuccess: true)) throw new OperationCanceledException();
             await batch.RunAsync(this, context);
             if (!context.IsCurrent || request != current) throw new OperationCanceledException();
@@ -88,7 +88,8 @@ namespace GGFramework.Demo
                     lobby.StartupData.Preload == degraded.Batch && lobby.CurrentPage.Name == "Home",
                     "Preload Retry reaches lobby with four slots and optional failure", rows);
                 lobby.SelectShowcaseTab(FrameworkShowcase.ShopTab);
-                Require(lobby.Catalog?.Version == "V1" && degraded.Batch.Holds == 4,
+                Require(lobby.Catalog?.Version == (degraded.Update == null ? "V1" : "V2") &&
+                    degraded.Batch.Holds == 4,
                     "Preload Deferred shop recovers on demand", rows);
             }
             finally { await SceneManager.UnloadSceneAsync(scene); }

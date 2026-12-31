@@ -9,6 +9,7 @@
       "source": "Library/ShowcaseReleaseInputs/v1/table",
       "include": [
         "*.csv",
+        "shop.json",
         "shared.txt"
       ],
       "exclude": [

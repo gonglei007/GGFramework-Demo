@@ -75,9 +75,10 @@ namespace GGFramework.Demo
         internal bool LoadCatalog(string name, int pauseAfter = -1)
         {
             if (selected != ShopTab || disposed) return false;
-            var asset = StartupData?.Preload?.Borrow("Shop/" + name);
-            if (!asset) asset = Resources.Load<TextAsset>(ShopPath + name);
-            if (!products.TryReplace(asset ? asset.text : null, out string error))
+            var preload = StartupData?.Preload;
+            string json = preload?.ShopVersion == name ? preload.ShopJson ?? preload.Borrow(LobbyPreload.Shop)?.text : null;
+            json ??= Resources.Load<TextAsset>(ShopPath + name)?.text;
+            if (!products.TryReplace(json, out string error))
             {
                 shopStatus = $"拒绝 {name} · " + (Catalog == null ? "尚无有效配置" : $"保留 {Catalog.Version}") + " · " + error;
                 Log(shopStatus);

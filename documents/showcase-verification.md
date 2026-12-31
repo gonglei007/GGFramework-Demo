@@ -867,6 +867,23 @@ APK 共 44,232,037 字节，SHA-256 为 `acbea98d1bd22b62938a2647e423ed0677082be
 
 两个环境都验证了第三次音效复用两个已有声部之一、音乐暂停后位置保持、恢复后从暂停点继续、退出时释放音频并删除临时存档。[体验步骤](optional-core-showcase.md#audio) · [独立包远端回归 15/15](https://github.com/gonglei007/GGFramework-GGAudio/actions/runs/50596344044)
 
+## ClientStartup 发布标签独立克隆验收
+
+2027-01-01，从 GitHub 独立克隆 [Demo `0663690`](https://github.com/gonglei007/GGFramework-Demo/commit/06636900ace7fddc91920afb5449e296ac0a5e86)，仅把 [清单](../unity_project/Packages/manifest.json)中的 ClientStartup 从 `7c3f47e` 切到 [`v0.1.0-preview.2`](https://github.com/gonglei007/GGFramework-GGClient/releases/tag/v0.1.0-preview.2)。Unity `6000.7.0f1` 生成的[锁文件](../unity_project/Packages/packages-lock.json)将标签解析到 [`74628d0`](https://github.com/gonglei007/GGFramework-GGClient/commit/74628d0aa0b03358f5da8c00f579762f3ce4746e)。包版本仍为 `0.1.0-preview.2`，其他依赖未变。逐项核对包缓存，19 个文件与发布提交一致。
+
+本地运行[桌面回归](../tools/ci/Invoke-UnityRegression.ps1)，**11/11 阶段通过**。冷导入期间拉取 GGUser 遇到一次 Git 连接重置，UPM 随后按原引用完成解析。下表按[回归配置](../ci/unity-regression.json)中的报告分别计数。
+
+| 验证项 | Editor | Windows x64 Mono Player |
+| --- | ---: | ---: |
+| 启动与运行期 | **196/196** | **196/196** |
+| 大厅冒烟 | 299 项 | 298 项 |
+
+两端的启动断言逐项一致。默认入口先打开 ClientStartup，离线跳过认证，联机大厅使用交接的会话请求受保护资料，离开大厅后释放会话。正常启动读取 v2，损坏的 v3 回退到保留的 v1。初始化失败或取消会释放临时资源，旧回调不能推进重试，只有成功的尝试能向大厅交接一次。
+
+Edit Mode **351/351**，其中启动流程 5/5、资源交接 7/7、GGUser 启动适配 5/5。音频 Play Mode **15/15**。示例包构建、Editor 与 Player 生命周期、Windows 构建和独立 UGUI 入口均通过。本轮范围为桌面默认依赖组合，未复测 Android 或移除 CsAsync 的组合。
+
+[运行期包版本](client-startup-showcase.md#运行期包版本) · [GGClient 空工程验收](#ggclient-独立安装与回退)
+
 ## GGClient 独立安装与回退
 
 2026-12-31，GGClient 在 Unity `6000.7.0f1` 的六个空工程中验证公开 Git 标签。以下为上游独立包结果，单独计数，未重跑完整 Demo 的 Unity Regression。两端使用 Editor 和 Windows x64 Mono Player 的无图形模式。

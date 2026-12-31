@@ -84,13 +84,13 @@
       "hash": "284b9b17d03226c0cd9bedf2b5a51b06eb379ca0"
     },
     "com.gonglei.ggframework.ggclient.startup": {
-      "version": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientStartup#7c3f47e9ca44938930c9030b869ed7c4409cc77c",
+      "version": "https://github.com/gonglei007/GGFramework-GGClient.git?path=/ClientStartup#v0.1.0-preview.2",
       "depth": 0,
       "source": "git",
       "dependencies": {
         "com.gonglei.ggframework.core": "0.4.0-preview.3"
       },
-      "hash": "7c3f47e9ca44938930c9030b869ed7c4409cc77c"
+      "hash": "74628d0aa0b03358f5da8c00f579762f3ce4746e"
     },
     "com.gonglei.ggframework.ggdata.config": {
       "version": "https://github.com/gonglei007/GGFramework-GGData.git?path=/Config#config-v0.1.0-preview.1",

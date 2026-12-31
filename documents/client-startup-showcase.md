@@ -2,7 +2,7 @@
 
 [重连中登出、换号与关闭大厅的复现步骤](cross-module-regression.md#i3-03-重连中结束会话)
 
-单独克隆 Demo 即可。Unity 从 GitHub 安装 [ClientStartup `0.1.0-preview.2`](https://github.com/gonglei007/GGFramework-GGClient/commit/7c3f47e9ca44938930c9030b869ed7c4409cc77c) 和 [GGUser 启动适配包 `startup-v0.1.0-preview.2`](https://github.com/gonglei007/GGFramework-GGUser/blob/a5af63f08d8e0991881077d2596774a21e53c51e/Startup/README.md)。同一个启动场景根据选择决定是否注册认证阶段。
+单独克隆 Demo 即可。Unity 从 GitHub 安装 [ClientStartup `v0.1.0-preview.2`](https://github.com/gonglei007/GGFramework-GGClient/releases/tag/v0.1.0-preview.2) 和 [GGUser 启动适配包 `startup-v0.1.0-preview.2`](https://github.com/gonglei007/GGFramework-GGUser/blob/a5af63f08d8e0991881077d2596774a21e53c51e/Startup/README.md)。同一个启动场景根据选择决定是否注册认证阶段。
 
 [全生命周期](#客户端全生命周期) · [启动交接](#启动时序与大厅交接) · [切场回滚](#场景资源预加载) · [联机恢复](#联机恢复) · [资源释放](#四类资源作用域) · [模块依赖与版本](#运行期包版本)
 
@@ -309,9 +309,9 @@ sequenceDiagram
 | ClientFlow | [`flow-v0.1.0-preview.3`](https://github.com/gonglei007/GGFramework-GGClient/tree/flow-v0.1.0-preview.3) | 准备候选场景，失败或取消时保留原场景 |
 | ClientRecovery | [`recovery-v0.1.0-preview.3`](https://github.com/gonglei007/GGFramework-GGClient/tree/recovery-v0.1.0-preview.3) | 合并恢复请求，对临时故障有限重试 |
 
-[manifest.json](../unity_project/Packages/manifest.json) 分别声明三个标签，[packages-lock.json](../unity_project/Packages/packages-lock.json) 中三项的 `hash` 均为 [`284b9b1`](https://github.com/gonglei007/GGFramework-GGClient/commit/284b9b17d03226c0cd9bedf2b5a51b06eb379ca0)。ClientStartup 固定到 `7c3f47e`，GGUser 启动适配包解析到 `a5af63f`。
+[manifest.json](../unity_project/Packages/manifest.json) 声明四个 GGClient 发布标签，[packages-lock.json](../unity_project/Packages/packages-lock.json) 中三个运行期包的 `hash` 均为 [`284b9b1`](https://github.com/gonglei007/GGFramework-GGClient/commit/284b9b17d03226c0cd9bedf2b5a51b06eb379ca0)。ClientStartup 单独使用 `v0.1.0-preview.2`，解析到 [`74628d0`](https://github.com/gonglei007/GGFramework-GGClient/commit/74628d0aa0b03358f5da8c00f579762f3ce4746e)。GGUser 启动适配包解析到 `a5af63f`。
 
-**与空工程对照**　Demo 的四个流程包对应 GGClient 的 `All` 组合。Core 同为 `v0.4.0-preview.3`，三个运行期标签一致。独立验证使用 ClientStartup `v0.1.0-preview.2`（`74628d0`），与 Demo 的 `7c3f47e` 仅 README 不同。[六组实测与最低 Unity 版本](showcase-verification.md#ggclient-独立安装与回退) · [空工程复现命令](https://github.com/gonglei007/GGFramework-GGClient/blob/6d974b3a070dd7f6fcb211095d3c36369cd49856/Validation/README.md#六种空工程组合)
+**与空工程对照**　Demo 的四个流程包对应 GGClient 的 `All` 组合。Core `v0.4.0-preview.3` 和四个流程包的标签及锁定提交均一致。完整 Demo 还集成 GGUser 启动适配包与 Memory。[发布标签独立克隆验收](showcase-verification.md#clientstartup-发布标签独立克隆验收) · [六组实测与最低 Unity 版本](showcase-verification.md#ggclient-独立安装与回退) · [空工程复现命令](https://github.com/gonglei007/GGFramework-GGClient/blob/6d974b3a070dd7f6fcb211095d3c36369cd49856/Validation/README.md#六种空工程组合)
 
 **回退前**　先保存宿主代码、清单和锁文件。Demo 的[内嵌 GGClient Memory](../unity_project/Packages/com.gonglei.ggframework.ggclient.memory/package.json) 要求 Runtime `0.1.3`。要复现 Runtime `0.1.2` 或更早版本的回退，请按[独立工程步骤](https://github.com/gonglei007/GGFramework-GGClient/blob/6d974b3a070dd7f6fcb211095d3c36369cd49856/Validation/README.md#原地升级与回退)操作。回退完整 Demo 时需一并恢复匹配的 Memory 和宿主代码。
 

@@ -320,7 +320,7 @@ Windows 11 / Unity 6000.3.13f1 下，Core 66/66、Editor 冒烟 28/28、Windows 
 
 - 在 **GGFramework → Demo → Modules** 选择 **Play Feature Lobby** 或 **Play UGUI Sample** 可跳过启动流程。验证启动与资源交接请使用 **Play Showcase**。
 - 用 **Build Windows Showcase** 构建后运行 `unity_project/output/showcase/GGFrameworkDemo.exe`。默认进入启动页，参数 `--showcase-lobby` 或 `--ugui` 可直达对应示例。
-- [依赖清单](unity_project/Packages/manifest.json) 指定版本，[锁文件](unity_project/Packages/packages-lock.json) 记录实际提交。ClientStartup 固定 `7c3f47e`，Runtime `0.1.3` 与 Flow、Recovery `0.1.0-preview.3` 的[三个标签](documents/client-startup-showcase.md#运行期包版本)均指向 `284b9b1`。[GGClient 六种安装组合与回退验收](documents/showcase-verification.md#ggclient-独立安装与回退)
+- [依赖清单](unity_project/Packages/manifest.json) 指定版本，[锁文件](unity_project/Packages/packages-lock.json) 记录实际提交。ClientStartup 固定到 [`v0.1.0-preview.2`](documents/showcase-verification.md#clientstartup-发布标签独立克隆验收)（`74628d0`），Runtime `0.1.3` 与 Flow、Recovery `0.1.0-preview.3` 的[三个标签](documents/client-startup-showcase.md#运行期包版本)均指向 `284b9b1`。[GGClient 六种安装组合与回退验收](documents/showcase-verification.md#ggclient-独立安装与回退)
 - 旧版单独 Bundle 示例使用 [Bundle Version Store](https://github.com/gonglei007/GGFramework-GGResource/tree/versioning-v0.1.0-preview.1/GGResource/Packages/com.gonglei.ggframework.ggresource.versioning) 和 [FileDownloadClient](https://github.com/gonglei007/GGFramework-GGNetwork/blob/transport-v0.1.0-preview.5/Transport/README.md#streaming-file-downloads)，通过本机 HTTP 下载安装真实 Bundle，校验发布端 SHA-256。生产发布与渠道接入需单独验证。
 
 ### 工程组成（`unity_project/Assets/ggsource/`）

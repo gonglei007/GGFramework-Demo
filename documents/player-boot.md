@@ -27,4 +27,4 @@ python -m unittest discover -s tools/ci -p test_boot.py
 
 ## 验证边界
 
-入口由 [StartupShowcase](../unity_project/Assets/FrameworkShowcase/StartupShowcase.cs) 在专用参数下选择。使用锁定的 [StartupFlow](https://github.com/gonglei007/GGFramework-GGClient/blob/7c3f47e9ca44938930c9030b869ed7c4409cc77c/ClientStartup/Runtime/StartupFlow.cs) 和 [StartupHandoff](https://github.com/gonglei007/GGFramework-GGClient/blob/7c3f47e9ca44938930c9030b869ed7c4409cc77c/ClientStartup/Runtime/StartupHandoff.cs)，用本地配置、受控异步等待和测试对象替代真实登录、资源预载与大厅。未测外网、进程被强杀、显存回落或移动真机。完整业务入口另见 [启动与回归](../tools/ci/README.md)。
+入口由 [StartupShowcase](../unity_project/Assets/FrameworkShowcase/StartupShowcase.cs) 在专用参数下选择。使用锁定的 [StartupFlow](https://github.com/gonglei007/GGFramework-GGClient/blob/74628d0aa0b03358f5da8c00f579762f3ce4746e/ClientStartup/Runtime/StartupFlow.cs) 和 [StartupHandoff](https://github.com/gonglei007/GGFramework-GGClient/blob/74628d0aa0b03358f5da8c00f579762f3ce4746e/ClientStartup/Runtime/StartupHandoff.cs)，用本地配置、受控异步等待和测试对象替代真实登录、资源预载与大厅。未测外网、进程被强杀、显存回落或移动真机。完整业务入口另见 [启动与回归](../tools/ci/README.md)。

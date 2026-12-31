@@ -1,8 +1,17 @@
 # 在 Demo 验证分组热更和 Lua 补丁
 
+## I4-01 下载前计划
+
+主工程使用 [GGResource 4330403](https://github.com/gonglei007/GGFramework-GGResource/commit/433040337f372fe7bf672358ac9ce472fbc7a6da) 的源码提交，包清单仍为 0.1.0-preview.12。旧标签不包含审核接口。默认启动进入云海航线，打开启动工具，在本地更新中点击 **Interrupt v2 at 50%**，再点 **Resume v2**。断流时 v1 仍可用。恢复后在大厅异步任务面板查看计划摘要。
+
+- 清单按组和相对路径比较。修改的文件也可能命中已验证缓存。别名只传输一次，每个安装路径分别占用空间。这里的下载量只计算首选方案。
+- 断点续传只扣除已落盘的前缀。例中 512 KiB 的载荷剩余 256 KiB 时，安装副本仍需完整 512 KiB。预算还包括其他路径、暂存与默认 16 MiB 预留。
+- 只有缺口大于零且退役目录估计能补足时，Demo 才允许提前清理。包会复查活动、上一版、排队项及主镜像指针，再实测余量。仍不足时不请求正文，允许回退的启动可继续使用原版。取消或拒绝不发布候选。
+- 回环冒烟用可控余量覆盖少 1 字节、确认期间空间变化、清理后仍不足和恰好够用。实际设备的低存储与异常断电仍需单独验证。
+
 ## preview.12 接入与验证
 
-主工程从 [GGResource 26d6029](https://github.com/gonglei007/GGFramework-GGResource/commit/26d6029806ea2dcaa7d2e594a51c9f4e64e882c0) 安装三个 Git 包。单独克隆 Demo 即可运行。仅在联调未提交的 GGResource 源码时，才需在相邻目录检出 GGFramework-GGResource，从 Demo 根运行 `python -B tools/pack-hot-update.py --use-local-hot-update` 生成本地 UPM 归档，之后打开 Unity。归档受 Git 忽略。发布前重新生成并检查锁文件，避免混用旧版本。
+历史基线从 [GGResource 26d6029](https://github.com/gonglei007/GGFramework-GGResource/commit/26d6029806ea2dcaa7d2e594a51c9f4e64e882c0) 安装三个 Git 包。单独克隆 Demo 即可运行。仅在联调未提交的 GGResource 源码时，才需在相邻目录检出 GGFramework-GGResource，从 Demo 根运行 `python -B tools/pack-hot-update.py --use-local-hot-update` 生成本地 UPM 归档，之后打开 Unity。归档受 Git 忽略。发布前重新生成并检查锁文件，避免混用旧版本。
 
 打包时会将文本文件的 CRLF 统一为 LF，源码检出的换行方式不会改变归档名。运行 `python -B -m unittest tools.ci.test_preview_archives` 可核对两种换行下的归档引用、锁文件和 Mono.Cecil 依赖深度。首次导入后，确认 Unity 没有再次改写 `unity_project/Packages/packages-lock.json`。
 
@@ -189,7 +198,7 @@ APK SHA-256 为 `a96c8bcc1a2f3337eb696f900fd791412a004588e59e71a8221ad22dd8e3c0b
 
 当前 Demo 固定到 [GGResource 26d6029](https://github.com/gonglei007/GGFramework-GGResource/commit/26d6029806ea2dcaa7d2e594a51c9f4e64e882c0) 的 `HotUpdate`、`HotUpdate.Editor` 和 `HotUpdate.ToLua`。独立 HybridCLR 工程从同一提交安装 `HotUpdate.HybridCLR`。首次本地验收使用下方打包命令生成的归档。
 
-下表列出 preview.12 的四个发布标签，均锁定到 [GGResource 26d6029](https://github.com/gonglei007/GGFramework-GGResource/commit/26d6029806ea2dcaa7d2e594a51c9f4e64e882c0)，包含 [JSON 发布管理器](https://github.com/gonglei007/GGFramework-GGResource/blob/26d6029806ea2dcaa7d2e594a51c9f4e64e882c0/documents/release-manager.md)。
+下表列出供回退的 preview.12 四个发布标签，均锁定到 [GGResource 26d6029](https://github.com/gonglei007/GGFramework-GGResource/commit/26d6029806ea2dcaa7d2e594a51c9f4e64e882c0)，包含 [JSON 发布管理器](https://github.com/gonglei007/GGFramework-GGResource/blob/26d6029806ea2dcaa7d2e594a51c9f4e64e882c0/documents/release-manager.md)。
 
 若需联调未发布的改动，可在同级目录检出 GGFramework-GGResource，在 Demo 根目录执行以下命令。它会将主工程的三个包切换为本地归档，提交前请恢复 Git 引用。
 

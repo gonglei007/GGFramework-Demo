@@ -10,6 +10,8 @@
 
 ## preview.12 重点检查
 
+I4-01 使用 [GGResource 4330403](https://github.com/gonglei007/GGFramework-GGResource/commit/433040337f372fe7bf672358ac9ce472fbc7a6da)，独立工程按主工程锁文件中的完整 SHA 安装配套包。以下为标签模式的历史基线。
+
 Demo 通过 UPM 固定到 [GGResource 26d6029](https://github.com/gonglei007/GGFramework-GGResource/commit/26d6029806ea2dcaa7d2e594a51c9f4e64e882c0)。独立工程从主工程的版本标签推导 `hotupdate-hybridclr-v0.1.0-preview.12`，并校验四个包的提交号一致。仅当主工程改用本地归档时，独立工程才从相邻 GGResource 挂载包源码。
 
 - 两个平台均生成 MatrixMath、MatrixRules 两个 DLL。MatrixRules 调用 MatrixMath。发布工具验证顺序、程序集身份、入口签名、AOT 元数据、桥、泛型输入和目标平台，并把主包指纹写入 MatrixHost。日志必须出现 MATRIX CONTRACT PASS。

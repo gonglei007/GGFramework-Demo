@@ -66,10 +66,20 @@ async function audit(page, url) {
   for (const text of ['资源预算 / 队列', 'GGClient 的运行、切场与恢复', '渲染 / 特效', 'e2a7586', '6000.3.13f1']) {
     assert.ok(body.includes(text), 'Missing ' + text);
   }
-  // Match the public release links against the same UPM pins the Player uses.
+  // Source integrations use a full commit until the next release. Never accept a branch.
+  const lock = require('../unity_project/Packages/packages-lock.json').dependencies;
   const deps = require('../unity_project/Packages/manifest.json').dependencies;
   for (const pkg of ['gghotupdate', 'gghotupdate.editor', 'gghotupdate.tolua']) {
     const pin = deps['com.gonglei.ggframework.' + pkg].split('#')[1];
+    const entry = lock['com.gonglei.ggframework.' + pkg];
+    assert.equal(entry.version, deps['com.gonglei.ggframework.' + pkg]);
+    assert.equal(entry.hash, lock['com.gonglei.ggframework.gghotupdate'].hash);
+    if (/^[a-f0-9]{40}$/.test(pin)) {
+      assert.equal(entry.hash, pin);
+      const commit = 'https://github.com/gonglei007/GGFramework-GGResource/commit/' + pin;
+      assert.ok(await article.locator('a[href="' + commit + '"]').count(), 'Missing source link: ' + pin);
+      continue;
+    }
     assert.match(pin, /^hotupdate(?:-editor|-tolua)?-v[0-9]/);
     const href = 'https://github.com/gonglei007/GGFramework-GGResource/releases/tag/' + pin;
     assert.ok(await article.locator('a[href="' + href + '"]').count(), 'Missing release link: ' + pin);

@@ -72,6 +72,8 @@ namespace GGFramework.Demo
                 Check(retry.Update.Completed == 3, retry.Update.Backend + " runs restore upgrade and read in order");
                 Check(retry.Update.Range == "bytes=262144-" && retry.Update.Received == StartupUpdate.Size / 2,
                     "Retry receives only the remaining bytes over HTTP Range");
+                Check(retry.Update.PlanSummary != null && retry.Published.UpdateSummary.Contains(retry.Update.PlanSummary),
+                    "Plan summary survives the startup handoff");
                 Check(retry.Update.CacheHits == 1 && retry.Update.Requests == 1,
                     "Verified table is reused without another payload request");
                 Check(!HasPrefix(retry.ProbeRoot) && retry.Published.IsDisposed,

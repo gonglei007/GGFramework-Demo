@@ -53,12 +53,14 @@ namespace GGFramework.Demo
                         throw new InvalidDataException("Truncated body installed");
                 server.Mode = mode;
                 using var resume = Open(mode, "bundle");
+                ReleasePlan resumePlan = null;
                 long confirmed = 0;
                 DownloadProgress progress = null;
                 var options = new UpdateOptions
                 {
                     Retries = mode == "invalid-range" ? 1 : 0,
                     ReserveBytes = 0, AvailableBytes = _ => big.Length + big.Length / 2,
+                    ReviewPlan = (snapshot, _) => { resumePlan = snapshot; return Task.FromResult(PlanDecision.Proceed); },
                     Confirm = (n, bytes, _) => { confirmed = bytes; return Task.FromResult(true); },
                     TransferProgress = value => progress = value
                 };
@@ -73,6 +75,10 @@ namespace GGFramework.Demo
                 if (mode == "drop")
                     ShowcaseSmoke.Check(verified && confirmed == big.Length / 2,
                         "Release download reserves only the remaining prefix growth and installation copy", passed);
+                if (mode == "drop")
+                    ShowcaseSmoke.Check(resumePlan.DownloadBytes == big.Length / 2 &&
+                        resumePlan.InstallBytes == big.Length && resumePlan.StagingBytes == big.Length / 2,
+                        "Release plan accounts for the interrupted prefix without reducing install bytes", passed);
                 if (mode == "ignore")
                     ShowcaseSmoke.Check(verified && progress.ReceivedBytes == big.Length && server.Count("/bundle/main") == 2,
                         "Release download restarts safely when the origin ignores Range", passed);
@@ -250,6 +256,79 @@ namespace GGFramework.Demo
             }
 
             using (var server = new TransferOrigin())
+            using (var manager = Open("plan", "table"))
+            {
+                var first = Bytes(64);
+                var retained = Bytes(16);
+                var replacement = Bytes(24);
+                var files = new Dictionary<string, byte[]> { ["price"] = first, ["shared"] = retained };
+                server.Publish("v1", server.Group("table", "v1", files));
+                await manager.UpdateAsync(server.Endpoint, noRetry, token);
+                string v1 = manager.Active.Files.DirectoryFor("table");
+                files["price"] = Bytes(32);
+                files["old"] = Bytes(8);
+                server.Publish("v2", server.Group("table", "v2", files));
+                await manager.UpdateAsync(server.Endpoint, noRetry, token);
+                string v2 = manager.Active.Files.DirectoryFor("table");
+                files.Remove("old");
+                files["price"] = first; // Changed vs v2, but still in the verified object cache.
+                files["new"] = files["alias"] = replacement;
+                server.Publish("v3", server.Group("table", "v3", files));
+
+                string Extra(bool owned)
+                {
+                    string id = Guid.NewGuid().ToString("N");
+                    string dir = Directory.CreateDirectory(Path.Combine(Dir("plan"), id)).FullName;
+                    if (owned) File.WriteAllText(Path.Combine(dir, ".gg-owned"), id);
+                    return dir;
+                }
+                string retired = Extra(true), foreign = Extra(false);
+                int NewReads() => server.Count("/table/new") + server.Count("/table/alias");
+                const long required = 64 + 16 + 24 * 2 + 24 + 8;
+                long free = required - 1;
+                ReleasePlan plan = null;
+                var choice = PlanDecision.Decline;
+                var policy = new UpdateOptions
+                {
+                    ReserveBytes = 8, AvailableBytes = _ => free,
+                    ReviewPlan = (snapshot, _) => { plan = snapshot; return Task.FromResult(choice); }
+                };
+                var status = await manager.UpdateAsync(server.Endpoint, policy, token);
+                ShowcaseSmoke.Check(plan.Files.Count == 5 &&
+                    plan.Files.Count(f => f.Change == FileChange.Added) == 2 &&
+                    plan.Files.Single(f => f.Change == FileChange.Removed).Path == "old" &&
+                    plan.Files.Single(f => f.Change == FileChange.Changed).Source == FileSource.Cache &&
+                    plan.Files.Single(f => f.Change == FileChange.Unchanged).Source == FileSource.Installed,
+                    "Release plan distinguishes additions changes removals and verified cache hits", passed);
+                ShowcaseSmoke.Check(plan.DownloadBytes == 24 && plan.MissingObjects == 1 &&
+                    plan.StagingBytes == 24 && plan.InstallBytes == 128 && plan.RequiredBytes == required &&
+                    plan.ShortfallBytes == 1 && plan.Retired.Single().Id == Path.GetFileName(retired) &&
+                    plan.ReclaimableBytes == 32,
+                    "Release plan budgets aliases once for transfer and per path for installation", passed);
+                ShowcaseSmoke.Check(status == UpdateStatus.Declined && Directory.Exists(retired) && NewReads() == 0,
+                    "Release plan declines without deleting or requesting payloads", passed);
+
+                choice = PlanDecision.CleanRetiredAndProceed;
+                ShowcaseSmoke.Check(await Fails(manager.UpdateAsync(server.Endpoint, policy, token)) &&
+                    !Directory.Exists(retired) && Directory.Exists(foreign) && NewReads() == 0 &&
+                    File.Exists(Path.Combine(v1, "price")) && File.Exists(Path.Combine(v2, "price")) &&
+                    manager.Active.Files.Version == "v2",
+                    "Release plan rechecks capacity after cleanup and preserves both rollback pointers", passed);
+                free = required;
+                policy.Confirm = (_, __, ___) => { free--; return Task.FromResult(true); };
+                ShowcaseSmoke.Check(await Fails(manager.UpdateAsync(server.Endpoint, policy, token)) && NewReads() == 0,
+                    "Release plan rechecks capacity after confirmation before opening payloads", passed);
+                free = required;
+                policy.Confirm = null;
+                ShowcaseSmoke.Check(await manager.UpdateAsync(server.Endpoint, policy, token) == UpdateStatus.Installed &&
+                    NewReads() == 1 && manager.Active.Files.Version == "v3" &&
+                    !File.Exists(Path.Combine(manager.Active.Files.DirectoryFor("table"), "old")) &&
+                    await manager.RollbackAsync(token) && manager.Active.Files.Version == "v2" &&
+                    File.Exists(Path.Combine(manager.Active.Files.DirectoryFor("table"), "old")),
+                    "Release plan retains v2 after installing v3 at the exact space boundary", passed);
+            }
+
+            using (var server = new TransferOrigin())
             using (var manager = Open("archives", "table"))
             {
                 var files = new Dictionary<string, byte[]> { ["base"] = big, ["small"] = new byte[16384] };
@@ -261,7 +340,16 @@ namespace GGFramework.Demo
                 server.Archive(group, "v1", "small");
                 server.Publish("v2", group);
                 UpdateResult result = null;
-                await manager.UpdateAsync(server.Endpoint, noRetry, token, (_, r) => result = r);
+                ReleasePlan delta = null;
+                var archivePolicy = new UpdateOptions
+                {
+                    ReviewPlan = (snapshot, _) => { delta = snapshot; return Task.FromResult(PlanDecision.Proceed); }
+                };
+                await manager.UpdateAsync(server.Endpoint, archivePolicy, token, (_, r) => result = r);
+                ShowcaseSmoke.Check(delta.Files.Single(f => f.Path == "small").Source == FileSource.Archive &&
+                    delta.DownloadBytes == group.deltaBytes && delta.StagingBytes == group.deltaBytes + 16384 &&
+                    delta.InstallBytes == big.Length + 16384,
+                    "Release plan reserves archive staging and extraction space", passed);
                 ShowcaseSmoke.Check(result.UsedDelta && server.Count("/table/delta.zip") == 1 &&
                     server.Count("/table/achieve.zip") == 0,
                     "Release download selects a smaller delta only for the matching base", passed);

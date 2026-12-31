@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using GGFramework.Demo.Orchestration;
@@ -26,10 +27,12 @@ namespace GGFramework.Demo
         internal string Range { get; private set; }
         internal int CacheHits { get; private set; }
         internal int Requests { get; private set; }
+        internal string PlanSummary { get; private set; }
         internal string Summary => $"{Backend} · {phase} · {Completed}/3 · {clock.Elapsed.TotalSeconds:F1}s" +
             $" · {Received} B received · {Retries} retries" +
             (transfer?.RemainingBytes >= 0 ? $" · {transfer.RemainingBytes} B left" : "") +
-            (Range == null ? "" : $" · Range {Range}");
+            (Range == null ? "" : $" · Range {Range}") +
+            (PlanSummary == null ? "" : "\n" + PlanSummary);
         internal float Fraction => transfer?.PlannedBytes > 0
             ? Mathf.Clamp01(1f - (float)transfer.RemainingBytes / transfer.PlannedBytes) : 0f;
 
@@ -63,6 +66,26 @@ namespace GGFramework.Demo
 
         internal void Observe(UpdateOptions options, CancellationToken token)
         {
+            options.ReviewPlan = (plan, cancellation) =>
+            {
+                cancellation.ThrowIfCancellationRequested();
+                token.ThrowIfCancellationRequested();
+                // Keep only the summary after handoff, never the per-file inventory.
+                string Bytes(long n) => n >= 1048576 ? $"{n / 1048576.0:F1} MiB" : $"{n} B";
+                int Count(FileChange kind) => plan.Files.Count(f => f.Change == kind);
+                PlanSummary = $"新增 {Count(FileChange.Added)} · 修改 {Count(FileChange.Changed)} · 移除 {Count(FileChange.Removed)}" +
+                    $" · 下载 {Bytes(plan.DownloadBytes)} · 需 {Bytes(plan.RequiredBytes)} / 可用 {Bytes(plan.AvailableBytes)}" +
+                    $" · 可清理 {plan.Retired.Count} 版 ({Bytes(plan.ReclaimableBytes)})";
+                if (plan.ShortfallBytes > 0)
+                {
+                    PlanSummary += $" · 缺 {Bytes(plan.ShortfallBytes)}";
+                    // Only opt in if the retired installations could cover the shortfall.
+                    // GGHotUpdate measures real free space again before any transfer.
+                    if (plan.ReclaimableBytes >= plan.ShortfallBytes)
+                        return Task.FromResult(PlanDecision.CleanRetiredAndProceed);
+                }
+                return Task.FromResult(PlanDecision.Proceed);
+            };
             options.Progress = (name, _, __) =>
             {
                 if (!token.IsCancellationRequested && clock.IsRunning)
@@ -77,6 +100,7 @@ namespace GGFramework.Demo
         internal void Baseline(string version)
         {
             Version = version;
+            PlanSummary = null;
             Completed = 1;
             transfer = null;
         }

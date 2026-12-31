@@ -14,13 +14,14 @@ namespace GGFramework.Demo
         private Vector2 logScroll;
         private GUIStyle headingStyle, textStyle, buttonStyle, smallStyle;
         private Font font;
+        private SkyportUI.Backdrops backdrops;
         private string luaSource = "local coins = 128\nreturn 'Lua reward: ' .. (coins * 2)";
         public string LuaResult { get; private set; } = "尚未执行";
 
         private void PrepareStyles()
         {
             if (sky != null) return;
-            sky = new SkyportUI();
+            sky = new SkyportUI(backdrops);
             font = sky.Button.font;
             headingStyle = new GUIStyle(GUI.skin.label) { font = font, fontSize = 21, fontStyle = FontStyle.Bold, wordWrap = true };
             textStyle = new GUIStyle(GUI.skin.label) { font = font, fontSize = 16, wordWrap = true, richText = false };

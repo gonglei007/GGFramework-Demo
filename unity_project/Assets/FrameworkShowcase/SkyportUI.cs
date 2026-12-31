@@ -15,20 +15,44 @@ namespace GGFramework.Demo
         internal static readonly Color Mint = new Color32(111, 239, 215, 255);
         private readonly Dictionary<(int, TextAnchor, bool), GUIStyle> labels = new();
         private readonly List<Texture2D> generated = new();
-        private readonly Texture2D art, shade, edge;
+        // Load independently of IMGUI layout/repaint. A late completion only holds
+        // this resource holder, never a scene component or a disposed GUI theme.
+        internal sealed class Backdrops
+        {
+            private Texture2D harbor, training;
+            private bool requestedTraining;
+
+            internal Backdrops()
+            {
+                var request = Resources.LoadAsync<Texture2D>("FrameworkShowcase/SkyHarbor");
+                request.completed += _ => harbor = request.asset as Texture2D;
+            }
+
+            internal void RequestTraining()
+            {
+                if (requestedTraining) return;
+                requestedTraining = true;
+                var request = Resources.LoadAsync<Texture2D>("FrameworkShowcase/TrainingDeck");
+                request.completed += _ => training = request.asset as Texture2D;
+            }
+
+            internal Texture2D Current(bool deck) => deck ? training : harbor;
+        }
+
+        private readonly Backdrops backdrops;
+        private readonly Texture2D shade, edge;
         private readonly Font font, display;
         internal readonly GUIStyle Button;
         internal float W, H;
         internal bool Tall => W < 950;
         private Matrix4x4 previous;
         private Rect painting;
-        private Texture2D training;
 
-        internal SkyportUI()
+        internal SkyportUI(Backdrops backdrops)
         {
+            this.backdrops = backdrops;
             font = Font.CreateDynamicFontFromOSFont(new[] { "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Arial" }, 20);
             display = Font.CreateDynamicFontFromOSFont(new[] { "SimSun", "Songti SC", "Noto Serif CJK SC", "Microsoft YaHei", "Arial" }, 74);
-            art = Resources.Load<Texture2D>("FrameworkShowcase/SkyHarbor");
             shade = Strip(128, 1, i => Alpha(Ink, .89f * (1 - Mathf.SmoothStep(0, 1, i * 1.65f))));
             edge = Strip(1, 128, i => Alpha(Ink, Mathf.Max(.88f * Mathf.Pow(1 - i, 6), .74f * Mathf.Pow(i, 12))));
             Button = new GUIStyle(GUI.skin.button)
@@ -78,14 +102,15 @@ namespace GGFramework.Demo
             var full = new Rect(0, 0, W, H);
             Box(full, Ink);
             if (!scene) return;
-            if (deck && !training) training = Resources.Load<Texture2D>("FrameworkShowcase/TrainingDeck");
-            var background = deck ? training : art;
-            if (!background) return;
-            float factor = Mathf.Max(W / background.width, H / background.height);
-            float w = background.width * factor, h = background.height * factor;
+            var background = backdrops.Current(deck);
+            // Both source paintings are 1672 × 941. Keep map anchors usable
+            // against the solid backdrop while the first request is in flight.
+            float aspect = background ? (float)background.width / background.height : 1672f / 941f;
+            float h = Mathf.Max(H, W / aspect), w = h * aspect;
             float x = deck && Tall ? W * .5f - w * .725f : (W - w) * .69f;
             float y = deck && Tall ? (H-340) * .53f - h * .46f : (H - h) * .36f;
             painting = new Rect(x, y, w, h);
+            if (!background) return;
             GUI.DrawTexture(painting, background);
             GUI.DrawTexture(full, shade);
             GUI.DrawTexture(full, edge);

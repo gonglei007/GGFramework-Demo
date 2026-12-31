@@ -103,6 +103,8 @@ namespace GGFramework.Demo
         private bool entering;
         private Vector2 scroll;
 
+        private SkyportUI.Backdrops backdrops;
+
         private void Awake()
         {
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR && DEVELOPMENT_BUILD
@@ -167,6 +169,7 @@ namespace GGFramework.Demo
                 return;
             }
 #endif
+            backdrops = new SkyportUI.Backdrops();
             try
             {
                 settings = StartupShowcaseSettings.Load();
@@ -537,7 +540,7 @@ namespace GGFramework.Demo
                 return;
             }
 #endif
-            sky ??= new SkyportUI();
+            sky ??= new SkyportUI(backdrops);
 #if !GG_DEMO_NO_DIAGNOSTICS
             diagnostics.HandleShortcut();
             sky.Begin(!diagnostics.Open);

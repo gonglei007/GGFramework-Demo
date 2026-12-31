@@ -106,6 +106,7 @@ namespace GGFramework.Demo
             start.GetAwaiter().GetResult();
             BindSession();
             StartMemory();
+            backdrops = new SkyportUI.Backdrops();
             ready = true;
             Log("体验大厅已就绪。所有示例只使用本机数据与回环 HTTP。");
         }
@@ -165,6 +166,7 @@ namespace GGFramework.Demo
         {
             if (disposed || runtime.State != ClientState.Running) return;
             memory?.Tick(Time.realtimeSinceStartupAsDouble);
+            if (immersive && selected == JourneyTab && InTraining) backdrops.RequestTraining();
             Machine.Update(Time.deltaTime);
             UpdateShowcaseSocket();
             TickFlight(Time.unscaledDeltaTime);

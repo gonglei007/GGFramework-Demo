@@ -66,6 +66,7 @@ namespace GGFramework.Demo
                     finally { Destroy(image); }
                 }
 
+                await FrameworkShowcase.WaitUntilReady(() => backdrops.Current(false)?.name == "SkyHarbor");
                 await Capture("departure");
                 tools = true;
                 await Capture("tools");
@@ -95,6 +96,7 @@ namespace GGFramework.Demo
         internal async Task VerifyHarborAsync(Func<string, Task> capture)
         {
             if (StartupData == null || selected != 0) throw new InvalidOperationException("Missing lobby handoff");
+            await WaitUntilReady(() => backdrops.Current(false)?.name == "SkyHarbor");
             await capture("harbor");
 #if DEVELOPMENT_BUILD
             await VerifyStarFlightAsync(label => Debug.Log("PASS: " + label), capture);
@@ -142,7 +144,7 @@ namespace GGFramework.Demo
             Debug.Log("PASS Outfitter catalog isolation, budget, reload, range replay and scene release");
         }
 
-        private static async Task WaitUntilReady(Func<bool> ready)
+        internal static async Task WaitUntilReady(Func<bool> ready)
         {
             double until = Time.realtimeSinceStartupAsDouble + 15;
             while (!ready())
@@ -219,6 +221,7 @@ namespace GGFramework.Demo
             await WaitForRoomExit(first.Room);
             if (first.Holds != 0 || ShopHolds != 0 || !Shoot(0) || points != 12 || Shoot(1.1f))
                 throw new InvalidOperationException("Missing equipped bonus or ownership mismatch");
+            await WaitUntilReady(() => backdrops.Current(true)?.name == "TrainingDeck");
             await capture("training");
             if (!Shoot(.4f) || !Shoot(.8f) || Shoot(0) || points != 25)
                 throw new InvalidOperationException("Training scoring");

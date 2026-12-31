@@ -33,7 +33,17 @@ namespace GGFramework.Demo
         private bool Flying => flight != FlightState.Closed;
         private int TargetHolds => localResourceGroups?.Inspect(StarGroup, ResourceTag.Other, "target")?.HoldCount ?? 0;
 
-        private void OpenStarMap(string testPath = null)
+        // A transport connection alone is insufficient: wait for auth, subscription and catch-up.
+        private bool StarConnected => !OnlineEnabled || (AuthSignedIn && LiveReady && online.Auth == authSession);
+        private bool StarCanPlay => !OverlayOpen && !flightPaused && CanTravel && StarConnected;
+
+        private string StarSlot => !OnlineEnabled ? "offline" :
+            !AuthSignedIn ? throw new InvalidOperationException("Sign in before selecting a stage.") :
+            authSession.UserId == ShowcaseAuthFixture.ChannelUid ? "pilot-a" :
+            authSession.UserId == ShowcaseAuthFixture.OtherUid ? "pilot-b" :
+            throw new InvalidOperationException("Unknown pilot.");
+
+        private void OpenStarMap(string directoryOverride = null)
         {
             if (disposed || Flying || !CanTravel || selected != 0 || packOpen) return;
             if (WindowShowing) HideDetails();
@@ -45,11 +55,9 @@ namespace GGFramework.Demo
             {
                 routes = StarLevel.Parse(Resources.Load<TextAsset>(ResourceFolder + "/StarLevels")?.text);
                 // Only local fixture identities are supported. Never use a server ID as a path.
-                string slot = !OnlineEnabled ? "offline" :
-                    !AuthSignedIn ? throw new InvalidOperationException("Sign in before selecting a stage.") :
-                    authSession.UserId == ShowcaseAuthFixture.OtherUid ? "pilot-b" : "pilot-a";
-                progress = new StarProgress(testPath ?? Path.Combine(Application.persistentDataPath,
-                    "GGFrameworkDemo", "StarFlight", slot + ".json"));
+                string folder = directoryOverride ?? Path.Combine(Application.persistentDataPath,
+                    "GGFrameworkDemo", "StarFlight");
+                progress = new StarProgress(Path.Combine(folder, StarSlot + ".json"));
             }
             catch (Exception error)
             {
@@ -61,7 +69,7 @@ namespace GGFramework.Demo
 
         private async Task PrepareFlightAsync(int index)
         {
-            if (flight != FlightState.Map || progress == null || !CanTravel ||
+            if (flight != FlightState.Map || progress == null || !CanTravel || !StarConnected ||
                 !progress.Unlocked(routes.Items, index)) return;
             routeIndex = index;
             flightNotice = null;
@@ -110,12 +118,12 @@ namespace GGFramework.Demo
 
         private void LaunchFlight()
         {
-            if (flight == FlightState.Ready && CanTravel) flight = FlightState.Playing;
+            if (flight == FlightState.Ready && StarCanPlay) flight = FlightState.Playing;
         }
 
         private void TickFlight(float seconds)
         {
-            if (!Flying || Diagnostics.Open || flightPaused || !CanTravel) return;
+            if (!Flying || !StarCanPlay) return;
             burstAge += seconds;
             if (flight == FlightState.Playing)
             {
@@ -128,7 +136,7 @@ namespace GGFramework.Demo
 
         private void TapStar(Rect arena, Vector2 point)
         {
-            if (flight != FlightState.Playing || flightPaused || Diagnostics.Open || !CanTravel ||
+            if (flight != FlightState.Playing || !StarCanPlay ||
                 !arena.Contains(point)) return;
             bool hit = round.Tap(arena, point);
             burstPoint = Rect.PointToNormalized(arena, point);

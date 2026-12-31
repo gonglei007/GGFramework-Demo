@@ -12,7 +12,8 @@ namespace GGFramework.Demo
         internal async Task VerifyStarFlightAsync(Action<string> passed, Func<string, Task> capture = null)
         {
             void Check(bool ok, string label) => CheckIsolation(ok, "Star flight " + label, passed);
-            string path = Path.Combine(Application.temporaryCachePath, $"star-{Guid.NewGuid():N}.json");
+            string folder = Path.Combine(Application.temporaryCachePath, $"star-{Guid.NewGuid():N}");
+            string path = Path.Combine(folder, "offline.json");
             var area = new Rect(38, 149, 544, 466);
             void Finish()
             {
@@ -22,7 +23,7 @@ namespace GGFramework.Demo
 
             try
             {
-                OpenStarMap(path);
+                OpenStarMap(folder);
                 await PrepareFlightAsync(1);
                 Check(flight == FlightState.Map && routes.Items.Count == 3 && progress != null &&
                     progress.Unlocked(routes.Items, 0) && !progress.Unlocked(routes.Items, 1) && TargetHolds == 0,
@@ -43,16 +44,18 @@ namespace GGFramework.Demo
                 var old = flightScope;
                 ReturnToMap();
                 await Task.WhenAll(stale, PrepareFlightAsync(0));
-                Check(!old.IsCurrent && flightScope.IsCurrent && targetArt && CaptureDiagnostics().StarAssets == 1 &&
+                Check(!old.IsCurrent && flightScope.IsCurrent && targetArt && TargetHolds == 1 &&
                     flight == FlightState.Ready && round.Level.Id == "dawn",
                     "Cancelled load cannot replace the new target or retain a second handle");
                 LaunchFlight();
+#if !GG_DEMO_NO_DIAGNOSTICS
                 Diagnostics.Show();
                 TickFlight(3);
                 TapStar(area, round.Target(area));
                 Diagnostics.Close();
                 Check(round.Elapsed == 0 && round.Hits == 0 && TargetHolds == 1,
                     "Diagnostics pauses the timer and blocks taps without acquiring assets");
+#endif
                 TapStar(area, area.min + Vector2.one);
                 Check(round.Misses == 1 && round.Score == 0 && round.Remaining == round.Level.Seconds-1,
                     "A miss removes one second without scoring");
@@ -77,7 +80,7 @@ namespace GGFramework.Demo
                 TickFlight(3);
                 await Awaitable.NextFrameAsync();
                 Check(round.Won && round.Hits == 5 && round.Score == best && settlement.IsShowing() &&
-                    CaptureDiagnostics().StarOwner == "Home" && TargetHolds == 0 && audio.IsDisposed && !art,
+                    settlement.Parent?.Name == "Home" && TargetHolds == 0 && audio.IsDisposed && !art,
                     "Victory settles once and releases stage art and sound");
                 if (capture != null) await capture("star-result");
                 var restored = new StarProgress(path);
@@ -97,7 +100,7 @@ namespace GGFramework.Demo
                 Check(!Flying && !settlement.IsShowing() && CurrentPage.Name == "Home" && TargetHolds == 0,
                     "Return to harbor closes the GGUI window and all stage holds");
 
-                OpenStarMap(path);
+                OpenStarMap(folder);
                 await PrepareFlightAsync(0);
                 LaunchFlight();
                 TickFlight(6);
@@ -113,17 +116,20 @@ namespace GGFramework.Demo
                 Check(!owned.IsCurrent && !Flying && TargetHolds == 0 && !settlement.IsShowing(),
                     "Leaving mid-round releases the scope without settlement");
                 File.WriteAllText(path, "null");
-                OpenStarMap(path);
+                OpenStarMap(folder);
                 await PrepareFlightAsync(0);
                 Check(progress == null && flight == FlightState.Map && File.ReadAllText(path) == "null",
                     "Unreadable progress is preserved and cannot be overwritten");
             }
             finally
             {
+#if !GG_DEMO_NO_DIAGNOSTICS
                 Diagnostics.Close();
+#endif
                 LeaveFlight();
                 foreach (string suffix in new[] { "", ".tmp", ".backup", ".writer" })
                     File.Delete(path + suffix);
+                if (Directory.Exists(folder)) Directory.Delete(folder);
             }
         }
     }

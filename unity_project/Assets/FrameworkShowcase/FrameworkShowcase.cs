@@ -164,10 +164,10 @@ namespace GGFramework.Demo
         private void Update()
         {
             if (disposed || runtime.State != ClientState.Running) return;
-            TickFlight(Time.unscaledDeltaTime);
             memory?.Tick(Time.realtimeSinceStartupAsDouble);
             Machine.Update(Time.deltaTime);
             UpdateShowcaseSocket();
+            TickFlight(Time.unscaledDeltaTime);
         }
 
         public void Log(string message)
@@ -304,7 +304,9 @@ namespace GGFramework.Demo
             if (disposed) return;
             disposed = true;
             ready = false;
+#if !GG_DEMO_NO_DIAGNOSTICS
             Diagnostics.Close();
+#endif
             CancelDemonstration();
             memory?.Dispose();
             stress.Clear();

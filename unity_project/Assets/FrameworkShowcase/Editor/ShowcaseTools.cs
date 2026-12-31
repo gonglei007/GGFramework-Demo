@@ -237,6 +237,15 @@ namespace GGFramework.Demo.Editor
         [MenuItem("GGFramework/Demo/Build Windows Release Showcase")]
         public static void BuildWindowsReleaseShowcase() => BuildWindows(BuildOptions.None, "output/showcase-release");
 
+        public static void BuildStarFlightProbe()
+        {
+#if GG_DEMO_NO_DIAGNOSTICS
+            BuildWindows(BuildOptions.Development, "output/star-no-diagnostics");
+#else
+            throw new InvalidOperationException("Expected GG_DEMO_NO_DIAGNOSTICS");
+#endif
+        }
+
         private static void BuildWindows(BuildOptions options, string output)
         {
             var enabled = Array.FindAll(EditorBuildSettings.scenes, scene => scene.enabled);
@@ -359,6 +368,10 @@ namespace GGFramework.Demo.Editor
             Directory.CreateDirectory("Logs");
             bool startup = SessionState.GetBool(StartupSmokeKey, false);
             string path = startup ? "Logs/startup-results.txt" : "Logs/showcase-smoke-results.txt";
+            var args = Environment.GetCommandLineArgs();
+            int output = Array.IndexOf(args, "--showcase-output");
+            if (startup && Array.IndexOf(args, "--showcase-star-phase") >= 0 && output >= 0 && output + 1 < args.Length)
+                path = Path.Combine(args[output + 1], "startup-results.txt");
             File.WriteAllText(path, startup && success ? report : (success ? "SUCCESS\n" : "FAILURE\n") + report);
             SessionState.SetInt(ExitKey, success ? 0 : 1);
             if (success) Debug.Log(report); else Debug.LogError(report);

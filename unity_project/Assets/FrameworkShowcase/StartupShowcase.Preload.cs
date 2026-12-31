@@ -100,10 +100,12 @@ namespace GGFramework.Demo
             var pending = Begin(old);
             await WaitForPreloadAsync(old, pending);
             var batch = old.Batch;
+#if !GG_DEMO_NO_DIAGNOSTICS
             var snapshot = CaptureDiagnostics();
             Require(snapshot.Startup && snapshot.Phase == "Preload lobby resources" &&
                 snapshot.Preloaded == 2 && batch.Holds == 2 && snapshot.Started < snapshot.Total,
                 "Diagnostics startup reads the active preload stage without extra holds", rows);
+#endif
             Require(batch.Completed == 2 && batch.Holds == 2 && batch.Peak == 2 && batch.Started == 4 &&
                 batch.Running == 2 && Mathf.Approximately(batch.Progress, .4f),
                 "Preload Progress counts delivery and reserves two pending slots", rows);

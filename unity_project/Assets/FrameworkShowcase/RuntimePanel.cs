@@ -1,3 +1,4 @@
+#if !GG_DEMO_NO_DIAGNOSTICS
 using UnityEngine;
 using static GGFramework.Demo.SkyportUI;
 
@@ -149,3 +150,4 @@ namespace GGFramework.Demo
         }
     }
 }
+#endif

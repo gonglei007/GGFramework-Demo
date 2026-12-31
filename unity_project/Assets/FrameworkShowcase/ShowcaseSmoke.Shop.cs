@@ -51,13 +51,17 @@ namespace GGFramework.Demo
             demo.SelectShowcaseTab(FrameworkShowcase.ShopTab);
             yield return Until(() => demo.IconFor("kit") && demo.IconFor("gem"), "Reopened shop icons");
             var restored = demo.IconFor("kit");
+#if !GG_DEMO_NO_DIAGNOSTICS
             var catalogSample = demo.CaptureDiagnostics();
+#endif
             Check(demo.IconHolds("kit") == 1 && demo.IconHolds("gem") == 1 && demo.IconHolds("star") == 0,
                 "Groups reopened shop owns only current icons", passed);
             demo.SelectShowcaseTab(0);
             yield return null;
+#if !GG_DEMO_NO_DIAGNOSTICS
             Check(catalogSample.Shop == 2 && demo.CaptureDiagnostics().Shop == 0 && !restored,
                 "Diagnostics observe the shop without extending an icon lifetime", passed);
+#endif
             Check(!restored && demo.ShopHolds == 0, "Config releases icons on page exit and reopen", passed);
             yield return ExerciseIconBatches(demo, passed);
         }

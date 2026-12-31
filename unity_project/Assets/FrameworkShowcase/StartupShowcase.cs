@@ -538,17 +538,24 @@ namespace GGFramework.Demo
             }
 #endif
             sky ??= new SkyportUI();
+#if !GG_DEMO_NO_DIAGNOSTICS
             diagnostics.HandleShortcut();
             sky.Begin(!diagnostics.Open);
+#else
+            sky.Begin(true);
+#endif
             try
             {
+#if !GG_DEMO_NO_DIAGNOSTICS
                 if (diagnostics.Open)
                 {
                     double now = Time.realtimeSinceStartupAsDouble;
                     if (diagnostics.Due(now)) diagnostics.Publish(CaptureDiagnostics(), now);
                     diagnostics.Draw(sky);
+                    return;
                 }
-                else DrawDeparture();
+#endif
+                DrawDeparture();
             }
             finally { sky.End(); }
         }
@@ -601,7 +608,9 @@ namespace GGFramework.Demo
 #endif
         private void OnDestroy()
         {
+#if !GG_DEMO_NO_DIAGNOSTICS
             diagnostics.Close();
+#endif
             sky?.Dispose();
             onlineFlow?.Dispose();
             offlineFlow?.Dispose();
@@ -617,6 +626,11 @@ namespace GGFramework.Demo
                 SceneManager.GetActiveScene() == gameObject.scene && SceneManager.sceneCount == 1 &&
                 FindFirstObjectByType<FrameworkShowcase>() == null && onlineFlow == null,
                 "Default entry opens ClientStartup alone before choosing a mode", rows);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            var args = Environment.GetCommandLineArgs();
+            if (Array.IndexOf(args, "--showcase-star-phase") >= 0)
+                return await RunStarPhaseAsync(args, rows);
+#endif
 #if UNITY_ANDROID && GGF_ANDROID_REGRESSION && DEVELOPMENT_BUILD && ENABLE_IL2CPP && !UNITY_EDITOR
             // Exercise the same Bundle, table and native Lua paths as the lobby before scene handoff.
             using (var server = new ShowcaseServer(BundleDirectory))
@@ -644,7 +658,9 @@ namespace GGFramework.Demo
             VerifyPreloadHandoff(normal, lobby, rows);
             lobby.VerifyOfflineResume(message => rows.Add("PASS: " + message));
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if !GG_DEMO_NO_DIAGNOSTICS
             await lobby.VerifyLocalFaultsAsync(message => rows.Add("PASS: " + message));
+#endif
             await lobby.VerifyStarFlightAsync(message => rows.Add("PASS: " + message));
 #endif
             Require(ReferenceEquals(lobby.StartupData, normal.Published) && !lobby.StartupData.IsDisposed &&
@@ -725,6 +741,9 @@ namespace GGFramework.Demo
                 ReferenceEquals(entered.StartupSession, final.CreatedSession) && entered.AuthProfileReads == 1 &&
                 entered.StartupData != null && !entered.StartupData.IsDisposed,
                 "Main entry activates the lobby and unloads startup after handoff", rows);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            await entered.VerifyStarContinuityAsync(label => rows.Add("PASS: " + label));
+#endif
             return "SUCCESS\n" + string.Join("\n", rows) + "\n";
         }
 
@@ -758,18 +777,22 @@ namespace GGFramework.Demo
                 Require(coins > 0 && token && texture && playback.IsPlaying && effects.Leases == 1 &&
                     lobby.AuthSignedIn, "Lobby owns live resources before a simulated release failure", rows);
 
+#if !GG_DEMO_NO_DIAGNOSTICS
                 var diagnostic = lobby.Diagnostics;
                 diagnostic.Show();
                 diagnostic.Publish(lobby.CaptureDiagnostics(), 1);
                 diagnostic.ToggleFreeze();
                 var sample = diagnostic.Sample;
+#endif
                 AggregateException failure = null;
                 try { lobby.Shutdown(); }
                 catch (AggregateException error) { failure = error; }
                 lobby.Shutdown();
+#if !GG_DEMO_NO_DIAGNOSTICS
                 Require(sample.Effects == 1 && sample.Preloaded == 5 && !diagnostic.Open && !diagnostic.Frozen &&
                     diagnostic.Sample.Effects == 0 && lobby.CaptureDiagnostics().Badge == 0,
                     "Diagnostics shutdown clears frozen effect and preload data despite cleanup errors", rows);
+#endif
                 lobby.PublishCoin();
                 Require(failure?.InnerExceptions.Count == 1 && failure.InnerException.InnerException is AggregateException handoff &&
                     handoff.InnerException == broken.Failure && broken.Releases == 1 &&
@@ -818,7 +841,7 @@ namespace GGFramework.Demo
             Require(online.Batch.Holds == 5 && ReferenceEquals(lobby.StartupData.Preload, online.Batch) &&
                 lobby.AuthProfileReads == 1, "Preload Online handoff keeps resources and authenticated session", rows);
             await lobby.VerifyOnlineRecoveryAsync(Passed);
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if (UNITY_EDITOR || DEVELOPMENT_BUILD) && !GG_DEMO_NO_DIAGNOSTICS
             await lobby.VerifyOnlineFaultsAsync(Passed);
 #endif
             await lobby.VerifyRetryLogoutAsync(Passed);

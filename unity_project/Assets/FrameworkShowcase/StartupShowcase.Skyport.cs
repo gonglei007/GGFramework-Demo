@@ -19,7 +19,9 @@ namespace GGFramework.Demo
             {
                 float panel = Mathf.Min(w, 660);
                 Box(new Rect(w - panel, 0, panel, h), Alpha(Ink, .97f));
+#if !GG_DEMO_NO_DIAGNOSTICS
                 if (ui.Action(new Rect(w - 317, 25, 136, 46), "运行诊断")) diagnostics.Show();
+#endif
                 ui.Text(new Rect(w - panel + 32, 21, 240, 54), "启动调试", 26, Gold, false, true);
                 if (ui.Action(new Rect(w - 165, 25, 138, 46), "返回启程  ×") || Escape())
                 {
@@ -47,7 +49,9 @@ namespace GGFramework.Demo
                 return;
             }
 #else
+#if !GG_DEMO_NO_DIAGNOSTICS
             if (ui.Action(new Rect(w - 195, 28, 157, 46), "运行诊断")) diagnostics.Show();
+#endif
 #endif
             float x = ui.Tall ? (w - 400) / 2 : Mathf.Max(56, w * .065f);
             float y = ui.Tall ? h - 474 : h * .5f - 183;

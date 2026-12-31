@@ -1,3 +1,4 @@
+#if !GG_DEMO_NO_DIAGNOSTICS
 using System;
 using GGFramework.GGResource.Groups;
 using UnityEngine;
@@ -72,3 +73,4 @@ namespace GGFramework.Demo
         }
     }
 }
+#endif

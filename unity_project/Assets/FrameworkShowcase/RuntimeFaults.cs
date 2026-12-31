@@ -1,3 +1,4 @@
+#if !GG_DEMO_NO_DIAGNOSTICS
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System;
 using System.IO;
@@ -182,4 +183,5 @@ namespace GGFramework.Demo
         }
     }
 }
+#endif
 #endif

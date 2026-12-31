@@ -32,21 +32,32 @@ namespace GGFramework.Demo
             activeTab = new GUIStyle(buttonStyle) { normal = buttonStyle.active };
         }
 
+#if GG_DEMO_NO_DIAGNOSTICS
+        private bool OverlayOpen => false;
+#else
+        private bool OverlayOpen => Diagnostics.Open;
+#endif
+
         private void OnGUI()
         {
             if (!ready) return;
             PrepareStyles();
+#if !GG_DEMO_NO_DIAGNOSTICS
             Diagnostics.HandleShortcut();
-            sky.Begin(!Diagnostics.Open && (selected == 0 || immersive || packOpen), !packOpen && immersive && selected == JourneyTab && InTraining);
+#endif
+            sky.Begin(!OverlayOpen && (selected == 0 || immersive || packOpen), !packOpen && immersive && selected == JourneyTab && InTraining);
             try
             {
+#if !GG_DEMO_NO_DIAGNOSTICS
                 if (Diagnostics.Open)
                 {
                     double now = Time.realtimeSinceStartupAsDouble;
                     if (Diagnostics.Due(now)) Diagnostics.Publish(CaptureDiagnostics(), now);
                     Diagnostics.Draw(sky, this);
+                    return;
                 }
-                else if (Flying) DrawFlight();
+#endif
+                if (Flying) DrawFlight();
                 else if (packOpen) DrawPack();
                 else if (selected == 0) DrawHarbor();
                 else if (immersive) DrawDestination();
@@ -120,7 +131,9 @@ namespace GGFramework.Demo
 
             Box(new Rect(left, logY, width-left-20, logHeight), new Color32(15, 40, 55, 255), 6);
             sky.Text(new Rect(left+16, logY+5, 170, 42), $"操作记录   {messages.Count}", 17, Gold);
+#if !GG_DEMO_NO_DIAGNOSTICS
             if (sky.Action(new Rect(width-365, logY+7, 119, 38), "运行诊断", false, 15)) Diagnostics.Show();
+#endif
             if (sky.Action(new Rect(width-234, logY+7, 95, 38), "清空", false, 15)) messages.Clear();
             if (sky.Action(new Rect(width-127, logY+7, 95, 38), compactLog ? "展开" : "收起", false, 15))
                 compactLog = !compactLog;

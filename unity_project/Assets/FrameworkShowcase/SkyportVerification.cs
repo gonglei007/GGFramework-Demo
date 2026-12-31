@@ -35,6 +35,7 @@ namespace GGFramework.Demo
                     await Awaitable.EndOfFrameAsync();
                     if (routeOnly)
                     {
+#if !GG_DEMO_NO_DIAGNOSTICS
                         // A hidden Player can skip OnGUI entirely. Drive the same read-only sample
                         // explicitly in route-only mode. Screenshot mode requires the actual GUI.
                         double now = Time.realtimeSinceStartupAsDouble;
@@ -42,6 +43,7 @@ namespace GGFramework.Demo
                             target.Diagnostics.Publish(target.CaptureDiagnostics(), now);
                         else if (!target && diagnostics.Due(now))
                             diagnostics.Publish(CaptureDiagnostics(), now);
+#endif
                         Debug.Log("Skyport route only (no screenshot): " + name);
                         return;
                     }
@@ -67,10 +69,12 @@ namespace GGFramework.Demo
                 await Capture("departure");
                 tools = true;
                 await Capture("tools");
+#if !GG_DEMO_NO_DIAGNOSTICS
                 diagnostics.Show();
                 await Capture("diagnostics-startup");
                 if (!diagnostics.Sample.Startup) throw new InvalidOperationException("Missing startup diagnostics");
                 diagnostics.Close();
+#endif
                 tools = false;
                 var request = new Request(Mode.Normal);
                 var result = await Begin(request);
@@ -160,11 +164,13 @@ namespace GGFramework.Demo
             await capture("inventory");
             InspectSupply(cargo[0]);
             await capture("details");
+#if !GG_DEMO_NO_DIAGNOSTICS
             Diagnostics.Show();
             await capture("diagnostics-stack");
             if (Diagnostics.Sample.WindowOwner != "Inventory" || Diagnostics.Sample.Pages != "Home → Inventory")
                 throw new InvalidOperationException("Inventory ownership not visible");
             Diagnostics.Close();
+#endif
             LeavePack();
             if (WindowShowing || CurrentPage.Name != "Home" || packIcons.Count != 0)
                 throw new InvalidOperationException("Inventory page leaked");
@@ -184,13 +190,16 @@ namespace GGFramework.Demo
             var pending = TravelAsync(Training);
             await WaitUntilReady(() => PendingLoad?.Paused == true);
             await capture("crossing");
+#if !GG_DEMO_NO_DIAGNOSTICS
             Diagnostics.Show();
             await capture("diagnostics-crossing");
             if (Diagnostics.Sample.ActiveAssets != 5 || Diagnostics.Sample.PendingAssets != 2 ||
                 Diagnostics.Sample.Badge != 5) throw new InvalidOperationException("Invalid transition snapshot");
             Diagnostics.ToggleFreeze();
+#endif
             CancelTravel();
             await pending;
+#if !GG_DEMO_NO_DIAGNOSTICS
             if (Diagnostics.Sample.PendingAssets != 2 || CaptureDiagnostics().PendingAssets != 0)
                 throw new InvalidOperationException("Frozen sample affected scene rollback");
             Diagnostics.ToggleFreeze();
@@ -199,6 +208,7 @@ namespace GGFramework.Demo
                 throw new InvalidOperationException("Live sampling did not resume");
             Diagnostics.Close();
             Debug.Log("PASS Diagnostics startup, inventory window, scene owners, freeze and resume");
+#endif
             if (first != ActiveLoad || first.Holds != 5 || PendingLoad != null || rooms.IsSwitching)
                 throw new InvalidOperationException("Canceled crossing lost committed room");
             await TravelAsync(Training,true);

@@ -2,6 +2,8 @@
 
 ## I4-01 下载前计划
 
+[GGResource 审核回调与预算公式](https://github.com/gonglei007/GGFramework-GGResource/blob/433040337f372fe7bf672358ac9ce472fbc7a6da/documents/hot-update.md#i4-01-下载前审核) · [启动操作](client-startup-showcase.md#跨启动热更新)
+
 主工程使用 [GGResource 4330403](https://github.com/gonglei007/GGFramework-GGResource/commit/433040337f372fe7bf672358ac9ce472fbc7a6da) 的源码提交，包清单仍为 0.1.0-preview.12。旧标签不包含审核接口。默认启动进入云海航线，打开启动工具，在本地更新中点击 **Interrupt v2 at 50%**，再点 **Resume v2**。断流时 v1 仍可用。恢复后在大厅异步任务面板查看计划摘要。
 
 - 清单按组和相对路径比较。修改的文件也可能命中已验证缓存。别名只传输一次，每个安装路径分别占用空间。这里的下载量只计算首选方案。
@@ -196,7 +198,7 @@ APK SHA-256 为 `a96c8bcc1a2f3337eb696f900fd791412a004588e59e71a8221ad22dd8e3c0b
 
 ## UPM 安装来源
 
-当前 Demo 固定到 [GGResource 26d6029](https://github.com/gonglei007/GGFramework-GGResource/commit/26d6029806ea2dcaa7d2e594a51c9f4e64e882c0) 的 `HotUpdate`、`HotUpdate.Editor` 和 `HotUpdate.ToLua`。独立 HybridCLR 工程从同一提交安装 `HotUpdate.HybridCLR`。首次本地验收使用下方打包命令生成的归档。
+当前 Demo 固定到 [GGResource 4330403](https://github.com/gonglei007/GGFramework-GGResource/commit/433040337f372fe7bf672358ac9ce472fbc7a6da) 的 `HotUpdate`、`HotUpdate.Editor` 和 `HotUpdate.ToLua`。独立 HybridCLR 工程从同一提交安装 `HotUpdate.HybridCLR`。首次本地验收使用下方打包命令生成的归档。
 
 下表列出供回退的 preview.12 四个发布标签，均锁定到 [GGResource 26d6029](https://github.com/gonglei007/GGFramework-GGResource/commit/26d6029806ea2dcaa7d2e594a51c9f4e64e882c0)，包含 [JSON 发布管理器](https://github.com/gonglei007/GGFramework-GGResource/blob/26d6029806ea2dcaa7d2e594a51c9f4e64e882c0/documents/release-manager.md)。
 

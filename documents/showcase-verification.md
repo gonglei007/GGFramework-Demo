@@ -2,6 +2,30 @@
 
 2026-12-22 [热更新本地预览回归](hot-release.md) 通过 EditMode 267 项、Editor 冒烟 151 项和 Windows Player 冒烟 150 项。两个冒烟报告均含 11 项新增检查。
 
+## I4-01 下载计划与空间预算
+
+2026-12-31，Windows / Unity 6000.7.0f1，独立克隆 [Demo a913cf0](https://github.com/gonglei007/GGFramework-Demo/commit/a913cf027e555b963a0c38f3e320af4166bd4ac3) 和 [GGResource 4330403](https://github.com/gonglei007/GGFramework-GGResource/commit/433040337f372fe7bf672358ac9ce472fbc7a6da)。发布前用临时 Git 镜像按完整提交解析依赖，未改成工程路径。以下为本地完整桌面回归，保留下方 preview.12 的远端历史记录。
+
+| 项目 | 结果 |
+| --- | --- |
+| 工具测试 | GGResource 44/44，Demo 103/103 |
+| Unity 桌面 | 11/11 阶段通过。Edit Mode 350 项（含 3 项计划测试），Play Mode 15 项 |
+| 冒烟 | Editor 280 项、Windows Player 279 项，两端各含 117 条 `Release` 断言 |
+| 启动与运行期 | 两端各 149/149，含 13 条 `Update` 断言，确认计划摘要随成功交接传入大厅 |
+
+[回环测试](../unity_project/Assets/FrameworkShowcase/HotUpdate/ReleaseExercise.Downloads.cs)在两端各新增 8 条断言。
+
+1. 按清单识别新增、修改、移除和未变，修改也可以命中已校验缓存。
+2. 两个别名只传 24 字节，新目录计 128 字节，加暂存和 8 字节测试预留共需 160 字节。
+3. 拒绝计划后不清理旧目录，也不请求新载荷。
+4. 只清理自有退役目录。清理后若实测仍差 1 字节，保留 v1、v2 和外部目录，停止传输。
+5. 确认期间可用空间下降，复查后阻止下载。
+6. 空间恰好够用时提交 v3。新目录移除旧路径，回滚 v2 后原文件仍在。
+7. 续传只预算剩余前缀增长，安装副本仍按全长计算。
+8. 差分压缩包单列下载量，暂存计入压缩包与解压对象。
+
+本轮未跑 Android、无 CsAsync 组合和独立 HybridCLR 矩阵。模拟余量不代替真机低存储与强杀测试。跨进程故障后资源与 I2 配置同版检查留给 I4-03。[体验入口](hot-release.md#i4-01-下载前计划)
+
 ## f6bb8c9 远端验收
 
 2026-12-30，[Unity Regression · main · f6bb8c9](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52763531967) 在 Windows / Unity 6000.7.0f1 通过。热更新依赖沿用 [cd13166 的锁文件](https://github.com/gonglei007/GGFramework-Demo/blob/cd13166904894c29d53fd588a9c4919b4b09fb41/unity_project/Packages/packages-lock.json)，对应 [GGResource 26d6029](https://github.com/gonglei007/GGFramework-GGResource/commit/26d6029806ea2dcaa7d2e594a51c9f4e64e882c0) 的 preview.12。前一次 [cd13166 工作流](https://github.com/gonglei007/GGFramework-Demo/actions/runs/52762963126)已取消，以下只统计 f6bb8c9。

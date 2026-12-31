@@ -71,7 +71,7 @@ Unity 6000.7.0f1 使用同一份主 Demo 源码和三个本地 UPM 归档完成 
 
 ## 复现
 
-主 Demo 可单独运行。执行独立矩阵还需要 GGResource 的签发工具，在同级目录检出 GGFramework-GGResource 的 `26d6029806ea2dcaa7d2e594a51c9f4e64e882c0`，或将 `GG_RESOURCE_SOURCE` 指向该版本的仓库根目录。使用 Unity 6000.7.0f1，Windows IL2CPP、Visual Studio C++ 和 Android Build Support。设置 `GGFRAMEWORK_UNITY_EDITOR`、`GGFRAMEWORK_PYTHON`，安装 OpenSSL 或 Git for Windows。以下命令从 Demo 根执行，使用新的输出目录。
+主 Demo 可单独运行。执行独立矩阵还需要 GGResource 的签发工具，在同级目录检出 GGFramework-GGResource 的 `433040337f372fe7bf672358ac9ce472fbc7a6da`，或将 `GG_RESOURCE_SOURCE` 指向该版本的仓库根目录。使用 Unity 6000.7.0f1，Windows IL2CPP、Visual Studio C++ 和 Android Build Support。设置 `GGFRAMEWORK_UNITY_EDITOR`、`GGFRAMEWORK_PYTHON`，安装 OpenSSL 或 Git for Windows。以下命令从 Demo 根执行，使用新的输出目录。
 
 ```powershell
 ./tools/ci/Initialize-DemoPackages.ps1 -ProjectPath "$PWD/unity_project" -Target Win64 -LogDirectory "$PWD/.ci-output/import12" -UnityEditor $env:GGFRAMEWORK_UNITY_EDITOR

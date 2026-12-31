@@ -80,7 +80,7 @@ GGClient 管理整次启动。内置发布集使用 [三个顺序步骤](../unit
 
 ### 自动验证
 
-Editor 和 Windows Player 的启动回归各新增 12 项 `Update` 检查，覆盖顺序调度、保留半包、复用已校验文件、断点续传、交接与清理、已是最新版、摘要改变、服务器忽略 Range、503 限次重试、实时进度、取消及立即重试。原有损坏版本检查同时要求走回滚路径。
+Editor 和 Windows Player 的启动回归各含 13 项 `Update` 检查，覆盖[下载计划摘要交接](hot-release.md#i4-01-下载前计划)、顺序调度、保留半包、复用已校验文件、断点续传、交接与清理、已是最新版、摘要改变、服务器忽略 Range、503 限次重试、实时进度、取消及立即重试。原有损坏版本检查同时要求走回滚路径。
 
 构建 Windows Player 后可在 Demo 仓库根目录独立运行下面的 [双进程验证](../tools/ci/Invoke-UpdateRestart.ps1)。无包克隆改用 `-Backend Coroutine`。每次使用新输出目录。
 

@@ -1,6 +1,6 @@
 # 运行诊断
 
-在启动页点 **开发者工具 → 运行诊断**，或在晴空港点 **全部模块 → 运行诊断**。模块的操作记录旁也能打开。键盘按 **F3** 开关，按 **Esc** 返回原画面。诊断面板覆盖当前界面，保留原来的商店、页面、窗口和切场任务。
+在 Editor 或开发构建的启动页点 **开发者工具 → 运行诊断**，或在晴空港点 **全部模块 → 运行诊断**。模块的操作记录旁也能打开。键盘按 **F3** 开关，按 **Esc** 返回原画面。诊断面板覆盖当前界面，保留原来的商店、页面、窗口和切场任务。
 
 ## 先看一次切场
 
@@ -32,9 +32,36 @@
 
 [面板](../unity_project/Assets/FrameworkShowcase/RuntimePanel.cs)在显示时每 250 ms 采样一次。每个宿主只保留最新一帧的文本、整数和布尔值。冻结时不再采样，关闭、换号、宿主退出时清空。启动页与大厅各自管理面板，跨场景不继承冻结状态。更细的任务和内存信息仍在 **异步任务监控**、**内存监控 / 压测** 中查看。
 
+## 开发版故障演练
+
+在 Editor 或 **Build Windows Showcase** 开发版中，进入晴空港后按 **F3**。故障操作在四张只读卡片上方。启动页只观察启动过程。每次只执行一项，冻结时禁止发起新演练。按钮变灰表示前置条件未满足或上一项还在运行。
+
+| 按钮 | 触发的路径 | 验收读数 |
+| --- | --- | --- |
+| 任务超时 | 本地任务占用一个后台名额，暂留回调直至 750 ms 截止时间，再投递迟到回调 | `LimitedBatch` 超时一次、忽略迟到回调一次，任务预算归还，重新读取配置成功 |
+| 资源缺失 | 在独立的 `diagnostic-probe` 分组读取不存在的 Resources 条目，再读取真实配置 | 重试 1 次，临时持有 1 → 0。资源管理页原有配置和持有数不变 |
+| 资料 503 | 回环服务拒绝第一次资料读取，GGClient 按当前策略重试 | 两次读取，重试 1 次，原订阅仍有效。重试上限为 0 时不可用 |
+| Token 过期 | 本地认证服务让当前访问凭据失效，GGUser 收到 401 后刷新并重放一次受保护的读取 | 刷新 1 次，无额外登录。新一轮 GGClient 恢复重试为 0 |
+| 断开连接 | 服务端断开当前 WebSocket。GGClient 校验会话、重新订阅并补拉 | 补回 2 条积分记录，共加 5 分，只有 1 个有效订阅 |
+
+前两项可离线操作。后三项要求从 **联机探索 → 启程** 进入，等待首次订阅完成。建议按表中顺序测试。第一项模拟任务回调延误，不改变系统网络或 HTTP 超时设置。临时配置由与大厅相同的 Resources 后端加载，用独立的 GGResource 实例隔离。卡片内的 HTTP 手动重试、资料重试、联机重试和本次演练结果分别计数。
+
+[故障控制代码](../unity_project/Assets/FrameworkShowcase/RuntimeFaults.cs)只操作本机演示服务。面板不订阅业务事件。关闭、换号或退出会取消观察和本地任务、清除结果。已触发的联机恢复由大厅继续管理，重新打开不会收到上一轮结果。记录只含演练名、计数、状态或异常类型，不输出请求正文、访问凭据或异常消息。
+
+## 正式构建隔离
+
+新增控制器、故障按钮和演练断言由 `UNITY_EDITOR || DEVELOPMENT_BUILD` 控制。旧的启动故障选项、模块故障按钮及自动注入的 Player 回归参数也限制到开发环境。正式版按 F3 或点击启动页的「运行诊断」仍可查看和冻结快照。
+
+在同一份源码上依次使用 **GGFramework → Demo → Build Windows Showcase** 和 **Build Windows Release Showcase**。在仓库根目录用下面的命令核对 Windows Mono 程序集。脚本要求开发版中存在全部标记，正式版中没有这些标记，且两端都保留只读面板。两份产物分目录存放。正式版沿用 Unity 的 `DevelopmentOnly` 明文 HTTP 策略，联机回环体验请使用开发版。
+
+```powershell
+$managed = 'GGFrameworkDemo_Data/Managed/Assembly-CSharp.dll'
+python tools/ci/check_fault_build.py "unity_project/output/showcase/$managed" "unity_project/output/showcase-release/$managed"
+```
+
 ## 自动验证
 
-完整回归两端都要求 8 条冒烟和 6 条启动诊断断言。Windows 构建还可以在独立输出目录复现[云海航线](../unity_project/Assets/FrameworkShowcase/SkyportVerification.cs)。图形模式需要可见窗口与 D3D11，在启动页、背包详情、切场准备和取消后各保留一张诊断图。自动试购先核对启动交接的 V2，再明确切到 V1 购买星露药剂。
+完整回归两端都要求 8 条冒烟和 6 条启动诊断断言，另有 [12 条故障演练断言](../unity_project/Assets/FrameworkShowcase/RuntimeFaultVerification.cs)计入启动报告。[I5-02 验收记录](showcase-verification.md#i5-02-故障注入)。Windows 构建还可以在独立输出目录复现[云海航线](../unity_project/Assets/FrameworkShowcase/SkyportVerification.cs)。图形模式需要可见窗口与 D3D11，在启动页、背包详情、切场准备和取消后各保留一张诊断图。自动试购先核对启动交接的 V2，再明确切到 V1 购买星露药剂。
 
 ```powershell
 # 在 Demo 根目录执行，使用已构建的 Player

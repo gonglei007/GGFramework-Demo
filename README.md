@@ -71,6 +71,8 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 按 **F3** 打开[运行诊断](documents/runtime-diagnostics.md)。启动时看当前步骤，进大厅后核对资源由谁持有、请求重试了几次、详情窗口属于哪一页。也可以从 **全部模块 → 运行诊断** 进入。冻结快照后，后台任务和资源释放照常进行。
 
+**[故障演练](documents/runtime-diagnostics.md#开发版故障演练)**　Editor 或 Windows 开发版进入晴空港后按 **F3**。先试「资源缺失」，观察临时持有从 1 回到 0。选择「联机探索」启动后还可断线、使 Token 过期或触发一次 503。正式版保留只读诊断。下文的启动调试、故障按钮和自动回归命令适用于开发环境。
+
 [热更新发布管理器](documents/hot-release.md#用-json-发布三组资源) 支持在 Unity 编辑器中预览和发布配置表、Bundle 与 Lua。先运行 `GGFramework/Demo/Build Sample Bundles`，再从 `GGFramework/Demo/Hot Update` 依次打开 v1、v2 配置。
 
 点底栏「全部模块」查看所有可用功能页。宽屏也可以用左侧栏切换，向下滚动查看其他示例。按 Esc 返回空港。

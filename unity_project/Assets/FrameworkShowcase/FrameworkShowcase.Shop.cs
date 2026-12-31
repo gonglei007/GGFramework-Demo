@@ -241,9 +241,11 @@ namespace GGFramework.Demo
             Button("快速 V1 → V2", () => StartCoroutine(QuickShopSwap()));
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Button("重复 ID", () => LoadCatalog("Duplicate"));
             Button("缺少价格", () => LoadCatalog("Missing"));
             Button("引用不存在", () => LoadCatalog("Broken"));
+#endif
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             Button("8 件集市", () => LoadCatalog("Market"));
@@ -253,7 +255,9 @@ namespace GGFramework.Demo
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             Button("重新加载", () => BindShop(), Catalog != null);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Button("模拟首图缺失", () => BindShop(true), Catalog != null);
+#endif
             if (ShopBatch != null && ShopBatch.PauseAfter >= 0)
                 Button("继续交付", () => ShopBatch.PauseAfter = -1);
             else

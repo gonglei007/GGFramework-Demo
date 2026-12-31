@@ -11,6 +11,7 @@ namespace GGFramework.Demo
     {
         private static string ResumeRoot => Path.Combine(Application.persistentDataPath, "GGDemoResume-v2");
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         private void DrawUpdate()
         {
             if (current?.Update is StartupUpdate update)
@@ -30,6 +31,7 @@ namespace GGFramework.Demo
             GUILayout.EndHorizontal();
         }
 
+#endif
         private static bool HasPrefix(string root) =>
             Array.Exists(Directory.GetFiles(Path.Combine(root, ".downloads"), "*.part"),
                 file => new FileInfo(file).Length == StartupUpdate.Size / 2);

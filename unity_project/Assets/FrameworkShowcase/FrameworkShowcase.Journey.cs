@@ -133,7 +133,9 @@ namespace GGFramework.Demo
                     return;
                 }
                 if (sky.Action(new Rect(x,y+262,158,47),"前往"+next)) _ = TravelAsync(next);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
                 if (sky.Action(new Rect(x+169,y+262,149,47),"模拟切场失败",false,16)) _ = TravelAsync(next,true);
+#endif
             }
             if (view && ActiveLoad != null)
                 sky.Text(new Rect(x,y+318,380,28),$"持有 {ActiveLoad.Holds} / 5    ·    降级 {ActiveLoad.Deferred}",15,Mist);

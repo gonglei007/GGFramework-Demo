@@ -144,7 +144,9 @@ namespace GGFramework.Demo
             GUILayout.Label($"模块合计 {Size(memory.UsedBytes)} / {Size(memory.EffectiveBudgetBytes)}    峰值 {Size(memory.PeakBytes)}    {memory.Pressure}", headingStyle);
             GUILayout.BeginHorizontal();
             Button("立即采样", () => memory.Sample());
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Button("模拟低内存", () => memory.Sample(true));
+#endif
             Button("运行压力测试", RunMemoryStress);
             GUILayout.EndHorizontal();
             GUILayout.Label(stressResult, smallStyle);

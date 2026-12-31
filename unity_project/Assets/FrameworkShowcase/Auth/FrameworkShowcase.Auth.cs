@@ -185,8 +185,10 @@ namespace GGFramework.Demo
             Button("登出游戏服", LogoutFromShowcaseGameServer, AuthSignedIn && !AuthBusy && !changingAccount);
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Button("模拟过期并刷新", () => ExpireShowcaseGameToken(false), idle && AuthSignedIn);
             Button("模拟过期且刷新被拒", () => ExpireShowcaseGameToken(true), idle && AuthSignedIn);
+#endif
             GUILayout.EndHorizontal();
             GUILayout.Space(14);
         }

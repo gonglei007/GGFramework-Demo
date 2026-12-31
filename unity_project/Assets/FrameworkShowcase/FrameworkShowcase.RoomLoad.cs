@@ -168,7 +168,9 @@ namespace GGFramework.Demo
             foreach (int limit in new[] { 1, 2, 4 })
                 if (GUILayout.Toggle(roomLimit == limit, limit.ToString(), GUI.skin.button)) roomLimit = limit;
             pauseNextRoom = GUILayout.Toggle(pauseNextRoom, "暂留 2/5");
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             skipNextStar = GUILayout.Toggle(skipNextStar, "缺少装饰");
+#endif
             GUILayout.EndHorizontal();
             var pending = PendingLoad;
             var sample = pending ?? active;
@@ -187,7 +189,9 @@ namespace GGFramework.Demo
             GUILayout.BeginHorizontal();
             Button("进入训练场", () => ChangeRoom("训练场"), available && rooms.CurrentName != "训练场");
             Button("进入补给站", () => ChangeRoom("补给站"), available && rooms.CurrentName != "补给站");
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Button("模拟切场失败", () => ChangeRoom("故障场景", true), available);
+#endif
             Button("取消切换", rooms.Cancel, rooms.IsSwitching);
             GUILayout.EndHorizontal();
         }

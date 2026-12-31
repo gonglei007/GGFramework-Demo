@@ -9,7 +9,7 @@ namespace GGFramework.Demo
     {
         private void Start()
         {
-#if !UNITY_EDITOR
+#if !UNITY_EDITOR && DEVELOPMENT_BUILD
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "--showcase-smoke") >= 0)
             {
                 Application.runInBackground = true;

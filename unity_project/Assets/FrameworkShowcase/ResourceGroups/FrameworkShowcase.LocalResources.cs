@@ -38,9 +38,11 @@ namespace GGFramework.Demo
         public string ResourceStatus { get; private set; } = "尚未加载";
         public IResourceInfo CachedResource => localResourceGroups?.Inspect(LocalGroup, ResourceTag.Other, ConfigName);
 
-        private void InitializeLocalResources()
+        private void InitializeLocalResources() => localResourceGroups = CreateLocalGroups();
+
+        private LocalGroups CreateLocalGroups()
         {
-            localResourceGroups = new LocalGroups(
+            return new LocalGroups(
                 (folder, name, asset, completed) => StartCoroutine(ReadLocalResource(folder, name, asset, completed)),
                 (folder, name, asset) => new GroupResource(folder, name, asset),
                 ownsLoadedAssets: true);

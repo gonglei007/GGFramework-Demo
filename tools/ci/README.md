@@ -23,7 +23,7 @@ $run = Join-Path $env:TEMP ("gg-" + [guid]::NewGuid().ToString('N').Substring(0,
 ./tools/ci/Invoke-CoroutineRegression.ps1 -WorkRoot "$run/fallback" -DesktopOutput "$run/desktop"
 ```
 
-检查 `desktop/public/results.json` 和 `desktop/public/coroutine-results.json`。主工程两端各 155 条启动断言，协程版各 149 条。两者都必须通过 [13 条热更新 `Update`](../../documents/client-startup-showcase.md#自动验证)、 12 条大厅 `Preload`、12 条切场 `Room`、[15 条任务预算 `Tasks`](../../documents/cross-module-regression.md#异步任务预算回归)、8 条商店批次断言和[运行诊断](../../documents/runtime-diagnostics.md)的 6 条启动与 8 条冒烟断言，调度方式必须与安装状态匹配。无包时仅移除串行启动按钮和编排面板对应的 6 条断言。[大厅](../../documents/client-startup-showcase.md#大厅资源预加载) · [场景切换](../../documents/client-startup-showcase.md#场景资源预加载)
+检查 `desktop/public/results.json` 和 `desktop/public/coroutine-results.json`。主工程两端各 167 条启动断言，协程版各 161 条。两者都必须通过 [13 条热更新 `Update`](../../documents/client-startup-showcase.md#自动验证)、 12 条大厅 `Preload`、12 条切场 `Room`、[15 条任务预算 `Tasks`](../../documents/cross-module-regression.md#异步任务预算回归)、8 条商店批次断言和[运行诊断](../../documents/runtime-diagnostics.md)的 6 条启动与 8 条冒烟断言，以及 12 条 `Fault panel` 启动断言，调度方式必须与安装状态匹配。发布前另做[开发版与正式版程序集对照](../../documents/runtime-diagnostics.md#正式构建隔离)。无包时仅移除串行启动按钮和编排面板对应的 6 条断言。[大厅](../../documents/client-startup-showcase.md#大厅资源预加载) · [场景切换](../../documents/client-startup-showcase.md#场景资源预加载)
 
 ## HTTP 503 手动重试诊断
 

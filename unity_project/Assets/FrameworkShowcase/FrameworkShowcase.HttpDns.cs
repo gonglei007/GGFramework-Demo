@@ -22,7 +22,9 @@ namespace GGFramework.Demo
             GUILayout.BeginHorizontal();
             Button("解析 / 再查", () => BeginDnsLookup(false, false), enabled);
             Button("TTL 到期后刷新", () => BeginDnsLookup(true, false), enabled && dnsResolver != null);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Button("解析失败并回退", () => BeginDnsLookup(true, true), enabled);
+#endif
             GUILayout.EndHorizontal();
         }
 

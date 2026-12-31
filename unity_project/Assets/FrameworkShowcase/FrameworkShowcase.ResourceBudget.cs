@@ -226,7 +226,9 @@ namespace GGFramework.Demo
             GUILayout.BeginHorizontal();
             Button("完成最早运行项", () => CompleteNextBudgetRequest(), BudgetRequests.ActiveCount > 0);
             Button("取消整个范围", CancelBudgetRequests, BudgetRequests.PendingCount > 0);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Button("重放已取消回调", () => ReplayCancelledBudgetResult(), cancelledBudgetLease != null);
+#endif
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             Button("并发 1", () => SetBudgetConcurrency(1));

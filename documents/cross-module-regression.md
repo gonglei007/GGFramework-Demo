@@ -14,7 +14,7 @@
 | 并发刷新和支付请求的重放边界 | 同一次启动回归 | 同一次启动回归 |
 | 热更新候选失败后还有哪些内容可用 | Run Smoke Tests · `Logs/showcase-smoke-results.txt` | `--showcase-smoke` |
 
-Player 由 **Build Windows Showcase** 构建。每次追加 `--showcase-output` 和独立输出目录。CI 中对应 `editor-startup`、`player-startup`、`editor-smoke`、`player-smoke`。前两项在完整依赖下各要求 155 条完整启动断言，[协程回退回归](../tools/ci/README.md#csasync-双路径回归)各要求 149 条，后两项各包含 126 条以 `Release ` 开头的断言。多个场景共用同一轮，不能累加阶段总数。
+Player 由 **Build Windows Showcase** 构建。每次追加 `--showcase-output` 和独立输出目录。CI 中对应 `editor-startup`、`player-startup`、`editor-smoke`、`player-smoke`。前两项在完整依赖下各要求 167 条完整启动断言，[协程回退回归](../tools/ci/README.md#csasync-双路径回归)各要求 161 条，后两项各包含 126 条以 `Release ` 开头的断言。多个场景共用同一轮，不能累加阶段总数。
 
 ### 异步任务预算回归
 
@@ -33,6 +33,10 @@ Player 由 **Build Windows Showcase** 构建。每次追加 `--showcase-output` 
 - 热更新通过受保护内容检查后，再从登录请求发出时计算 15 秒回包期限。检查六轮 `Release protected login` 的登录次数均为 1，两个 OnlineHeld 回包必须成功才可触发取消。检查回环日志的端口、接入、写入、返回和失败类型，禁止自动重发登录。
 - 构建样例时，若版本已落盘但 `current.json` 暂时受占用，重选时重新验证目标，读回指针与描述文件比较。只在单写者的临时样例目录内重试，退避为 100、200、400、800 毫秒。持续占用或内容不符都应失败。
 - 启动报告需同时包含 `Lobby detaches` 和 `Lobby still clears`。先同步检查资源所有权和事件，再在原 5 秒内等待场景、播放、租约和 Unity 对象全部释放。超时日志按对象指出残留。
+
+## I5-02 故障注入
+
+Editor 与开发版 Player 的启动报告各要求 12 条 `PASS: Fault panel `。对应[开发版故障演练](runtime-diagnostics.md#开发版故障演练)。同一轮中先走离线的任务与资源检查，再用联机大厅的真实回环服务核对恢复。关闭面板后停止观察，原大厅还要能收到一次且仅一次推送。另用[两份 Windows 构建](runtime-diagnostics.md#正式构建隔离)核对发布边界。
 
 ## I5-01 运行诊断
 

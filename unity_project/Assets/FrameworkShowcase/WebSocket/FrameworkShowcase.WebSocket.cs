@@ -208,7 +208,9 @@ namespace GGFramework.Demo
             GUILayout.BeginHorizontal();
             Button("连接本地 WebSocket", OpenShowcaseSocket, !socketWanted && (!OnlineEnabled || AuthSignedIn));
             Button("主动断开", CloseShowcaseSocket, socketWanted);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Button("模拟服务端断线", DropShowcaseSocketFromServer, SocketConnected);
+#endif
             GUILayout.EndHorizontal();
             socketMessage = GUILayout.TextField(socketMessage, 120);
             GUILayout.BeginHorizontal();

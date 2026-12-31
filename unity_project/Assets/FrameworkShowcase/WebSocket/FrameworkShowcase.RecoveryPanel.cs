@@ -54,6 +54,7 @@ namespace GGFramework.Demo
             return status;
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         private void DrawRecoveryFaults(bool idle)
         {
             var server = AuthServer.Auth;
@@ -81,6 +82,7 @@ namespace GGFramework.Demo
             GUILayout.EndHorizontal();
         }
 
+#endif
         private void DrawOnlineRecovery()
         {
             Heading("联机恢复", "验证游戏服会话  →  按需重连  →  恢复订阅  →  补拉遗漏积分");
@@ -102,29 +104,41 @@ namespace GGFramework.Demo
                 GUILayout.Label($"恢复 {current.Runs} 轮    合并 {current.Joins} 次    本轮重试 {Mathf.Max(0, current.Recovery.Attempts - 1)} / {retryPolicy.MaxRetries}    校验 {current.Checks} 次", smallStyle);
                 GUILayout.Label($"积分 {current.Score}    本地序号 {current.Cursor} / 服务端 {socketServer?.Revision ?? 0}    推送 {current.Pushes} 条    补回 {current.Replayed} 条    快照 {current.Snapshots} 次", textStyle);
                 GUILayout.EndVertical();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
                 GUILayout.Label("先收一条推送，再模拟后台断线。服务端新增两条积分记录（+2、+3），回到前台后只补回缺失部分。", smallStyle);
+#endif
                 GUILayout.BeginHorizontal();
                 Button("推送积分 +1", RequestScore, idle && LiveReady);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
                 Button("模拟后台断线", SimulateBackgroundLoss, idle && LiveReady && pauseOnBackground);
+#endif
                 Button("回到前台", ResumeLobby, !running);
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
                 Button("模拟在线断线", DropShowcaseSocketFromServer, idle && LiveReady);
                 Button("断线并积压 33 条", DropWithBacklog, idle && LiveReady);
+#endif
                 Button("验证并同步", () => _ = RecoverOnlineAsync("手动校验"), idle && running);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
                 Button("过期后恢复", () =>
                 {
                     AuthServer.Auth.ExpireAccess(false);
                     _ = RecoverOnlineAsync("访问凭据过期");
                 }, idle && running && AuthSignedIn);
+#endif
                 GUILayout.EndHorizontal();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
                 if (!pauseOnBackground) GUILayout.Label("启动配置已关闭后台挂起，仍可模拟在线断线。", smallStyle);
+#endif
             }
             else if (AuthSignedIn)
                 Button("重新开启联机恢复", OpenShowcaseSocket, idle && running);
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             DrawReconnectInterruptions(idle && running);
             DrawRecoveryFaults(idle && running);
+#endif
             GUILayout.Space(12);
             DrawGameServerAuth();
         }

@@ -31,6 +31,16 @@ namespace GGFramework.Demo
         internal int LoginRequests { get { lock (gate) return loginRequests; } }
         internal int PaymentRequests { get { lock (gate) return paymentRequests; } }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal bool ContainsCredential(string output)
+        {
+            lock (gate)
+                return output.Contains(ChannelTicket) || (access != null && output.Contains(access)) ||
+                    (refresh != null && output.Contains(refresh)) ||
+                    (previousRefresh != null && output.Contains(previousRefresh));
+        }
+#endif
+
         internal void FailNextProfile() => FailProfiles(1);
         internal void FailProfiles(int count) { lock (gate) unavailableProfiles = count; }
         internal void FailNextLogin(int status) { lock (gate) nextLoginFailure = status; }

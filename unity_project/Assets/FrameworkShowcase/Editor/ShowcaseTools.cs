@@ -224,7 +224,12 @@ namespace GGFramework.Demo.Editor
         }
 
         [MenuItem("GGFramework/Demo/Build Windows Showcase")]
-        public static void BuildWindowsShowcase()
+        public static void BuildWindowsShowcase() => BuildWindows(BuildOptions.Development, "output/showcase");
+
+        [MenuItem("GGFramework/Demo/Build Windows Release Showcase")]
+        public static void BuildWindowsReleaseShowcase() => BuildWindows(BuildOptions.None, "output/showcase-release");
+
+        private static void BuildWindows(BuildOptions options, string output)
         {
             var enabled = Array.FindAll(EditorBuildSettings.scenes, scene => scene.enabled);
             var scenes = Array.ConvertAll(enabled, scene => scene.path);
@@ -240,7 +245,7 @@ namespace GGFramework.Demo.Editor
                 Array.Resize(ref scenes, scenes.Length + 1);
                 scenes[scenes.Length - 1] = room;
             }
-            Directory.CreateDirectory("output/showcase");
+            Directory.CreateDirectory(output);
             var previousHttpPolicy = PlayerSettings.insecureHttpOption;
             try
             {
@@ -249,9 +254,9 @@ namespace GGFramework.Demo.Editor
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = scenes,
-                    locationPathName = "output/showcase/GGFrameworkDemo.exe",
+                    locationPathName = output + "/GGFrameworkDemo.exe",
                     target = BuildTarget.StandaloneWindows64,
-                    options = BuildOptions.Development
+                    options = options
                 });
                 if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
                     throw new Exception("Showcase Player build failed: " + report.summary.result);

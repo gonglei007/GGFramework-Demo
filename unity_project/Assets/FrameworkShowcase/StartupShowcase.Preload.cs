@@ -23,6 +23,7 @@ namespace GGFramework.Demo
             request.Published.Preload = batch;
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         private void DrawPreload()
         {
             if (current?.Batch is LobbyPreload batch)
@@ -49,6 +50,7 @@ namespace GGFramework.Demo
             GUILayout.EndHorizontal();
         }
 
+#endif
         private static void VerifyPreloadHandoff(Request request, FrameworkShowcase lobby, List<string> rows)
         {
             var batch = request.Batch;

@@ -14,6 +14,7 @@ namespace GGFramework.Demo
             var ui = sky;
             float w = ui.W, h = ui.H;
             ui.Brand();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (tools)
             {
                 float panel = Mathf.Min(w, 660);
@@ -36,13 +37,18 @@ namespace GGFramework.Demo
                 finally { GUI.skin.button = button; GUI.skin.label = label; }
                 return;
             }
+#endif
 
             bool running = flow?.Current.State == StartupState.Running || entering;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (ui.Action(new Rect(w - 195, 28, 157, 46), "开发者工具"))
             {
                 tools = true;
                 return;
             }
+#else
+            if (ui.Action(new Rect(w - 195, 28, 157, 46), "运行诊断")) diagnostics.Show();
+#endif
             float x = ui.Tall ? (w - 400) / 2 : Mathf.Max(56, w * .065f);
             float y = ui.Tall ? h - 474 : h * .5f - 183;
             if (ui.Tall) Box(new Rect(0, y - 22, w, h - y + 22), Alpha(Ink, .83f));
@@ -55,7 +61,7 @@ namespace GGFramework.Demo
 
             if (flow == null)
             {
-                ui.Text(new Rect(x,y+235,405,45), "启动配置异常，请打开开发者工具查看。", 18, Gold);
+                ui.Text(new Rect(x,y+235,405,45), "启动配置异常，请打开运行诊断查看。", 18, Gold);
                 return;
             }
             if (running)
@@ -77,7 +83,7 @@ namespace GGFramework.Demo
             }
 
             bool failed = flow.Current.State == StartupState.Failed;
-            if (failed) ui.Text(new Rect(x,y+195,430,34), "启动失败，可重新启程或打开工具查看详情。", 16, Gold);
+            if (failed) ui.Text(new Rect(x,y+195,430,34), "启动失败，可重新启程或打开诊断查看详情。", 16, Gold);
             for (int i = 0; i < 2; i++)
             {
                 bool pick = online == (i == 1);

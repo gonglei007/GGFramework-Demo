@@ -105,7 +105,7 @@ namespace GGFramework.Demo
 
         private void Awake()
         {
-#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR && DEVELOPMENT_BUILD
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "--boot-regression") >= 0)
             {
                 enabled = false;
@@ -553,6 +553,7 @@ namespace GGFramework.Demo
             finally { sky.End(); }
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         private void DrawStartupTools(Rect area)
         {
             GUILayout.BeginArea(area);
@@ -597,6 +598,7 @@ namespace GGFramework.Demo
             GUILayout.EndArea();
         }
 
+#endif
         private void OnDestroy()
         {
             diagnostics.Close();
@@ -641,6 +643,9 @@ namespace GGFramework.Demo
                 "Offline startup skips game-server authentication", rows);
             VerifyPreloadHandoff(normal, lobby, rows);
             lobby.VerifyOfflineResume(message => rows.Add("PASS: " + message));
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            await lobby.VerifyLocalFaultsAsync(message => rows.Add("PASS: " + message));
+#endif
             Require(ReferenceEquals(lobby.StartupData, normal.Published) && !lobby.StartupData.IsDisposed &&
                 lobby.StartupData.Text == "GGFramework hot update payload v2",
                 "Lobby receives live startup data exactly once", rows);
@@ -812,6 +817,9 @@ namespace GGFramework.Demo
             Require(online.Batch.Holds == 5 && ReferenceEquals(lobby.StartupData.Preload, online.Batch) &&
                 lobby.AuthProfileReads == 1, "Preload Online handoff keeps resources and authenticated session", rows);
             await lobby.VerifyOnlineRecoveryAsync(Passed);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            await lobby.VerifyOnlineFaultsAsync(Passed);
+#endif
             await lobby.VerifyRetryLogoutAsync(Passed);
             await lobby.VerifyRecoveryLogoutAsync(Passed);
             var verifyExit = await lobby.PrepareRetryExitAsync(Passed);
@@ -982,7 +990,7 @@ namespace GGFramework.Demo
             finally { preparing = false; }
 #endif
             var args = Environment.GetCommandLineArgs();
-#if UNITY_STANDALONE_WIN
+#if UNITY_STANDALONE_WIN && DEVELOPMENT_BUILD
             if (Array.IndexOf(args, "--showcase-skyport") >= 0)
             {
                 await VerifySkyportAsync(args);
@@ -996,15 +1004,14 @@ namespace GGFramework.Demo
                 return;
             }
 
+#if DEVELOPMENT_BUILD
             bool lifecycle = Array.IndexOf(args, "--showcase-lifecycle") >= 0;
             bool smoke = Array.IndexOf(args, "--showcase-smoke") >= 0;
             if (lifecycle || smoke || Array.IndexOf(args, "--showcase-lobby") >= 0)
             {
                 await SceneManager.LoadSceneAsync(LobbyPath);
-#if DEVELOPMENT_BUILD
                 if (lifecycle && !smoke)
                     ShowcaseLifecycleChecks.RunFromPlayerArgs(FindFirstObjectByType<FrameworkShowcase>(), args);
-#endif
                 return;
             }
 
@@ -1025,6 +1032,10 @@ namespace GGFramework.Demo
                 Debug.LogException(error);
                 Application.Quit(1);
             }
+#else
+            if (Array.IndexOf(args, "--showcase-lobby") >= 0)
+                await SceneManager.LoadSceneAsync(LobbyPath);
+#endif
         }
 #endif
     }

@@ -139,12 +139,14 @@ namespace GGFramework.Demo
             DrawRoomLoad(available);
             GUILayout.Space(10);
             GUILayout.Label($"资料恢复尝试 {recovery.Attempts} 次  ·  最大重试 {retryPolicy.MaxRetries} 次  ·  间隔 {retryPolicy.DelayMilliseconds} ms", textStyle);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Button("让下一次资料请求返回 503 并恢复", () =>
             {
                 AuthServer.Auth.FailNextProfile();
                 ReadShowcaseGameProfile();
             }, AuthSignedIn && !AuthBusy && !changingAccount);
             Button("演练初始化失败、退出重开与旧回调隔离", () => ExerciseRuntime(Log));
+#endif
             DrawGameServerAuth();
         }
 

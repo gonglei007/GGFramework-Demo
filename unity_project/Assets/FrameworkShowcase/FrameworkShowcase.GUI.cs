@@ -44,7 +44,7 @@ namespace GGFramework.Demo
                 {
                     double now = Time.realtimeSinceStartupAsDouble;
                     if (Diagnostics.Due(now)) Diagnostics.Publish(CaptureDiagnostics(), now);
-                    Diagnostics.Draw(sky);
+                    Diagnostics.Draw(sky, this);
                 }
                 else if (packOpen) DrawPack();
                 else if (selected == 0) DrawHarbor();
@@ -177,12 +177,14 @@ namespace GGFramework.Demo
         }
         private void DrawResources()
         {
-            Heading("资源：异步加载、缓存与引用计数", "加载一次引用为 1；再加载一次复用缓存、引用为 2；释放一次资源仍存在；再释放一次移除缓存。缺失资源会显示可恢复的失败状态。");
+            Heading("资源：异步加载、缓存与引用计数", "加载一次引用为 1；再加载一次复用缓存、引用为 2；释放一次资源仍存在；再释放一次移除缓存。");
             GUILayout.Label(ResourceStatus + "\n当前引用：" + (CachedResource == null ? 0 : CachedResource.HoldCount), textStyle);
             GUILayout.BeginHorizontal();
             Button("加载 / 获取引用", () => LoadResource(), !ResourceBusy);
             Button("释放一个引用", ReleaseResource, LocalHolds > 0 && !ResourceBusy);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Button("加载缺失资源", () => LoadResource(true), !ResourceBusy);
+#endif
             GUILayout.EndHorizontal();
             var text = BorrowConfig();
             if (text) GUILayout.Label(text.text, textStyle);
@@ -197,22 +199,26 @@ namespace GGFramework.Demo
             GUILayout.EndHorizontal();
             GUILayout.Label(BundleResult, smallStyle);
             GUILayout.Space(12);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Button("验证热更切换与回退", RunHotUpdate, !HotUpdateBusy);
             GUILayout.Label(HotUpdateReport, smallStyle);
+#endif
             DrawGroupExperience();
         }
         private void DrawNetwork()
         {
             DrawWebSocketExperience();
             DrawHttpDns();
-            Heading("HTTP：本机服务与异常交互", "通过 GGNetwork 主线程驱动发送 UnityWebRequest。选择 503 后可手动重试或取消，观察实际请求次数。");
+            Heading("HTTP：本机服务与异常交互", "通过 GGNetwork 主线程驱动发送 UnityWebRequest。运行诊断可查看请求状态和重试次数。");
             GUILayout.Label(ServerAddress + "\n请求状态：" + (NetworkBusy ? "等待响应…" : "空闲") +
                 $"    HTTP：{NetworkHttpStatus}    业务码：{NetworkCode}    503 请求：{UnavailableRequests}", textStyle);
             GUILayout.BeginHorizontal();
             bool enabled = server != null && !NetworkBusy && !HasNetworkDialog;
             Button("成功 200", () => SendRequest("success"), enabled);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Button("业务失败 409", () => SendRequest("business-error"), enabled);
             Button("服务不可用 503", () => SendRequest("unavailable"), enabled);
+#endif
             GUILayout.EndHorizontal();
             Button("取消当前请求", CancelRequest, NetworkBusy);
             if (HasNetworkDialog)
@@ -249,13 +255,17 @@ namespace GGFramework.Demo
             GUILayout.Label("UID：" + SimulatedSDK.UID + "\n登录状态：" + (LoggedIn ? "已登录" : "未登录") + "    事件数：" + UserEventCount, textStyle);
             GUILayout.BeginHorizontal();
             Button("登录", () => Login(), !LoggedIn && !ChannelBusy);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Button("注入一次登录失败", () => Login(true), !LoggedIn && !ChannelBusy);
+#endif
             Button("登出", Logout, LoggedIn && !ChannelBusy);
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             Button("支付成功", () => Pay(ChannelPaymentStatus.Succeeded), LoggedIn && !ChannelBusy);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Button("支付失败", () => Pay(ChannelPaymentStatus.Failed), LoggedIn && !ChannelBusy);
             Button("支付取消", () => Pay(ChannelPaymentStatus.Canceled), LoggedIn && !ChannelBusy);
+#endif
             GUILayout.EndHorizontal();
             GUILayout.Label("上次事件：" + LastUserEvent + "\n模拟订单 demo-order，金额 0；不会访问渠道 SDK 或支付服务。", smallStyle);
         }

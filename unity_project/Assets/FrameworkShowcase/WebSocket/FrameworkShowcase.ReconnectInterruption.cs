@@ -67,6 +67,7 @@ namespace GGFramework.Demo
             catch (Exception error) { if (!disposed) Log("断线演练：" + error.Message); }
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         private void DrawReconnectInterruptions(bool idle)
         {
             GUILayout.Label($"重连等待 · 当前账号 {authSession?.UserId ?? "未登录"}", headingStyle);
@@ -88,5 +89,6 @@ namespace GGFramework.Demo
             Button("等待时切换账号", () => InterruptReconnect(SwitchOnlineAccountAsync), available);
             GUILayout.EndHorizontal();
         }
+#endif
     }
 }

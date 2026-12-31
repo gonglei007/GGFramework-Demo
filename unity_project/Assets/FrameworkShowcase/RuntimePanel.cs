@@ -15,7 +15,7 @@ namespace GGFramework.Demo
     }
 
     // One instance per host. No static registry, polling coroutine, event binding or history.
-    internal sealed class RuntimePanel
+    internal sealed partial class RuntimePanel
     {
         internal bool Open { get; private set; }
         internal bool Frozen { get; private set; }
@@ -36,6 +36,7 @@ namespace GGFramework.Demo
         {
             Open = Frozen = false;
             Sample = default;
+            ClearFaults();
         }
 
         internal void ToggleFreeze()
@@ -62,7 +63,9 @@ namespace GGFramework.Demo
             if (Open) Close(); else Show();
         }
 
-        internal void Draw(SkyportUI ui)
+        partial void ClearFaults();
+
+        internal void Draw(SkyportUI ui, FrameworkShowcase lobby = null)
         {
             var s = Sample;
             float w = ui.W, h = ui.H;
@@ -80,7 +83,11 @@ namespace GGFramework.Demo
             bool single = w < 1060;
             const float gap = 14, height = 276;
             float width = single ? w - 80 : (w - 80 - gap) / 2;
-            var viewport = new Rect(32, 96, w - 56, h - 115);
+            float header = 96;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (lobby) header = DrawFaults(ui, lobby);
+#endif
+            var viewport = new Rect(32, header, w - 56, h - header - 19);
             scroll = GUI.BeginScrollView(viewport, scroll,
                 new Rect(0, 0, w - 80, (height + gap) * (single ? 4 : 2) - gap));
 

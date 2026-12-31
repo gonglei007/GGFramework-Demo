@@ -26,7 +26,9 @@ namespace GGFramework.Demo
                 $"全局占用 {budget.Occupied}/{BatchBudget.Capacity}    等待读取结束 {budget.Draining}    峰值 {budget.Peak}    排队 {queued}    活动批次 {budget.Active.Count}", textStyle);
             GUILayout.BeginHorizontal();
             Button("演练并发竞争", () => _ = DemonstrateAsync(false), demonstration == null);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Button("演练 3 秒超时", () => _ = DemonstrateAsync(true), demonstration == null);
+#endif
             Button("放行一项", () => releaseOne++, holdDemoReads);
             Button("全部放行", () => holdDemoReads = false, holdDemoReads);
             Button("取消演练", CancelDemonstration, demonstration != null);

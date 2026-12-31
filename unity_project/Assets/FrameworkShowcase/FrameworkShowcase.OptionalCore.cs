@@ -114,7 +114,9 @@ namespace GGFramework.Demo
 
             GUILayout.Space(20);
             Heading("Persistence：存档冲突与备份", "A 和 B 读取同一份存档。A 先提交，B 再用旧快照提交，观察当前文件和备份。");
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Button("运行存档冲突", RunDemoSaveConflict);
+#endif
             if (DemoSaveCurrent != null)
             {
                 GUILayout.Label($"B 的旧快照和备份检查：{(DemoSaveRejectedStaleWrite ? "已拒绝，备份保持不变" : "检查失败")}\n" +

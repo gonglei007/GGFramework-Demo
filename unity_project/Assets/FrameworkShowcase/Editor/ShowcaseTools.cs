@@ -63,7 +63,7 @@ namespace GGFramework.Demo.Editor
             started = phaseStarted = lastTick = SessionState.GetFloat(RequestKey, -1);
             watchdog = null;
             finished = false;
-            phase = "play-mode";
+            phase = "entering-play-mode";
             phaseChecks = 0;
             maxGap = 0;
         }
@@ -304,7 +304,7 @@ namespace GGFramework.Demo.Editor
                 SessionState.EraseFloat(RequestKey);
                 started = phaseStarted = lastTick = now;
                 maxGap = 0;
-                phase = "exercise";
+                phase = "play-mode";
                 watchdog = new SmokeDeadline(now);
                 EditorApplication.isPaused = false;
                 Application.runInBackground = true;

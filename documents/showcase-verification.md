@@ -867,6 +867,31 @@ APK 共 44,232,037 字节，SHA-256 为 `acbea98d1bd22b62938a2647e423ed0677082be
 
 两个环境都验证了第三次音效复用两个已有声部之一、音乐暂停后位置保持、恢复后从暂停点继续、退出时释放音频并删除临时存档。[体验步骤](optional-core-showcase.md#audio) · [独立包远端回归 15/15](https://github.com/gonglei007/GGFramework-GGAudio/actions/runs/50596344044)
 
+## GGClient 独立安装与回退
+
+2026-12-31，GGClient 在 Unity `6000.7.0f1` 的六个空工程中验证公开 Git 标签。以下为上游独立包结果，单独计数，未重跑完整 Demo 的 Unity Regression。两端使用 Editor 和 Windows x64 Mono Player 的无图形模式。
+
+| 组合 | Edit Mode | Editor 与 Windows Player 各自通过 |
+| --- | ---: | ---: |
+| Runtime | 16/16 | 6/6 |
+| Flow | 25/25 | 9/9 |
+| Recovery | 26/26 | 9/9 |
+| Trio | 37/37 | 12/12 |
+| StartupRuntime | 29/29 | 9/9 |
+| All | 50/50 | 15/15 |
+| **累计执行（含重复用例）** | **183/183** | **60/60** |
+
+**与 Demo 的对应关系**　[运行期包版本](client-startup-showcase.md#运行期包版本)与 `All` 一致，Runtime `0.1.3`、Flow 和 Recovery `0.1.0-preview.3` 均指向 `284b9b1`。两边都使用 Core `0.4.0-preview.3` 和 ClientStartup `0.1.0-preview.2`。启动包在 [Demo cc2ed82](https://github.com/gonglei007/GGFramework-Demo/blob/cc2ed82ce6ad3071cd0fced1f6353e1cbe4aa0b5/unity_project/Packages/packages-lock.json) 锁定 `7c3f47e`，上游验收用标签提交 `74628d0`。`All` 覆盖启动交接、换号清理、切场回滚和恢复重试，未包含 Demo 的 GGUser 适配包或内嵌 Memory。
+
+**原地回退**　保留各自工程的 `Library` 和锁文件，每步 Editor 与 Windows Player 各 **15/15**。最终两份锁文件均与各自起点逐字节一致。
+
+- 上一组标签 `22f449f` → 当前标签 `284b9b1` → `22f449f`，Edit Mode **49/49 → 50/50 → 49/49**。
+- 开发提交 `38de9aa` → 首批 preview.1 标签 `655730c` → `38de9aa`，Edit Mode **26/26 → 37/37 → 26/26**。
+
+**最低版本补测**　Unity `6000.3.13f1` 只安装 Core 和 Runtime `0.1.3`，Edit Mode **16/16**，两端各 **6/6**。完整 Demo 仍使用 [Unity `6000.7.0f1`](../unity_project/ProjectSettings/ProjectVersion.txt)。
+
+[安装组合验收](https://github.com/gonglei007/GGFramework-GGClient/blob/6d974b3a070dd7f6fcb211095d3c36369cd49856/Validation/README.md#当前标签验收) · [回退与最低版本](https://github.com/gonglei007/GGFramework-GGClient/blob/6d974b3a070dd7f6fcb211095d3c36369cd49856/Validation/README.md#同工程往返记录) · [JSON 验收摘要](https://github.com/gonglei007/GGFramework-GGClient/blob/6d974b3a070dd7f6fcb211095d3c36369cd49856/Validation/release-284b9b1.json)
+
 ## GGClient 运行期标签切换远端 Unity Regression
 
 2026-12-14，Demo `main` 提交 [`b3b91c9`](https://github.com/gonglei007/GGFramework-Demo/commit/b3b91c9ea3863b1fd7286ac7bb6f7012560945e4) 在一次性 Windows runner 上使用 Unity `6000.7.0f1` 完成回归，**11/11 阶段通过**。[GitHub Actions 运行记录](https://github.com/gonglei007/GGFramework-Demo/actions/runs/49210889709) · [实际 Unity 作业](https://github.com/gonglei007/GGFramework-Demo/actions/runs/49210889709/job/151409379436)

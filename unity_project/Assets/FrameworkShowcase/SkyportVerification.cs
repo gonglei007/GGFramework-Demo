@@ -14,9 +14,9 @@ namespace GGFramework.Demo
             try
             {
                 int index = Array.IndexOf(args, "--showcase-output");
-                if (Application.isBatchMode ||
-                    SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
-                    throw new InvalidOperationException("Skyport capture needs a visible graphical Player.");
+                bool routeOnly = Array.IndexOf(args, "--showcase-route-only") >= 0;
+                if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+                    throw new InvalidOperationException("Skyport capture requires a graphics device.");
                 if (index < 0 || index + 1 >= args.Length) throw new ArgumentException("Expected --showcase-output");
                 string output = args[index + 1];
                 Directory.CreateDirectory(output);
@@ -24,13 +24,28 @@ namespace GGFramework.Demo
                 double deadline = Time.realtimeSinceStartupAsDouble + 8;
                 while (!UnityEngine.Rendering.SplashScreen.isFinished &&
                     Time.realtimeSinceStartupAsDouble < deadline) await Awaitable.NextFrameAsync();
+                if (!UnityEngine.Rendering.SplashScreen.isFinished)
+                    UnityEngine.Rendering.SplashScreen.Stop(UnityEngine.Rendering.SplashScreen.StopBehavior.StopImmediate);
                 Debug.Log($"Skyport ready {Screen.width}x{Screen.height}");
                 for (int i = 0; i < 4; ++i) await Awaitable.NextFrameAsync();
+                FrameworkShowcase target = null;
                 async Task Capture(string name)
                 {
                     await Awaitable.NextFrameAsync();
-                    Debug.Log("Skyport capture " + name);
                     await Awaitable.EndOfFrameAsync();
+                    if (routeOnly)
+                    {
+                        // A hidden Player can skip OnGUI entirely. Drive the same read-only sample
+                        // explicitly in route-only mode. Screenshot mode requires the actual GUI.
+                        double now = Time.realtimeSinceStartupAsDouble;
+                        if (target && target.Diagnostics.Due(now))
+                            target.Diagnostics.Publish(target.CaptureDiagnostics(), now);
+                        else if (!target && diagnostics.Due(now))
+                            diagnostics.Publish(CaptureDiagnostics(), now);
+                        Debug.Log("Skyport route only (no screenshot): " + name);
+                        return;
+                    }
+                    Debug.Log("Skyport capture " + name);
                     var image = ScreenCapture.CaptureScreenshotAsTexture();
                     try
                     {
@@ -43,7 +58,7 @@ namespace GGFramework.Demo
                                 high = Mathf.Max(high, sample);
                             }
                         if (high - low < .2f)
-                            throw new InvalidDataException("Blank " + name + " frame. Run a visible D3D11 Player.");
+                            throw new InvalidDataException("Blank " + name + " frame. Check the Player graphics output.");
                         File.WriteAllBytes(Path.Combine(output, name + ".png"), image.EncodeToPNG());
                     }
                     finally { Destroy(image); }
@@ -52,14 +67,18 @@ namespace GGFramework.Demo
                 await Capture("departure");
                 tools = true;
                 await Capture("tools");
+                diagnostics.Show();
+                await Capture("diagnostics-startup");
+                if (!diagnostics.Sample.Startup) throw new InvalidOperationException("Missing startup diagnostics");
+                diagnostics.Close();
                 tools = false;
                 var request = new Request(Mode.Normal);
                 var result = await Begin(request);
                 if (result.State != GGFramework.GGClient.Startup.StartupState.Succeeded)
                     throw new InvalidOperationException("Failed to start", result.Error);
                 entering = true;
-                var lobby = await EnterLobbyAsync(request, result);
-                await lobby.VerifyHarborAsync(Capture);
+                target = await EnterLobbyAsync(request, result);
+                await target.VerifyHarborAsync(Capture);
                 Debug.Log("PASS Skyport handoff, route order, module return and single reward");
                 Application.Quit(0);
             }
@@ -138,6 +157,11 @@ namespace GGFramework.Demo
             await capture("inventory");
             InspectSupply(cargo[0]);
             await capture("details");
+            Diagnostics.Show();
+            await capture("diagnostics-stack");
+            if (Diagnostics.Sample.WindowOwner != "Inventory" || Diagnostics.Sample.Pages != "Home → Inventory")
+                throw new InvalidOperationException("Inventory ownership not visible");
+            Diagnostics.Close();
             LeavePack();
             if (WindowShowing || CurrentPage.Name != "Home" || packIcons.Count != 0)
                 throw new InvalidOperationException("Inventory page leaked");
@@ -157,8 +181,21 @@ namespace GGFramework.Demo
             var pending = TravelAsync(Training);
             await WaitUntilReady(() => PendingLoad?.Paused == true);
             await capture("crossing");
+            Diagnostics.Show();
+            await capture("diagnostics-crossing");
+            if (Diagnostics.Sample.ActiveAssets != 5 || Diagnostics.Sample.PendingAssets != 2 ||
+                Diagnostics.Sample.Badge != 5) throw new InvalidOperationException("Invalid transition snapshot");
+            Diagnostics.ToggleFreeze();
             CancelTravel();
             await pending;
+            if (Diagnostics.Sample.PendingAssets != 2 || CaptureDiagnostics().PendingAssets != 0)
+                throw new InvalidOperationException("Frozen sample affected scene rollback");
+            Diagnostics.ToggleFreeze();
+            await capture("diagnostics-rollback");
+            if (Diagnostics.Sample.PendingAssets != 0 || Diagnostics.Sample.Badge != 4)
+                throw new InvalidOperationException("Live sampling did not resume");
+            Diagnostics.Close();
+            Debug.Log("PASS Diagnostics startup, inventory window, scene owners, freeze and resume");
             if (first != ActiveLoad || first.Holds != 5 || PendingLoad != null || rooms.IsSwitching)
                 throw new InvalidOperationException("Canceled crossing lost committed room");
             await TravelAsync(Training,true);
@@ -184,6 +221,10 @@ namespace GGFramework.Demo
 
         private async Task VerifyPacking(Func<string, Task> capture)
         {
+            await WaitUntilReady(() => ShopPending == 0);
+            // The default I4-03 release now hands V2 to the lobby. Select V1 for the 20-coin purchase.
+            if (Catalog.Version != "V2" || Catalog.Get("kit").Price != 65 || !LoadCatalog("V1"))
+                throw new InvalidOperationException("Expected the v2 shop handoff before testing V1");
             await WaitUntilReady(() => ShopPending == 0);
             var tonic = Catalog.Get("kit");
             if (!TryPack(tonic) || remaining != 180 || !LoadCatalog("V2"))

@@ -34,18 +34,24 @@ namespace GGFramework.Demo
             }
         }
 
-        private void DrawRange(Rect a)
+        // Entry can be covered by diagnostics or running without GUI repaints.
+        private void PrepareRange()
         {
             EnsureRecipes();
+            if (effectCatalog == null) return;
+            if (armed == null && equipped != null)
+                foreach (var recipe in effectCatalog.Recipes)
+                    if (recipe.Id == equipped.Effect) armed = recipe;
+            armed ??= effectCatalog.Recipes[0];
+        }
+
+        private void DrawRange(Rect a)
+        {
             if (effectCatalog == null)
             {
                 sky.Text(a, effectCatalogError, 17, Paper, true);
                 return;
             }
-            if (armed == null && equipped != null)
-                foreach (var recipe in effectCatalog.Recipes)
-                    if (recipe.Id == equipped.Effect) armed = recipe;
-            armed ??= effectCatalog.Recipes[0];
             bool narrow = sky.Tall;
             float width = narrow ? a.width : Mathf.Min(370,a.width*.32f);
             var rail = narrow ? new Rect(a.x,a.yMax-310,width,310) : new Rect(a.xMax-width,a.y,width,a.height);

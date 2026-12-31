@@ -13,6 +13,7 @@ namespace GGFramework.Demo
         {
             SelectShowcaseTab(tab);
             immersive = HasDestination;
+            if (tab == EffectsTab) PrepareRange();
         }
 
         private void DrawDestination()

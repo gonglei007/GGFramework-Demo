@@ -4,6 +4,8 @@
 
 [![云海航线启动页，选择离线探索或联机探索](documents/images/skyport/departure.png)](#快速开始)
 
+想先玩一局？从默认启动页选择 **离线探索 → 晴空港 → [星轨挑战](documents/star-flight.md)**，在 20 秒内点击 5 次移动航标。通关后查看结算，解锁下一关，重玩挑战最高分。
+
 选择探索模式，启程前往晴空港。依次点亮灯塔、观星台和飞艇，领取一枚金币，再点金币查看 Core 事件记录。[打开体验指南](documents/showcase-guide.md)
 
 先在 **角色背包** 查看当前装备，或从底栏进入[空港补给站](documents/config-shop.md)切换货架、试购补给，或前往[星辉试射场](documents/effects-showcase.md)点击靶心，体验冲击波与镜头震动。选择右上角的 **开发者工具** 可查看图标批次、对象复用和操作记录。

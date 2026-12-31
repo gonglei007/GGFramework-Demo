@@ -7,11 +7,11 @@ namespace GGFramework.Demo
     internal struct RuntimeSnapshot
     {
         internal bool Startup, Switching, Busy, RetryAvailable, Dialog;
-        internal string Phase, State, Entry, Scene, Route, Socket, Pages, Top, WindowOwner;
+        internal string Phase, State, Entry, Scene, Route, Socket, Pages, Top, WindowOwner, StarOwner;
         internal int Started, Total, Session, Badge, Account, Page, Room, Candidate, ActiveAssets,
             PendingAssets, Preloaded, Local, Shop, Effects, LobbyShared, LobbyExclusive, RoomShared,
             HttpId, HttpStatus, BusinessCode, ManualRetries, ProfileRetries, OnlineRetries,
-            SocketRetries, RetryLimit, UpdateRetries;
+            SocketRetries, RetryLimit, UpdateRetries, StarAssets;
     }
 
     // One instance per host. No static registry, polling coroutine, event binding or history.
@@ -144,6 +144,7 @@ namespace GGFramework.Demo
             Row("HTTP 提示", s.Dialog ? "等待处理" : "无");
             Row("页面资源持有", $"专属卡片 × {s.Page}");
             Row("页面持有者", s.Page > 0 ? "Page/" + s.Top : "—");
+            Row("星轨结算 / 目标", $"{s.StarOwner ?? "未显示"} / 持有 × {s.StarAssets}");
             GUI.EndScrollView();
         }
     }

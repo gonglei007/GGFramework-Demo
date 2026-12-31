@@ -126,6 +126,8 @@ namespace GGFramework.Demo
             CreateUI<PackagedUIPage>("Home", PackagedUISystem.UILayer.Page, viewTemplates.transform);
             CreateUI<PackagedUIPage>("Inventory", PackagedUISystem.UILayer.Page, viewTemplates.transform);
             window = CreateUI<PackagedUIWindow>("Details", PackagedUISystem.UILayer.Window, viewTemplates.transform);
+            settlement = CreateUI<StarResultWindow>(StarResultWindow.Key, PackagedUISystem.UILayer.Window, viewTemplates.transform);
+            scope.Defer("Star flight", LeaveFlight);
             Destroy(viewTemplates);
             Ui.PresentPage("Home");
 
@@ -162,6 +164,7 @@ namespace GGFramework.Demo
         private void Update()
         {
             if (disposed || runtime.State != ClientState.Running) return;
+            TickFlight(Time.unscaledDeltaTime);
             memory?.Tick(Time.realtimeSinceStartupAsDouble);
             Machine.Update(Time.deltaTime);
             UpdateShowcaseSocket();

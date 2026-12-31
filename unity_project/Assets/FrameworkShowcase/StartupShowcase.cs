@@ -645,6 +645,7 @@ namespace GGFramework.Demo
             lobby.VerifyOfflineResume(message => rows.Add("PASS: " + message));
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             await lobby.VerifyLocalFaultsAsync(message => rows.Add("PASS: " + message));
+            await lobby.VerifyStarFlightAsync(message => rows.Add("PASS: " + message));
 #endif
             Require(ReferenceEquals(lobby.StartupData, normal.Published) && !lobby.StartupData.IsDisposed &&
                 lobby.StartupData.Text == "GGFramework hot update payload v2",

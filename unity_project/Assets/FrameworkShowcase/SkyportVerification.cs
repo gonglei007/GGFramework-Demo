@@ -92,6 +92,9 @@ namespace GGFramework.Demo
         {
             if (StartupData == null || selected != 0) throw new InvalidOperationException("Missing lobby handoff");
             await capture("harbor");
+#if DEVELOPMENT_BUILD
+            await VerifyStarFlightAsync(label => Debug.Log("PASS: " + label), capture);
+#endif
             int before = Coins;
             if (LightBeacon(1) || ClaimFlight() || !LightBeacon(0) || LightBeacon(0))
                 throw new InvalidOperationException("Invalid route order");

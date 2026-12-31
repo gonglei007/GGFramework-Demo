@@ -62,7 +62,7 @@ class ShowcaseEvidenceTests(unittest.TestCase):
         installed = json.loads(path.read_text(encoding="utf-8"))
         fallback = coroutine_profile(json.loads(path.read_text(encoding="utf-8")))
         self.assertEqual(tuple(s["name"] for s in fallback["stages"]), STAGES)
-        for contract, backend, total in ((installed, "CsAsync", 167), (fallback, "Coroutine", 161)):
+        for contract, backend, total in ((installed, "CsAsync", 183), (fallback, "Coroutine", 177)):
             stages = {s["name"]: s for s in contract["stages"]}
             for host in ("editor", "player"):
                 report = stages[host + "-startup"]["reports"][0]
@@ -77,11 +77,12 @@ class ShowcaseEvidenceTests(unittest.TestCase):
                 self.assertIn(f"Preload {backend} delivers all five lobby resources", required)
                 self.assertEqual(12, len([r for r in required if r.startswith("Preload ")]))
                 self.assertEqual(12, len([r for r in required if r.startswith("Fault panel ")]))
+                self.assertEqual(16, len([r for r in required if r.startswith("Star flight ")]))
                 self.assertEqual(6, len([r for r in required if r.startswith("Diagnostics ")]))
                 rows = ["PASS: " + name for name in required]
                 check_startup(rows, required)
                 for row in rows:
-                    if row.startswith(("PASS: Preload ", "PASS: Room ", "PASS: Tasks ", "PASS: Update ", "PASS: Diagnostics ", "PASS: Fault panel ")):
+                    if row.startswith(("PASS: Preload ", "PASS: Room ", "PASS: Tasks ", "PASS: Update ", "PASS: Diagnostics ", "PASS: Fault panel ", "PASS: Star flight ")):
                         with self.assertRaises(ValueError):
                             check_startup([x for x in rows if x != row], required)
                 shop = stages[host + "-smoke"]["reports"][0]["required"]

@@ -46,6 +46,7 @@ namespace GGFramework.Demo
                     if (Diagnostics.Due(now)) Diagnostics.Publish(CaptureDiagnostics(), now);
                     Diagnostics.Draw(sky, this);
                 }
+                else if (Flying) DrawFlight();
                 else if (packOpen) DrawPack();
                 else if (selected == 0) DrawHarbor();
                 else if (immersive) DrawDestination();

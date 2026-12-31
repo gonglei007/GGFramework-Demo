@@ -1,0 +1,8 @@
+{
+  "version": "1",
+  "items": [
+    { "id": "dawn", "title": "晨星浅湾", "icon": "Star",    "goal": 5,  "seconds": 20, "speed": 0.72, "radius": 50 },
+    { "id": "reef", "title": "水晶暗礁", "icon": "Crystal", "goal": 8,  "seconds": 18, "speed": 1.06, "radius": 45 },
+    { "id": "gate", "title": "风暴之门", "icon": "Shield",  "goal": 11, "seconds": 16, "speed": 1.35, "radius": 41 }
+  ]
+}

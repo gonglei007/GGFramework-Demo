@@ -84,6 +84,7 @@ namespace GGFramework.Demo
             changingAccount = true;
             try
             {
+                LeaveFlight();
                 rooms.Cancel();
                 if (online != null) CloseShowcaseSocket();
                 if (AuthSignedIn) await authSession.LogoutAsync();

@@ -42,7 +42,7 @@ namespace GGFramework.Demo
 
             return new RuntimeSnapshot
             {
-                Phase = changingAccount ? "切换账号" : rooms.IsSwitching ? "场景切换" :
+                Phase = Flying ? "星轨挑战 · " + flight : changingAccount ? "切换账号" : rooms.IsSwitching ? "场景切换" :
                     Restoring ? "联机恢复" : recovery.IsRecovering ? "资料恢复" : AuthBusy ? "认证请求" : "大厅运行期",
                 State = runtime.State.ToString(), Started = runtime.StartedCount, Total = runtime.ModuleCount,
                 Entry = StartupData == null ? "独立大厅" : StartupSession == null ? "离线启动" : "联机启动",
@@ -65,6 +65,8 @@ namespace GGFramework.Demo
                 Socket = online?.WaitingToReconnect == true || socketRetryAt >= 0 ? "等待重连" :
                     SocketConnected ? "已连接" : socketWanted ? "正在连接" : "未连接",
                 SocketRetries = socketWanted && online == null ? socketRetries : 0,
+                StarAssets = TargetHolds,
+                StarOwner = settlement && settlement.IsShowing() ? settlement.Parent?.Name : null,
                 Pages = stack, Top = top, WindowOwner = WindowShowing ? window.Parent?.Name : null
             };
         }

@@ -58,14 +58,19 @@ namespace GGFramework.Demo
             sky.Text(new Rect(x-4, y+23, 346, 94), "晴空港", 72, Paper, false, true);
             Line(new Vector2(x,y+127), new Vector2(x+265,y+127), Alpha(Gold,.7f));
             sky.Text(new Rect(x, y+143, 355, 40), $"航标巡游     {lights} / 3", 23, Paper, false, true);
-            string next = claimed ? "巡游完成，金币已到账" : lights < 3 ? $"点击发光的航标 · {stops[lights]}" :
-                subscribed ? "三座航标已点亮" : "在 Core 页面恢复金币订阅后领取";
-            sky.Text(new Rect(x, y+184, 365, 34), next, 18, Paper);
-            if (lights == 3 && !claimed && sky.Action(new Rect(x, y+232, 273, 54),
-                subscribed ? "领取  1  金币" : "打开 Core", true))
+            if (lights < 3 || claimed)
+                sky.Text(new Rect(x, y+184, 365, 34), claimed ? "巡游完成，金币已到账" :
+                    $"点击发光的航标 · {stops[lights]}", 18, Paper);
+            else if (sky.Action(new Rect(x, y+181, 273, 42),
+                subscribed ? "领取  1  金币" : "打开 Core 恢复金币订阅"))
             {
                 if (!subscribed) SelectShowcaseTab(1);
                 else ClaimFlight();
+                return;
+            }
+            if (sky.Action(new Rect(x, y+232, 273, 54), "星轨挑战", true))
+            {
+                OpenStarMap();
                 return;
             }
             DrawBeacons();

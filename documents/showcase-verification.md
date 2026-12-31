@@ -2,6 +2,31 @@
 
 2026-12-22 [热更新本地预览回归](hot-release.md) 通过 EditMode 267 项、Editor 冒烟 151 项和 Windows Player 冒烟 150 项。两个冒烟报告均含 11 项新增检查。
 
+## I6-01 星轨挑战
+
+2026-12-31，Unity 6000.7.0f1，[Demo fff7587](https://github.com/gonglei007/GGFramework-Demo/commit/fff7587ea07eae74e34a87c67a628ac0a8bead22)。从独立克隆测试默认离线启动，按锁文件核对 Git 对象后通过本机镜像导入，包清单和锁文件未变。[玩法和配置](star-flight.md) · [断言代码](../unity_project/Assets/FrameworkShowcase/StarFlightVerification.cs)
+
+本地桌面回归通过 11/11 阶段，Edit Mode 351/351、Play Mode 15/15，工具测试 105/105。Editor 生命周期 3 轮各 44 项，Windows 开发版生命周期 44 项、UGUI 14 项。
+
+| 报告 | Editor | Windows 开发版 |
+| --- | ---: | ---: |
+| 冒烟 | 297 | 296 |
+| 启动与运行期 | 183/183 | 183/183 |
+| 其中 `Star flight` | 16/16 | 16/16 |
+
+两端分别按断言名称核对。以下 16 项均计入启动报告。
+
+| 序号 | 通过条件 |
+| --- | --- |
+| 1–4 | 默认大厅显示三关且锁住未达成的关卡。拒绝非法目标数。取消后迟到加载不能覆盖新一局或多持有目标。打开诊断暂停计时、阻止点击且持有数不变。 |
+| 5–8 | 点空扣 1 秒且不得分。超时显示当前页面所属的 GGUI 结算，不写档且持有归零。重试关闭结算并重置本局。命中圆心得 150 分，GGRendering 脉冲生效且 GGAudio 接受播放请求。 |
+| 9–12 | 胜利只结算一次并释放图标与音频。重新读取存档只解锁下一关。第二关载入正确的目标与规则。第三关达标后有成绩和结算。 |
+| 13–16 | 返回晴空港关闭窗口并清空持有。低分重玩保留最高分和后续关卡记录。中途退出释放作用域且无结算。损坏的存档保留原文并阻止开局。 |
+
+Windows 启动阶段使用 `-nographics`。同一构建另跑 D3D11 的 `--showcase-skyport --showcase-route-only`，闯关 16 项和原有航标顺序、模块往返、单次奖励检查均通过。隐藏窗口和批处理取图在启动页检测到空白帧，未采纳截图。回归驱动同一命中判定，未验证实际鼠标操作、可见画面或扬声器输出。
+
+本轮使用临时存档完成同进程重读，I6-02 的跨进程读档、联机中断续玩、换号与多轮清理仍待验。未运行 Android、无 CsAsync 组合或远端 Actions。
+
 ## I5-02 故障注入
 
 2026-12-31，Unity 6000.7.0f1，[Demo 116e17a](https://github.com/gonglei007/GGFramework-Demo/commit/116e17a80d552b38a30cf730529a0e6c40a9c570)，独立克隆。依照 UPM 锁文件核对 Git 对象，使用进程内配置的本机镜像导入。包清单和锁文件未变。[面板操作](runtime-diagnostics.md#开发版故障演练) · [测试代码](../unity_project/Assets/FrameworkShowcase/RuntimeFaultVerification.cs)

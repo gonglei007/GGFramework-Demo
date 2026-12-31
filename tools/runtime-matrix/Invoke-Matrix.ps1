@@ -8,6 +8,10 @@ param(
     [ValidateSet('Win64','Android')][string[]]$Targets=@('Win64','Android')
 )
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/../ci/RunnerStorage.ps1"
+$storage=Get-RunnerStorage
+$priorStorage=Enter-RegressionStorage $storage
+try {
 $work=[IO.Path]::GetFullPath($OutputRoot)
 if (Test-Path -LiteralPath $work) {throw 'Choose a fresh output folder'}
 if (!(Test-Path $UnityEditor) -or !(Test-Path $Python)) {throw 'Missing editor or Python'}
@@ -58,4 +62,7 @@ foreach ($mode in $Modes) {
         & $Python -B "$PSScriptRoot/run.py" $project @check
         if ($LASTEXITCODE) {throw "Verification failed $mode $target"}
     }
+}
+} finally {
+    Exit-RegressionStorage $priorStorage
 }

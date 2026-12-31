@@ -8,6 +8,10 @@ param(
     [ValidateRange(60,3600)][int]$ProcessTimeoutSeconds=1800
 )
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/RunnerStorage.ps1"
+$storage=Get-RunnerStorage
+$priorStorage=Enter-RegressionStorage $storage
+try {
 $repo=(Resolve-Path -LiteralPath $RepositoryRoot).Path
 if (!$UnityEditor) {$UnityEditor='C:/Program Files/Unity/Hub/Editor/6000.7.0f1/Editor/Unity.exe'}
 if (!(Test-Path -LiteralPath $UnityEditor)) {throw 'Unity 6000.7.0f1 editor is required'}
@@ -176,3 +180,6 @@ if ($env:GITHUB_STEP_SUMMARY) {
 }
 if ($failure) {throw $failure}
 Write-Output "Regression passed; public evidence: $public"
+} finally {
+    Exit-RegressionStorage $priorStorage
+}

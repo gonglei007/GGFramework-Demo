@@ -7,6 +7,10 @@ param(
     [string]$UnityEditor=$env:GGFRAMEWORK_UNITY_EDITOR
 )
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/RunnerStorage.ps1"
+$storage=Get-RunnerStorage
+$priorStorage=Enter-RegressionStorage $storage
+try {
 . "$PSScriptRoot/RegressionProcess.ps1"
 $project=(Resolve-Path -LiteralPath $ProjectPath).Path
 $lock=Join-Path $project 'Packages/packages-lock.json'
@@ -71,4 +75,7 @@ for ($attempt=1; $attempt -le 3; $attempt++) {
     Copy-Item -LiteralPath $upm -Destination (Join-Path $LogDirectory "upm-$Target-$attempt.log")
     Write-Warning 'Transient Git failure while importing missing packages. Retrying import only.'
     Start-Sleep -Seconds (10*$attempt)
+}
+} finally {
+    Exit-RegressionStorage $priorStorage
 }

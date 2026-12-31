@@ -120,7 +120,11 @@ Demo 的 [首次联调](https://github.com/gonglei007/GGFramework-Demo/actions/r
   -PythonExecutable 'C:/Python312/python.exe'
 ```
 
-可在用户主目录创建 `.ggci-location.json`，例如 `{"runnerRoot":"E:/GG67CI","cleanupAfterArchive":true}`。准备好真实目录 `E:/GG67CI`、`upm-cache` 和权限受限的 `archives` 子目录后，用 `-ShowPaths` 核对。显式 `-RunnerRoot` 和 `-UpmCacheRoot` 优先。配置的磁盘不可用时启动器会报错，不会回退到系统盘。
+可在用户主目录创建 `.ggci-location.json`，例如 `{"runnerRoot":"E:/GG67CI","cleanupAfterArchive":true}`。准备好真实目录 `E:/GG67CI`、`upm-cache` 和权限受限的 `archives` 子目录后，用 `-ShowPaths` 核对。本机配置优先于显式 `-RunnerRoot` 和 `-UpmCacheRoot`，旧命令也会使用相同的归档目录。配置的磁盘不可用时启动器会报错，不会回退到系统盘。
+
+所有仓库都应从当前 Demo 主线启动一次性 runner，包括按提交、按 RunId、重跑和使用本地种子的情况。旧检出中的启动器可能不认识配置文件。Demo 在 Unity 导入前检查本次运行编号、尝试序号、实际映射、临时目录、UPM、Gradle 和归档路径，发现冲突会停止。不要从历史检出启动 runner。
+
+Gradle 默认使用根目录下的 `gradle`，也可在同一配置文件中添加 `"gradleUserHome":"E:/Cache/gradle"` 复用同盘的现有目录。直接运行本地导入、桌面、协程、Android 和运行时矩阵脚本时，共享缓存和临时目录同样遵循配置，脚本结束后恢复调用进程的环境。Android 临时检出跟随根目录。手动指定的项目和报告位置由调用者管理，请将本地检出和输出放在配置盘。自动拉取 GitHub 证据并清理实例只适用于一次性 runner。
 
 开启清理后，仅在配置的根目录中处理本次启动的实例。一次性 runner 退出、注销并释放盘符，且工作流成功后，启动器从 GitHub 取回对应尝试的原始证据 ZIP，核对大小和 SHA-256。随后压缩工作区，跳过可再生的 runner 工具、Actions 工具、Unity Library 和 Git 对象缓存。归档按文件逐一核验，整包 SHA-256 写入同名 `.sha256` 文件。原始 ZIP 缺失、归档校验失败、目录仍有注册凭据或盘符占用时保留工作区。私有工作区归档可能包含本地路径和诊断信息，不得公开发布。历史迁移使用 `Save-RunnerWorkspace.ps1 -Full` 全量备份，只有显式加上 `-Cleanup` 才移除原目录。
 
@@ -138,7 +142,7 @@ Windows 启动器在注册前通过 `subst` 将本次实例映射到空闲盘符
 
 ### 自定义目录
 
-已有的 `-RunnerRoot` 用法继续生效，缓存默认跟随根目录。传入 `-UpmCacheRoot` 可单独指定缓存，两项也可组合。显式路径由操作者选择，不限制磁盘类型。下例可以在启动命令中复用同一组参数。
+未配置本机策略时，已有的 `-RunnerRoot` 用法继续生效，缓存默认跟随根目录。传入 `-UpmCacheRoot` 可单独指定缓存，两项也可组合。显式路径由操作者选择，不限制磁盘类型。下例可以在启动命令中复用同一组参数。
 
 ```powershell
 $paths = @{ RunnerRoot = 'X:/GGCI'; UpmCacheRoot = 'Y:/Unity Cache' }

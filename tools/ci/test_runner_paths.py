@@ -239,8 +239,40 @@ class RunnerPaths(unittest.TestCase):
         (root / 'archives').mkdir(parents=True)
         (root / 'upm-cache').mkdir()
         self.assertEqual(self.preview(media='unavailable'), (root, root / 'upm-cache'))
-        custom = self.base / 'explicit'
-        self.assertEqual(self.preview("-RunnerRoot './explicit'"), (custom, custom / 'upm-cache'))
+        for args in ("-RunnerRoot './explicit'", "-UpmCacheRoot './cache'",
+                     "-RunnerRoot './explicit' -UpmCacheRoot './cache'"):
+            self.assertEqual(self.preview(args), (root, root / 'upm-cache'))
+        (root / 'archives').rmdir()
+        self.preview("-RunnerRoot './explicit'", fail=True)
+
+    def test_manual_storage_and_environment_restoration(self):
+        root = self.base / 'ci storage'
+        (root / 'upm-cache').mkdir(parents=True)
+        (root / 'archives').mkdir()
+        gradle = self.base / 'gradle home'
+        gradle.mkdir()
+        (self.base / '.ggci-location.json').write_text(json.dumps(dict(
+            runnerRoot=str(root), cleanupAfterArchive=True, gradleUserHome=str(gradle))))
+        command = r"""
+        $ErrorActionPreference='Stop'
+        . (Join-Path (Split-Path $env:LAUNCHER) 'RunnerStorage.ps1')
+        $policy=Get-RunnerStorage
+        $old=Enter-RegressionStorage $policy
+        try {
+            if ($policy.ArchiveRoot -ne (Join-Path $HOME 'ci storage/archives') -or
+                $env:UPM_CACHE_ROOT -ne (Join-Path $HOME 'ci storage/upm-cache') -or
+                $env:GRADLE_USER_HOME -ne (Join-Path $HOME 'gradle home') -or
+                $env:TEMP -ne (Join-Path $HOME 'ci storage/host-temp') -or $env:TEMP -ne $env:TMP) {
+                throw 'Unexpected storage'
+            }
+        } finally {Exit-RegressionStorage $old}
+        if ($env:UPM_CACHE_ROOT -ne 'stale' -or $env:GRADLE_USER_HOME -ne 'old') {throw 'Environment leaked'}
+        """
+        subprocess.run(['pwsh', '-NoProfile', '-NonInteractive', '-Command', command],
+                       env={**os.environ, 'LAUNCHER': str(LAUNCHER), 'GITHUB_ACTIONS': 'false',
+                            'HOME': str(self.base), 'USERPROFILE': str(self.base),
+                            'UPM_CACHE_ROOT': 'stale', 'GRADLE_USER_HOME': 'old'},
+                       cwd=self.base, check=True, timeout=30)
 
     def test_custom_root_does_not_require_storage_cmdlets(self):
         root = self.base / 'work area'
@@ -253,6 +285,41 @@ class RunnerPaths(unittest.TestCase):
         root = self.base / folder
         self.assertEqual(self.preview(f"-RunnerRoot './{folder}'"), (root, root / 'upm-cache'))
         self.assertFalse(root.exists())
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows drive mappings')
+    def test_job_validates_mapping_and_archive_before_import(self):
+        first = self.base / '123-2-123456abcdef'
+        (first / 'work').mkdir(parents=True)
+        command = r"""
+        $ErrorActionPreference='Stop'
+        . (Join-Path (Split-Path $env:LAUNCHER) 'RunnerWorkspace.ps1')
+        . (Join-Path (Split-Path $env:LAUNCHER) 'RunnerStorage.ps1')
+        $policy=[pscustomobject]@{RunnerRoot=(Split-Path $env:FIRST);UpmCacheRoot='cache';GradleUserHome='gradle';ArchiveRoot='archive'}
+        Invoke-WithRunnerWorkspace $env:FIRST {
+            param($paths)
+            $env:GITHUB_ACTIONS='true'
+            $env:GITHUB_RUN_ID='123'
+            $env:GITHUB_RUN_ATTEMPT='2'
+            $env:GITHUB_WORKSPACE=Join-Path $paths.Work 'demo/demo'
+            $env:RUNNER_TEMP=Join-Path $paths.Work '_temp'
+            $env:TEMP=$env:TMP=$paths.HostTemp
+            $env:GGFRAMEWORK_ARCHIVE_ROOT='archive'
+            $env:UPM_CACHE_ROOT='cache'
+            $env:GRADLE_USER_HOME='gradle'
+            Enter-RegressionStorage $policy
+            foreach ($name in 'GGFRAMEWORK_ARCHIVE_ROOT','UPM_CACHE_ROOT','GRADLE_USER_HOME','TEMP','GITHUB_RUN_ATTEMPT','RUNNER_TEMP') {
+                $old=[Environment]::GetEnvironmentVariable($name)
+                [Environment]::SetEnvironmentVariable($name,'wrong')
+                $failed=$false
+                try {Enter-RegressionStorage $policy} catch {$failed=$true}
+                if (!$failed) {throw "Accepted invalid $name"}
+                [Environment]::SetEnvironmentVariable($name,$old)
+            }
+        }
+        """
+        subprocess.run(['pwsh', '-NoProfile', '-NonInteractive', '-Command', command],
+                       env={**os.environ, 'LAUNCHER': str(LAUNCHER), 'FIRST': str(first)},
+                       check=True, timeout=30)
 
     @unittest.skipUnless(os.name == 'nt', 'Windows drive mappings')
     def test_concurrent_workspaces_and_failure_cleanup(self):

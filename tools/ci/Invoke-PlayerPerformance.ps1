@@ -6,6 +6,10 @@ param(
     [string]$PythonExecutable=$env:GGFRAMEWORK_PYTHON
 )
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/RunnerStorage.ps1"
+$storage=Get-RunnerStorage
+$priorStorage=Enter-RegressionStorage $storage
+try {
 $repo=(Resolve-Path -LiteralPath $RepositoryRoot).Path
 $player=Join-Path $repo 'unity_project/output/showcase/GGFrameworkDemo.exe'
 if (!(Test-Path -LiteralPath $player) -or !(Test-Path -LiteralPath "$repo/unity_project/output/showcase/MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll")) {
@@ -36,4 +40,7 @@ try {
     Copy-Item -LiteralPath $raw -Destination "$public/performance.json"
 } finally {
     $env:GG_PERFORMANCE_REVISION=$previous
+}
+} finally {
+    Exit-RegressionStorage $priorStorage
 }

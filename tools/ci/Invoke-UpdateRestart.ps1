@@ -6,6 +6,10 @@ param(
     [Parameter(Mandatory)][ValidateSet('CsAsync','Coroutine')][string]$Backend
 )
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/RunnerStorage.ps1"
+$storage=Get-RunnerStorage
+$priorStorage=Enter-RegressionStorage $storage
+try {
 $player = (Resolve-Path -LiteralPath "$RepositoryRoot/unity_project/output/showcase/GGFrameworkDemo.exe").Path
 $folder = [IO.Path]::GetFullPath($OutputRoot)
 if (Test-Path -LiteralPath $folder) { throw 'Restart verification requires a fresh directory' }
@@ -25,4 +29,7 @@ foreach ($phase in 'interrupt','resume') {
     $line = (Get-Content -LiteralPath "$folder/$phase.txt" -Raw).Trim()
     if ($line -cne $expected) { throw "Unexpected restart evidence: $line" }
     Write-Output "Player $($process.Id) $line"
+}
+} finally {
+    Exit-RegressionStorage $priorStorage
 }

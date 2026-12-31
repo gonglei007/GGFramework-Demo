@@ -55,34 +55,25 @@ function Get-DefaultRunnerRoot([bool]$CheckDefaultCache) {
     throw 'No verified SSD in the user profile or LOCALAPPDATA. Specify -RunnerRoot on a trusted local drive.'
 }
 
-# A local preference must not change the defaults for other contributors.
-$preference=Join-Path $HOME '.ggci-location.json'
-$policy=$null
-if (Test-Path -LiteralPath $preference -PathType Leaf) {
-    $policy=Get-Content -LiteralPath $preference -Raw | ConvertFrom-Json
-    if (!$RunnerRoot) {
-        if (![IO.Path]::IsPathFullyQualified([string]$policy.runnerRoot) -or
-            !(Test-Path -LiteralPath $policy.runnerRoot -PathType Container)) {
-            throw 'Configured runner disk unavailable. Check .ggci-location.json or use -RunnerRoot.'
-        }
-        $RunnerRoot=$policy.runnerRoot
+# Resolve both explicit and implicit invocations through the same workstation policy.
+. "$PSScriptRoot/RunnerStorage.ps1"
+$policy=Get-RunnerStorage
+if ($policy) {
+    if ($RunnerRoot -or $UpmCacheRoot) {
+        Write-Verbose '.ggci-location.json takes precedence over -RunnerRoot and -UpmCacheRoot.'
     }
-}
-$root=if ($RunnerRoot) {$PSCmdlet.GetUnresolvedProviderPathFromPSPath($RunnerRoot)} else {Get-DefaultRunnerRoot -CheckDefaultCache (!$UpmCacheRoot)}
-$upmCache=if ($UpmCacheRoot) {$PSCmdlet.GetUnresolvedProviderPathFromPSPath($UpmCacheRoot)} else {Join-Path $root 'upm-cache'}
-$archiveRoot=$null
-if ($policy -and $policy.cleanupAfterArchive -eq $true -and $root -eq $policy.runnerRoot) {
-    $archiveRoot=Join-Path $root 'archives'
-    foreach ($dir in @($root,$archiveRoot,$upmCache)) {
-        if (!(Test-Path -LiteralPath $dir -PathType Container) -or (Get-Item -LiteralPath $dir).LinkTarget) {
-            throw "Configured runner storage missing or redirected: $dir"
-        }
-    }
+    $root=$policy.RunnerRoot
+    $upmCache=$policy.UpmCacheRoot
+    $archiveRoot=$policy.ArchiveRoot
+} else {
+    $root=if ($RunnerRoot) {$PSCmdlet.GetUnresolvedProviderPathFromPSPath($RunnerRoot)} else {Get-DefaultRunnerRoot -CheckDefaultCache (!$UpmCacheRoot)}
+    $upmCache=if ($UpmCacheRoot) {$PSCmdlet.GetUnresolvedProviderPathFromPSPath($UpmCacheRoot)} else {Join-Path $root 'upm-cache'}
+    $archiveRoot=$null
 }
 if ($PSCmdlet.ParameterSetName -eq 'Preview') {
     $preview=Get-RunnerWorkspacePaths '?:'
     [pscustomobject]@{RunnerRoot=$root;UpmCacheRoot=$upmCache;Work=$preview.Work;
-        HostTemp=$preview.HostTemp;UnityProbeLength=$preview.UnityProbeLength;ArchiveRoot=$archiveRoot}
+        HostTemp=$preview.HostTemp;UnityProbeLength=$preview.UnityProbeLength;ArchiveRoot=$archiveRoot;GradleUserHome=$policy.GradleUserHome}
     return
 }
 
@@ -155,6 +146,8 @@ Invoke-WithRunnerWorkspace $instance {
     $oldPython=$env:GGFRAMEWORK_PYTHON
     $oldTemp=$env:TEMP
     $oldTmp=$env:TMP
+    $oldGradle=$env:GRADLE_USER_HOME
+    $oldArchive=$env:GGFRAMEWORK_ARCHIVE_ROOT
     $oldUpm=$env:UPM_CACHE_ROOT
     Push-Location $instance
     try {
@@ -168,6 +161,12 @@ Invoke-WithRunnerWorkspace $instance {
         $env:GGFRAMEWORK_PYTHON=$PythonExecutable
         $env:TEMP=$hostTemp
         $env:TMP=$hostTemp
+        if ($policy) {
+            $env:GRADLE_USER_HOME=$policy.GradleUserHome
+            $env:GGFRAMEWORK_ARCHIVE_ROOT=$archiveRoot
+            Write-Output "GRADLE_USER_HOME: $env:GRADLE_USER_HOME"
+            Write-Output "Archive root: $archiveRoot"
+        }
         $env:UPM_CACHE_ROOT=$upmCache
         Write-Output "Running one trusted CI job: https://github.com/$Repository/actions/runs/$($target.id)"
         $listener=Start-Process -FilePath $env:ComSpec -ArgumentList @('/d','/c','run.cmd --once') -WorkingDirectory $instance -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $instance 'runner.log') -RedirectStandardError (Join-Path $instance 'runner.stderr.log')
@@ -178,6 +177,8 @@ Invoke-WithRunnerWorkspace $instance {
         $env:GGFRAMEWORK_PYTHON=$oldPython
         $env:TEMP=$oldTemp
         $env:TMP=$oldTmp
+        $env:GRADLE_USER_HOME=$oldGradle
+        $env:GGFRAMEWORK_ARCHIVE_ROOT=$oldArchive
         $env:UPM_CACHE_ROOT=$oldUpm
         Pop-Location
         if ($registrationAttempted) {

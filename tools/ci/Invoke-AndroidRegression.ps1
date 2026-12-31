@@ -7,6 +7,10 @@ param(
     [ValidateRange(1,16)][int]$BuildThreads=3
 )
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/RunnerStorage.ps1"
+$storage=Get-RunnerStorage
+$priorStorage=Enter-RegressionStorage $storage
+try {
 $repo=(Resolve-Path "$PSScriptRoot/../..").Path
 $rev=(& git -C $repo rev-parse HEAD).Trim()
 if ($LASTEXITCODE -ne 0 -or ($env:GITHUB_SHA -and $env:GITHUB_SHA -ne $rev)) {throw 'Unexpected checkout'}
@@ -23,6 +27,8 @@ New-Item -ItemType Directory -Path "$output/private","$output/public" | Out-Null
 # Isolate platform settings, the build cache and StreamingAssets from all desktop runs.
 $stageRoot=if ($env:GITHUB_ACTIONS -eq 'true' -and $env:RUNNER_TEMP) {
     $env:RUNNER_TEMP
+} elseif ($storage) {
+    $storage.RunnerRoot
 } else {
     Join-Path $HOME '.ggci'
 }
@@ -71,4 +77,7 @@ try {
 } finally {
     $env:GGF_ANDROID_COMMIT=$envBefore
     $env:BEE_BUILD_THREADS=$previousThreads
+}
+} finally {
+    Exit-RegressionStorage $priorStorage
 }

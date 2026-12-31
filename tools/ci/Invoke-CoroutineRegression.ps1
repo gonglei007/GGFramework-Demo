@@ -5,6 +5,10 @@ param(
     [Parameter(Mandatory)][string]$DesktopOutput
 )
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/RunnerStorage.ps1"
+$storage=Get-RunnerStorage
+$priorStorage=Enter-RegressionStorage $storage
+try {
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $clone = Join-Path $WorkRoot 'demo'
 $profileTool = Join-Path $PSScriptRoot 'csasync_profile.py'
@@ -42,3 +46,6 @@ try {
 if ($LASTEXITCODE) { throw 'Unexpected CsAsync assemblies in fallback build' }
 & "$PSScriptRoot/Invoke-UpdateRestart.ps1" -RepositoryRoot $clone -Backend Coroutine -OutputRoot "$WorkRoot/regression/private/restart"
 Copy-Item -LiteralPath "$WorkRoot/regression/public/results.json" -Destination "$evidence/coroutine-results.json"
+} finally {
+    Exit-RegressionStorage $priorStorage
+}

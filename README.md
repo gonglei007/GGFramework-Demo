@@ -81,15 +81,54 @@ git clone https://github.com/gonglei007/GGFramework-Demo.git
 
 ### 启动与恢复
 
+从 **Play Showcase → 云海航线** 启程。第一次选离线，看大厅如何接手资源、切场失败时如何保留训练场。再从大厅右上角返回启动页，选联机，试一次断线续玩。
+
+<p align="center">
+  <a href="documents/images/ggclient/client-lifecycle.png"><img src="documents/images/ggclient/client-lifecycle.png" width="440" alt="GGClient 客户端全生命周期，从云海航线启动到晴空港闯关、恢复和退出"></a>
+</p>
+
+[高清 PNG](documents/images/ggclient/client-lifecycle.png) · [SVG 源图](documents/images/ggclient/client-lifecycle.svg) · [跟着流程图体验](documents/client-startup-showcase.md#客户端全生命周期)
+
+<details>
+<summary>展开 GGClient 模块依赖、启动时序与运行期资源作用域图</summary>
+
+**模块依赖与职责**　[查看 Demo 使用的包和版本](documents/client-startup-showcase.md#运行期包版本)
+
+<p align="center">
+  <a href="documents/images/ggclient/client-packages.png"><img src="documents/images/ggclient/client-packages.png" width="500" alt="GGClient 模块依赖与职责，启动和运行分别依赖 Core，切场与恢复按需安装"></a>
+</p>
+
+[高清 PNG](documents/images/ggclient/client-packages.png) · [SVG 源图](documents/images/ggclient/client-packages.svg)
+
+**启动时序**　[观察成功交接、失败清理和取消重试](documents/client-startup-showcase.md#启动时序与大厅交接)
+
+<p align="center">
+  <a href="documents/images/ggclient/startup-sequence.png"><img src="documents/images/ggclient/startup-sequence.png" width="500" alt="GGClient 启动时序，逐阶段登记资源、取消重试和一次性交接"></a>
+</p>
+
+[高清 PNG](documents/images/ggclient/startup-sequence.png) · [SVG 源图](documents/images/ggclient/startup-sequence.svg)
+
+**运行期资源作用域**　[核对换号前后的资源持有数](documents/client-startup-showcase.md#四类资源作用域)
+
+<p align="center">
+  <a href="documents/images/ggclient/runtime-scopes.png"><img src="documents/images/ggclient/runtime-scopes.png" width="500" alt="GGClient 运行期资源作用域，全局模块、账号会话及独立的场景、页面和单局"></a>
+</p>
+
+[高清 PNG](documents/images/ggclient/runtime-scopes.png) · [SVG 源图](documents/images/ggclient/runtime-scopes.svg)
+
+</details>
+
+**[启动交接](documents/client-startup-showcase.md#启动时序与大厅交接)**　使用默认配置进入晴空港后按 **F3**，在「资源持有」查看「启动交接 5」。独立入口 **Play Feature Lobby** 跳过启动流程，没有这批资源。
+
 从底栏打开 **场景切换**。试试[装备与三发挑战](documents/showcase-guide.md#装备与三发挑战)，在 2/5 处取消一次，再确认启程。用右上角 **开发者工具** 或 **全部模块 → 客户端运行期** 查看 GGClient 的运行、切场与恢复操作。
 
 [![训练场实拍，装备星图罗盘后命中靶心](documents/images/skyport/training.png)](documents/showcase-guide.md#装备与三发挑战)
 
-- **[联机恢复](documents/client-startup-showcase.md#联机恢复)**　选择 **联机探索 → 启程**，打开「联机恢复」。先推送积分，再模拟后台断线，等服务端序号从 1 变成 3 后回到前台。确认积分从 1 补到 6，再次同步不会重复加分。再试[联机故障注入](documents/client-startup-showcase.md#联机故障注入)，观察两次断线如何共用重试次数，以及登录、支付失败后为何需要手动操作。最后试试[在重连等待时退出大厅、登出或切换账号](documents/client-startup-showcase.md#重连等待时退出或换号)。
-- **[四类资源作用域](documents/client-startup-showcase.md#四类资源作用域)**　进入背包、返回主页，再进入训练场。模拟切场失败时，共享徽标持有数从 4 增至 5 再回到 4。点「退出账号并留在大厅」，观察新会话继续持有同一枚徽标。
+- **[切场回滚](documents/client-startup-showcase.md#场景资源预加载)**　在「客户端运行期」先点「进入训练场」，再点「模拟切场失败」。必要图标缺失时，训练场仍可用。再选并发 **2**，勾选「暂留 2/5」进入补给站，点「取消切换」后仍在训练场。勾选「缺少装饰」重试，补给站可用 4 份资源完成切换。
+- **[资源释放](documents/client-startup-showcase.md#四类资源作用域)**　在训练场模拟失败，共享徽标持有数从 4 增到 5 再回到 4。点「退出账号并留在大厅」，旧场景释放，新会话回到主页，持有数变为 3。
+- **[断线恢复](documents/client-startup-showcase.md#联机恢复)**　从「联机探索」进入 **全部模块 → 联机恢复**。推送积分 +1，模拟后台断线，等服务端序号到 3 后点「回到前台」。积分从 1 补到 6，再次同步不重复计分。也可在[星轨挑战中断线续玩](documents/star-flight.md#断线续玩与换号)，看本局分数和连击是否保留。
 
-- **[场景资源预加载](documents/client-startup-showcase.md#场景资源预加载)**　进入训练场，选并发 **2** 和「暂留 2/5」，再进补给站。观察两个加载名额与一个排队项，取消后训练场仍可用。勾选「缺少装饰」再试，补给站以 4 份资源接管。移除 CsAsync 后同样可以用协程体验。
-- **联机**　点「让下一次资料请求返回 503 并恢复」，观察只读资料请求第二次成功。登录与支付不会自动重放。
+**继续验证**　在「客户端运行期」点「让下一次资料请求返回 503 并恢复」，观察第二次读取成功。再试[联机故障注入](documents/client-startup-showcase.md#联机故障注入)与[重连等待时退出或换号](documents/client-startup-showcase.md#重连等待时退出或换号)，检查重试次数、登录与支付不自动重放，以及旧连接的迟到回调。
 
 [启动资源交接与回退](documents/client-startup-showcase.md) · [运行与账号切换](documents/client-startup-showcase.md#运行切场与恢复)
 
@@ -272,7 +311,7 @@ Windows 11 / Unity 6000.3.13f1 下，Core 66/66、Editor 冒烟 28/28、Windows 
 
 ### 模块关系
 
-[Core](https://github.com/gonglei007/GGFramework-Core#快速开始) 提供基础能力，[GGClient](https://github.com/gonglei007/GGFramework-GGClient#选择客户端包) 串联启动和恢复。按功能查阅 [GGResource](https://github.com/gonglei007/GGFramework-GGResource#快速开始)、[GGNetwork](https://github.com/gonglei007/GGFramework-GGNetwork#快速开始)、[GGUI](https://github.com/gonglei007/GGFramework-GGUI#快速开始)、[GGUser](https://github.com/gonglei007/GGFramework-GGUser#快速开始)、[GGRendering](https://github.com/gonglei007/GGFramework-GGRendering#readme)、[GGData](https://github.com/gonglei007/GGFramework-GGData#快速开始) 和 [GGAudio](https://github.com/gonglei007/GGFramework-GGAudio#快速开始)。
+[Core](https://github.com/gonglei007/GGFramework-Core#快速开始) 提供基础能力，[GGClient](https://github.com/gonglei007/GGFramework-GGClient#核心能力与模块职责) 串联启动和恢复。按功能查阅 [GGResource](https://github.com/gonglei007/GGFramework-GGResource#快速开始)、[GGNetwork](https://github.com/gonglei007/GGFramework-GGNetwork#快速开始)、[GGUI](https://github.com/gonglei007/GGFramework-GGUI#快速开始)、[GGUser](https://github.com/gonglei007/GGFramework-GGUser#快速开始)、[GGRendering](https://github.com/gonglei007/GGFramework-GGRendering#readme)、[GGData](https://github.com/gonglei007/GGFramework-GGData#快速开始) 和 [GGAudio](https://github.com/gonglei007/GGFramework-GGAudio#快速开始)。
 
 <details>
 <summary>单独调试、构建与包版本</summary>

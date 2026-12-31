@@ -81,7 +81,10 @@ namespace GGFramework.Demo
                     session.Score == score + 5 && peer.SubscriptionRequests == subscriptions + 1 &&
                     peer.ActiveSubscriptions == 1 && peer.PeakSubscriptions == 1 && CaptureDiagnostics().OnlineRetries == 0,
                     "Disconnect replays both missing scores with one live subscription");
-                Check(!service.ContainsCredential(string.Join("\n", messages) + panel.Outcome),
+                string output = string.Join("\n", messages) + panel.Outcome;
+                // The fixture rotates both grants. Check even the previous access value after refresh.
+                Check(!service.ContainsCredential(output) &&
+                    !System.Text.RegularExpressions.Regex.IsMatch(output, "[0-9a-fA-F]{32}"),
                     "Probe output contains no session credentials or channel ticket");
 
                 int runs = session.Runs;

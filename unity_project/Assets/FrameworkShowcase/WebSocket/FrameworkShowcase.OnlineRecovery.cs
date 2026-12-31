@@ -82,7 +82,7 @@ namespace GGFramework.Demo
             catch (OperationCanceledException) when (!current.Scope.IsCurrent) { return; }
             catch (Exception error)
             {
-                if (!joining && current.Scope.IsCurrent) Log("联机恢复中止：" + error.Message);
+                if (!joining && current.Scope.IsCurrent) Log("联机恢复中止：" + error.GetType().Name);
                 result = RecoveryResult.Exhausted;
             }
             if (joining || !current.Scope.IsCurrent || online != current) return;
@@ -182,7 +182,7 @@ namespace GGFramework.Demo
             {
                 ct.ThrowIfCancellationRequested();
                 if (AuthNeedsLogin) return RecoveryResult.LoginRequired;
-                Log("联机请求失败：" + error.Message);
+                Log("联机请求失败：" + error.GetType().Name);
                 return RecoveryResult.Retry;
             }
         }

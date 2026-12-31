@@ -71,7 +71,7 @@ namespace GGFramework.Demo
             float w = ui.W, h = ui.H;
             ui.Text(new Rect(32, 15, 270, 44), "运行诊断", 28, Gold, false, true);
             ui.Text(new Rect(33, 58, w-64, 27),
-                $"{(Frozen ? "快照已冻结" : "实时  ·  250 ms")}     /     帧 {frame}     /     只读     /     F3 开关", 15, Mist);
+                $"{(Frozen ? "快照已冻结" : "实时  ·  250 ms")}     /     帧 {frame}     /     快照只读     /     F3 开关", 15, Mist);
             if (ui.Action(new Rect(w-311, 18, 130, 42), Frozen ? "恢复刷新" : "冻结快照", Frozen, 16))
                 ToggleFreeze();
             if (ui.Action(new Rect(w-166, 18, 132, 42), "关闭  ×", false, 16) || Escape())

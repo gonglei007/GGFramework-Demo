@@ -70,8 +70,15 @@ public static class MatrixPlayer
                 catch { content.Dispose(); throw; }
             }
 
+            using var interruption = new System.Threading.CancellationTokenSource();
+            bool held = false;
             using var manager = new HotUpdateManager<Content>(root, "1.2.3", groups,
-                (view, _) => Task.FromResult(Prepare(view)), null, policy, null, binding);
+                (view, _) => Task.FromResult(Prepare(view)), null, policy, e =>
+                {
+                    if (phase == "pause-interrupt" && e.Stage == "renewed" && e.Version == "v1")
+                        interruption.Cancel();
+                    if (e.Stage == "promotion-held" && e.Version == "v2" && e.Sequence == 3) held = true;
+                }, binding);
             void Verify(int n)
             {
                 var active = manager.Active;
@@ -80,7 +87,17 @@ public static class MatrixPlayer
                     value.Payload == "Bundle v" + n && value.Grant == (binding.Runtime == "None" ? 7 : 7*n),
                     "Mixed content or wrong rule at " + active.Files.Version + ": " + value.Grant);
             }
-            if (phase == "fault" || loadFault)
+            if (phase == "pause-interrupt")
+            {
+                try
+                {
+                    await manager.UpdateAsync(new Uri(endpoint + "pause.grant"), null, interruption.Token);
+                    throw new Exception("Expected cancellation before queue replacement");
+                }
+                catch (OperationCanceledException) when (interruption.IsCancellationRequested) { }
+                Require(manager.Active == null && manager.HasQueuedRelease, "Lost interruption window");
+            }
+            else if (phase == "fault" || loadFault)
             {
                 bool rejected = false;
                 try { await manager.RestoreAsync(); }
@@ -89,7 +106,7 @@ public static class MatrixPlayer
                 Require(rejected && binding.RequiresRestart && manager.Active == null &&
                     !manager.HasQueuedRelease, "Failed DLL must require restart and leave no queued candidate");
             }
-            else if (phase == "install" || phase == "arm" || phase == "load-arm")
+            else if (phase == "install" || phase == "arm" || phase == "load-arm" || phase == "pause-arm")
             {
                 Require(await manager.UpdateAsync(new Uri(endpoint + "v1.grant")) == UpdateStatus.Installed, "Install");
                 Verify(1);
@@ -109,6 +126,8 @@ public static class MatrixPlayer
                 Require(await manager.RestoreAsync(), "Recovery: " + manager.RecoveryError);
                 Verify(phase == "rollback" ? 2 : 1);
                 manager.ConfirmHealthy();
+                if (phase == "pause-offline")
+                    Require(held && manager.HasQueuedRelease, "Old DLL must wait for online reconciliation");
                 if (phase == "load-retry")
                 {
                     Require(await manager.UpdateAsync(new Uri(endpoint + "v2.grant")) == UpdateStatus.NextLaunch,

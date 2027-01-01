@@ -1,5 +1,23 @@
 # 热更新运行时矩阵
 
+## preview.16 发布标签
+
+主工程通过 [UPM](../../documents/hot-release.md#upm-安装来源) 固定核心、Editor 和 ToLua。独立矩阵由核心引用派生 `hotupdate-hybridclr-v0.1.0-preview.16`，校验四个包均指向 GGResource 提交 `43d72c0835c65dbeb3cd292568a4806be871fd8c`。
+
+## preview.16 源码验证
+
+按 [本地联调](../../documents/hot-release.md#preview16-本地联调)准备同源包。纯资源执行 3 个 Windows 进程场景，HybridCLR 执行 14 个。新增的三个阶段使用独立安装目录。
+
+| 阶段 | 预期行为 |
+| --- | --- |
+| pause-arm | 安装并确认 v1，缓存 v2，当前进程继续使用 v1 |
+| pause-interrupt | 序号 3 暂停放量，在 v1 续签完成、选择文件尚未切换时取消本次更新。检查队列仍在，没有打开运行时 |
+| pause-offline | 关闭回环服务器后另开进程。检查 promotion-held 与序号，配置、Bundle 和真实 DLL 入口都属于 v1 |
+
+该矩阵使用 Windows IL2CPP Player。Android 部分验证两种独立 APK 的静态内容。主工程另测 ToLua APK。
+
+2027-01-01 在 Windows 使用 Unity 6000.7.0f1，纯资源 3 项、HybridCLR 14 项进程场景全部通过，包括上表三项。两个 ARM64 IL2CPP APK 通过构建、签名和静态检查。矩阵与 Demo 使用同一版本的源码，未执行 Android 真机测试。
+
 ## preview.15 源码验证
 
 按[本地联调](../../documents/hot-release.md#preview15-本地联调)准备同源包。矩阵显式要求健康回退基线并设定 60 秒授权余量。None 和 HybridCLR 在不同安装根运行，Windows 逐进程校验激活、重启和回退。HybridCLR 另外检查加载异常、失败计数与隔离恢复。Android 构建及静态检查不能证明设备端运行结果。

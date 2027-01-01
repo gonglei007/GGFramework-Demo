@@ -171,7 +171,7 @@ public class UnityEngine_RuntimePlatformWrap
 	[MonoPInvokeCallbackAttribute(typeof(LuaCSFunction))]
 	static int get_CloudRendering(IntPtr L)
 	{
-		ToLua.Push(L, UnityEngine.RuntimePlatform.CloudRendering);
+		ToLua.Push(L, UnityEngine.RuntimePlatform.LinuxHeadlessSimulation);
 		return 1;
 	}
 

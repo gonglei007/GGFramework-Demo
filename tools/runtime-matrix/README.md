@@ -1,10 +1,16 @@
 # 热更新运行时矩阵
 
-## preview.14 发布标签
+## preview.15 源码验证
 
-主工程直接使用 [UPM 发布标签](../../documents/hot-release.md#upm-安装来源)。独立工程依据核心标签选择 `hotupdate-hybridclr-v0.1.0-preview.14`。四个标签必须解析为同一个 GGResource 提交 `ea7fbfd37178b99f74a4add6052db037654cebc6`。主工程不挂载 HybridCLR。远端完整验收启用 `runtime_matrix` 或在提交说明中包含 `[runtime-matrix]`。
+按[本地联调](../../documents/hot-release.md#preview15-本地联调)准备同源包。矩阵显式要求健康回退基线并设定 60 秒授权余量。None 和 HybridCLR 在不同安装根运行，Windows 逐进程校验激活、重启和回退。HybridCLR 另外检查加载异常、失败计数与隔离恢复。Android 构建及静态检查不能证明设备端运行结果。
 
-### preview.14 源码验收
+2027-01-01 隔离验证使用本地同版包。纯资源通过 3 项 Windows 进程检查，HybridCLR 通过 11 项，两个 Android APK 均通过构建和静态检查。这些记录不包含 Android 真机运行。
+
+## preview.15 发布标签
+
+主工程直接使用 [UPM 发布标签](../../documents/hot-release.md#upm-安装来源)。独立工程依据核心标签选择 `hotupdate-hybridclr-v0.1.0-preview.15`。四个标签必须解析为同一个 GGResource 提交 `9e915b03188222815f44b55f19ad27d5815d9a71`。主工程不挂载 HybridCLR。远端完整验收启用 `runtime_matrix` 或在提交说明中包含 `[runtime-matrix]`。
+
+### preview.14 源码验收（历史）
 
 先按[本地联调](../../documents/hot-release.md#preview14-本地联调)在隔离工程中生成同版归档，设置 `GG_RESOURCE_SOURCE` 指向相同的 GGResource 源码。矩阵启用 `requireRollback`，验证纯资源与 HybridCLR 的 v1 健康确认、携带稳定版授权的 v2、重启和回退。检查每次进程结果，尤其是不可逆加载异常后的隔离和离线恢复。Android 只验证构建产物。运行发行版本时使用 Git 标签和锁文件，不需要本地归档。
 

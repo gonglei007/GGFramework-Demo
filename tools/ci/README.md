@@ -218,3 +218,5 @@ Windows 的一次性 Runner 与慢盘整包耐久使用同一用户本地目录�
 Win64 与 Android 的 `Initialize-DemoPackages.ps1` 仅对预导入子进程追加 Git 的 `http.postBuffer=1048576`，避免多路 HTTPS 拉取沿用大缓冲。父进程的配置项与数量在成功和启动失败时均还原。没有修改 Git 全局配置、推送或 Player 运行环境。
 
 Win64 预导入和桌面回归仅为 Demo 的 Unity Editor 子进程设置 `UNITY_THISISABUILDMACHINE=1`。Unity Ads 4.16.4 的 `MobileDependencyResolverInstallerUnity` 读取此标记后跳过自动下载与导入，避免在 Play Mode 中重编译并中断协程。启动成功或抛错均恢复原值。其他仓库、Windows Player、交互式 Editor 和独立 Android 构建的环境不变。此项不验证移动广告或渠道 SDK。
+
+Android 耐久调用方可通过 `Invoke-AndroidRegression.ps1 -BeforeBuild` 传入容量检查脚本块。它在包导入结束后、启动 Android 构建进程前运行。检查抛错时停止，保留失败证据。常规 CI 不传此参数。

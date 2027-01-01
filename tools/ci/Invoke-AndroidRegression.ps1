@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory)][string]$OutputRoot,
     [string]$UnityEditor=$env:GGFRAMEWORK_UNITY_EDITOR,
     [string]$PythonExecutable=$env:GGFRAMEWORK_PYTHON,
-    [ValidateRange(1,16)][int]$BuildThreads=3
+    [ValidateRange(1,16)][int]$BuildThreads=3,
+    [scriptblock]$BeforeBuild
 )
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/RunnerStorage.ps1"
@@ -49,6 +50,7 @@ try {
     # Editor job workers and CPU affinity do not cap the number of concurrent NDK compilers.
     $env:BEE_BUILD_THREADS=[string]$BuildThreads
     & "$PSScriptRoot/Initialize-DemoPackages.ps1" -ProjectPath $project -Target Android -LogDirectory "$output/private" -UnityEditor $unity.FullName
+    if ($BeforeBuild) { & $BeforeBuild }
     $env:GGF_ANDROID_COMMIT=$rev
     $arguments=@('-batchmode','-nographics','-quit','-job-worker-count','3','-buildTarget','Android',
         '-projectPath',('"{0}"' -f $project),'-logFile',('"{0}"' -f $log),

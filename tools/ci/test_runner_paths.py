@@ -16,6 +16,12 @@ class RunnerPaths(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.base = Path(temp.name).resolve()
 
+    def test_android_admission_runs_after_import_before_compilation(self):
+        script = LAUNCHER.with_name('Invoke-AndroidRegression.ps1').read_text(encoding='utf-8-sig')
+        hook = script.index('if ($BeforeBuild) { & $BeforeBuild }')
+        self.assertLess(script.index('Initialize-DemoPackages.ps1'), hook)
+        self.assertLess(hook, script.index('Start-Process -FilePath $unity'))
+
     def test_github_json_uses_utf8_and_restores_console(self):
         # A hidden Windows shell can inherit a legacy code page. Exercise the
         # native stdout pipe with an ellipsis directly before the closing quote.

@@ -69,7 +69,7 @@ for ($attempt=1; $attempt -le 3; $attempt++) {
     }
     $upm=Join-Path $project 'Logs/upm.log'
     if (!$missing.Count -or $attempt -ge 3 -or !(Test-Path -LiteralPath $upm) -or
-        !(Select-String -LiteralPath $upm -Quiet -Pattern 'stderr: fatal: .*?(Connection was reset|Connection timed out|Could not resolve host|Failed to connect)')) {
+        !(Select-String -LiteralPath $upm -Quiet -Pattern 'stderr: (?:fatal: .*?(?:Connection was reset|Connection timed out|Could not resolve host|Failed to connect|Could not read from remote repository\.)|[^\r\n]*\(1455\))')) {
         throw "Unity package import failed ($($process.ExitCode)). Missing: $($missing -join ', ')"
     }
     Copy-Item -LiteralPath $upm -Destination (Join-Path $LogDirectory "upm-$Target-$attempt.log")

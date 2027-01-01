@@ -23,6 +23,10 @@ namespace GGFramework.Demo
         private readonly Thread worker;
         private volatile bool closed;
         private int active, bodies;
+        private int pacedBytes;
+        private long maxGapMs;
+        internal int PacedBytes => Volatile.Read(ref pacedBytes);
+        internal long MaxGapMs => Interlocked.Read(ref maxGapMs);
         internal int Bodies => Volatile.Read(ref bodies);
         internal int Peak { get; private set; }
         internal string LastRange { get; private set; }
@@ -115,7 +119,12 @@ namespace GGFramework.Demo
                 try
                 {
                     var client = server.AcceptTcpClient();
-                    ThreadPool.QueueUserWorkItem(_ => Serve(client));
+                    // A sleeping loopback producer must not occupy a worker needed by
+                    // the HTTP reader or the cancellation timer on low-core CI hosts.
+                    if (Mode == "slow" || Mode == "deadline" || Mode == "idle")
+                        new Thread(() => Serve(client)) { IsBackground = true }.Start();
+                    else
+                        ThreadPool.QueueUserWorkItem(_ => Serve(client));
                 }
                 catch (SocketException) when (closed) { return; }
                 catch (ObjectDisposedException) when (closed) { return; }
@@ -215,10 +224,17 @@ namespace GGFramework.Demo
                         key == "/asset/continuation.bin" && Mode == "paced"))
                     {
                         const int block = 32768;
+                        var clock = System.Diagnostics.Stopwatch.StartNew();
+                        long previous = 0;
                         for (int pos = 0; pos < send; pos += block)
                         {
                             if (pos > 0) Thread.Sleep(250);
-                            stream.Write(data, start + pos, Math.Min(block, send - pos));
+                            int count = Math.Min(block, send - pos);
+                            stream.Write(data, start + pos, count);
+                            Interlocked.Add(ref pacedBytes, count);
+                            long now = clock.ElapsedMilliseconds;
+                            if (now - previous > MaxGapMs) Interlocked.Exchange(ref maxGapMs, now - previous);
+                            previous = now;
                         }
                     }
                     else

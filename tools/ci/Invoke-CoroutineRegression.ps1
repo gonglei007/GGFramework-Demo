@@ -29,8 +29,8 @@ git -C $clone checkout --quiet --detach $revision
 if ($LASTEXITCODE) { throw 'Cannot check out the tested revision' }
 & $python $profileTool prepare $clone
 if ($LASTEXITCODE) { throw 'Cannot prepare coroutine profile' }
-& "$PSScriptRoot/Initialize-DemoPackages.ps1" -ProjectPath "$clone/unity_project" -Target Win64 -LogDirectory "$WorkRoot/import"
 try {
+    & "$PSScriptRoot/Initialize-DemoPackages.ps1" -ProjectPath "$clone/unity_project" -Target Win64 -LogDirectory "$WorkRoot/import"
     & "$PSScriptRoot/Invoke-UnityRegression.ps1" -RepositoryRoot $clone -OutputRoot "$WorkRoot/regression"
 } catch {
     # The workflow uploads only DesktopOutput/public. Never export private logs.

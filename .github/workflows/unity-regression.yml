@@ -158,6 +158,11 @@ jobs:
           $android=Join-Path $env:RUNNER_TEMP "android-$env:GITHUB_RUN_ID"
           & './tools/ci/Invoke-AndroidRegression.ps1' -OutputRoot $android
           Copy-Item -LiteralPath "$android/public/android.json" -Destination "$reportRoot/public/android.json"
+      - name: Snapshot failed imports and download timings before runner cleanup
+        if: failure()
+        run: |
+          & $env:GGFRAMEWORK_PYTHON tools/ci/failure_evidence.py
+          if ($LASTEXITCODE) { throw 'Failure evidence verification failed' }
       - name: Publish sanitized evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

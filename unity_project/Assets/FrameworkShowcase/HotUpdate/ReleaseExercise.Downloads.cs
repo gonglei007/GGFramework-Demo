@@ -163,12 +163,27 @@ namespace GGFramework.Demo
             using (var server = new TransferOrigin { Mode = "slow" })
             using (var manager = Open("slow", "bundle"))
             {
-                // Sixteen 32 KiB chunks at 250 ms intervals take at least 3.75 s.
-                // Allow for editor scheduling jitter while still exceeding one idle window.
-                server.Publish("v1", server.Group("bundle", "v1", new Dictionary<string, byte[]> { ["main"] = Bytes(512 * 1024) }));
-                var options = new UpdateOptions { TimeoutSeconds = 3, Retries = 0, SessionTimeoutSeconds = 12 };
-                ShowcaseSmoke.Check(await manager.UpdateAsync(server.Endpoint, options, token) == UpdateStatus.Installed &&
-                    server.Bodies == 1, "Release download keeps a slow stream alive while it makes progress", passed);
+                // The transfer must span an idle window without retries. Keep the
+                // deliberate stall and absolute session deadline probes independent.
+                const int size = 32 * 32768;
+                server.Publish("v1", server.Group("bundle", "v1", new Dictionary<string, byte[]> { ["main"] = Bytes(size) }));
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                long received = 0;
+                var options = new UpdateOptions { TimeoutSeconds = 5, Retries = 0, SessionTimeoutSeconds = 25,
+                    TransferProgress = progress => Interlocked.Exchange(ref received, progress.ReceivedBytes) };
+                try
+                {
+                    var status = await manager.UpdateAsync(server.Endpoint, options, token);
+                    ShowcaseSmoke.Check(status == UpdateStatus.Installed && server.Bodies == 1 &&
+                        clock.ElapsedMilliseconds > options.TimeoutSeconds * 1000,
+                        "Release download keeps a slow stream alive while it makes progress", passed);
+                }
+                finally
+                {
+                    UnityEngine.Debug.Log($"[TransferTiming] mode=slow elapsedMs={clock.ElapsedMilliseconds} " +
+                        $"sent={server.PacedBytes} received={Interlocked.Read(ref received)} maxGapMs={server.MaxGapMs} " +
+                        $"bodies={server.Bodies} idleSeconds={options.TimeoutSeconds} sessionSeconds={options.SessionTimeoutSeconds}");
+                }
             }
 
             foreach (var mode in new[] { "idle", "deadline" })

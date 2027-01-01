@@ -136,7 +136,7 @@ try {
         # Keep bounded numeric timing records even when the editor aborts before writing SUCCESS.
         if ($name -eq 'editor-smoke' -and (Test-Path -LiteralPath $log)) {
             $timingPattern='^\[SmokeTiming\] phase=[a-z-]{1,24} next=[a-z-]{1,24} totalMs=\d+ phaseMs=\d+ gapMs=\d+ checks=\d+ delta=\d+ leftMs=-?\d+ hotMs=\d+$'
-            $entry.smokeTiming=@(Select-String -LiteralPath $log -Pattern $timingPattern -CaseSensitive |
+            $entry.smokeTiming=@((Read-RegressionLog $log) -split '\r?\n' | Select-String -Pattern $timingPattern -CaseSensitive |
                 Select-Object -First 64 -ExpandProperty Line)
         }
         # A failed process may never have created a report. Preserve its timing
@@ -171,7 +171,7 @@ try {
     catch { Write-Warning 'NUnit failure summary unavailable' }
     [ordered]@{result='Failed';commit=$commit;error=$failure;stages=$record.stages}|ConvertTo-Json -Depth 10|Set-Content -LiteralPath (Join-Path $public 'failure.json') -Encoding utf8NoBOM
     $diagnostics=@(Get-ChildItem -LiteralPath $private -Filter '*.log'|ForEach-Object {
-        Select-String -LiteralPath $_.FullName -Pattern 'error CS\d+|FAIL:|^.*Exception:|Scripts have compiler errors|Aborting batchmode'|ForEach-Object {
+        (Read-RegressionLog $_.FullName) -split '\r?\n' | Select-String -Pattern 'error CS\d+|FAIL:|^.*Exception:|Scripts have compiler errors|Aborting batchmode'|ForEach-Object {
             if ($_.Line -notmatch '(?i)licens|token|password|credential|serial|bearer') {$_.Line.Replace($repo,'<PROJECT>').Replace($env:USERPROFILE,'<USER>')}
         }
     }|Select-Object -First 80)

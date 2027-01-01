@@ -1,18 +1,37 @@
+# Unity and its crash reporter can still hold a log after the editor exits.
+# A diagnostic read must never prevent the watchdog from stopping a hung editor.
+function Read-RegressionLog([string]$Path,[datetime]$Since=[datetime]::MinValue,[int]$Attempts=6) {
+    for ($i=1; $i -le $Attempts; $i++) {
+        if (![IO.File]::Exists($Path) -or [IO.File]::GetLastWriteTimeUtc($Path) -lt $Since) {return $null}
+        try {
+            $stream=[IO.File]::Open($Path,'Open','Read',([IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete))
+            try {
+                $reader=[IO.StreamReader]::new($stream)
+                try {return $reader.ReadToEnd()} finally {$reader.Dispose()}
+            } finally {$stream.Dispose()}
+        } catch [IO.IOException], [UnauthorizedAccessException] {
+            if ($i -eq $Attempts) {
+                Write-Warning "[LogRead] unavailable after $i attempts; retaining original process result"
+                return $null
+            }
+            Start-Sleep -Milliseconds (150*$i)
+        }
+    }
+}
+
 # Cold-import watchdog only. Never grant additional execution time to a test or replay a build.
 function Test-ImportShutdown([string]$Log,[datetime]$StartedUtc) {
-    if (!(Test-Path -LiteralPath $Log -PathType Leaf) -or
-        (Get-Item -LiteralPath $Log).LastWriteTimeUtc -lt $StartedUtc) {return $false}
-    return [bool](Get-Content -LiteralPath $Log -Tail 60 |
-        Select-String -Quiet -Pattern '^Batchmode quit successfully invoked - shutting down!$')
+    $text=Read-RegressionLog $Log $StartedUtc
+    return [bool]($text -and (($text -split '\r?\n' | Select-Object -Last 61) -contains 'Batchmode quit successfully invoked - shutting down!'))
 }
 
 # Report the last identifiable activity, never paths or raw asset names.
 # A native crash may leave the crash handler alive until the import deadline.
 function Get-ImportFailurePhase([string]$Log,[datetime]$StartedUtc) {
-    if (!(Test-Path -LiteralPath $Log -PathType Leaf) -or
-        (Get-Item -LiteralPath $Log).LastWriteTimeUtc -lt $StartedUtc) {return 'unknown'}
+    $text=Read-RegressionLog $Log $StartedUtc
+    if ($null -eq $text) {return 'unknown'}
     $phase='unknown'
-    switch -Regex -File $Log {
+    switch -Regex ($text -split '\r?\n') {
         '^Crash!!!$' {return 'native-crash'}
         '^Batchmode quit successfully invoked - shutting down!$' {$phase='shutdown'}
         '^Starting: .*bee_backend\.exe\b' {$phase='bee'}
@@ -39,13 +58,12 @@ function Start-RegressionProcess([string]$Executable, [string[]]$Arguments, [boo
 # confirmed Data Store shutdown. Always require project-specific process checks.
 function Get-UnityExitState([string]$Log) {
     $state='normal'
-    if (Test-Path -LiteralPath $Log -PathType Leaf) {
-        $lines=Select-String -LiteralPath $Log -Pattern 'Worker process still running after shutdown timeout|Lingering sessions upon destruction of worker manager|Unity Data Store service shutdown timeout|^Unity Data Store service was successfully shut down'
-        foreach ($row in $lines) {
-            if ($row.Line -match 'shutdown timeout') {return 'timeout'}
-            if ($row.Line -match 'Lingering sessions') {$state='pending'}
-            elseif ($state -eq 'pending') {$state='released'}
-        }
+    $text=Read-RegressionLog $Log
+    if ($null -eq $text) {return 'pending'}
+    foreach ($line in ($text -split '\r?\n')) {
+        if ($line -match 'Worker process still running after shutdown timeout|Unity Data Store service shutdown timeout') {return 'timeout'}
+        if ($line -match 'Lingering sessions upon destruction of worker manager') {$state='pending'}
+        elseif ($state -eq 'pending' -and $line -match '^Unity Data Store service was successfully shut down') {$state='released'}
     }
     return $state
 }

@@ -586,7 +586,7 @@ public static class UnityBuildSettingsUtility
 		settings.iOSTargetOSVersion = PlayerSettings.iOS.targetOSVersion.ToString();
 #endif
 
-		settings.iOSSymlinkLibraries = EditorUserBuildSettings.symlinkLibraries;
+		settings.iOSSymlinkLibraries = EditorUserBuildSettings.symlinkSources;
 		settings.iOSAppDisplayName = PlayerSettings.iOS.applicationDisplayName;
 		settings.iOSScriptCallOptimizationUsed = PlayerSettings.iOS.scriptCallOptimization.ToString();
 		settings.iOSSDKVersionUsed = PlayerSettings.iOS.sdkVersion.ToString();
@@ -626,7 +626,7 @@ public static class UnityBuildSettingsUtility
 
 		settings.AndroidBuildSubtarget = EditorUserBuildSettings.androidBuildSubtarget.ToString();
 
-		settings.AndroidUseAPKExpansionFiles = PlayerSettings.Android.useAPKExpansionFiles;
+		settings.AndroidUseAPKExpansionFiles = PlayerSettings.Android.splitApplicationBinary;
 		
 #if !UNITY_4
 		settings.AndroidAsAndroidProject = EditorUserBuildSettings.exportAsGoogleAndroidProject;

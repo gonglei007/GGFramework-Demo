@@ -220,7 +220,7 @@ public class UnityEngine_Collider2DWrap
 				UnityEngine.Collider2D obj = (UnityEngine.Collider2D)ToLua.CheckObject<UnityEngine.Collider2D>(L, 1);
 				UnityEngine.ContactFilter2D arg0 = StackTraits<UnityEngine.ContactFilter2D>.Check(L, 2);
 				UnityEngine.Collider2D[] arg1 = ToLua.ToObjectArray<UnityEngine.Collider2D>(L, 3);
-				int o = obj.OverlapCollider(arg0, arg1);
+				int o = obj.Overlap(arg0, arg1);
 				LuaDLL.lua_pushinteger(L, o);
 				return 1;
 			}
@@ -229,7 +229,7 @@ public class UnityEngine_Collider2DWrap
 				UnityEngine.Collider2D obj = (UnityEngine.Collider2D)ToLua.CheckObject<UnityEngine.Collider2D>(L, 1);
 				UnityEngine.ContactFilter2D arg0 = StackTraits<UnityEngine.ContactFilter2D>.Check(L, 2);
 				System.Collections.Generic.List<UnityEngine.Collider2D> arg1 = (System.Collections.Generic.List<UnityEngine.Collider2D>)ToLua.ToObject(L, 3);
-				int o = obj.OverlapCollider(arg0, arg1);
+				int o = obj.Overlap(arg0, arg1);
 				LuaDLL.lua_pushinteger(L, o);
 				return 1;
 			}

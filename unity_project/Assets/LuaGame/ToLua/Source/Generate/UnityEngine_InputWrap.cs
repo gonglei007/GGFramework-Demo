@@ -633,7 +633,7 @@ public class UnityEngine_InputWrap
 	{
 		try
 		{
-			LuaDLL.lua_pushboolean(L, UnityEngine.Input.backButtonLeavesApp);
+			LuaDLL.lua_pushboolean(L, UnityEngine.Application.backButtonLeavesApp);
 			return 1;
 		}
 		catch (Exception e)
@@ -793,7 +793,7 @@ public class UnityEngine_InputWrap
 		try
 		{
 			bool arg0 = LuaDLL.luaL_checkboolean(L, 2);
-			UnityEngine.Input.backButtonLeavesApp = arg0;
+			UnityEngine.Application.backButtonLeavesApp = arg0;
 			return 0;
 		}
 		catch (Exception e)

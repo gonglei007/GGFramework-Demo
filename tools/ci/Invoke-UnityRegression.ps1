@@ -167,6 +167,8 @@ try {
     if ($LASTEXITCODE -ne 0) {throw 'Evidence validation failed'}
 } catch {
     $failure=$_.Exception.Message
+    try { & $PythonExecutable -B (Join-Path $PSScriptRoot 'nunit_summary.py') $OutputRoot }
+    catch { Write-Warning 'NUnit failure summary unavailable' }
     [ordered]@{result='Failed';commit=$commit;error=$failure;stages=$record.stages}|ConvertTo-Json -Depth 10|Set-Content -LiteralPath (Join-Path $public 'failure.json') -Encoding utf8NoBOM
     $diagnostics=@(Get-ChildItem -LiteralPath $private -Filter '*.log'|ForEach-Object {
         Select-String -LiteralPath $_.FullName -Pattern 'error CS\d+|FAIL:|^.*Exception:|Scripts have compiler errors|Aborting batchmode'|ForEach-Object {

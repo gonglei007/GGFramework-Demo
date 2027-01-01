@@ -234,11 +234,43 @@ namespace GGFramework.Demo
                     try { await Install(guarded, signedPair); }
                     catch (IOException) { deferred = guarded.Active?.Files.Version == "v1"; }
                 }
+                // Hold the old catalog only after the initial readiness check. The factory
+                // may finish but the new runtime must never become observable.
+                FileStream late = null;
+                var original = guarded.Active;
+                bool refused = false;
+                origin.PublishDescriptor(signedPair);
+                try
+                {
+                    await guarded.UpdateAsync(origin.Endpoint, new UpdateOptions
+                    {
+                        Progress = (step, _, _) =>
+                        {
+                            if (step == "activate")
+                                late = new FileStream(Path.Combine(dir, ".catalog"), FileMode.Open, FileAccess.Read, FileShare.None);
+                        }
+                    }, token);
+                }
+                catch (IOException) { refused = late != null; }
+                finally { late?.Dispose(); }
+                ShowcaseSmoke.Check(refused && ReferenceEquals(original, guarded.Active) && guarded.Active.Runtime.Matches(1),
+                    "Release rechecks the rollback baseline after preparing the candidate", passed);
                 ShowcaseSmoke.Check(deferred && events.IndexOf("rollback-unavailable", first) >= first &&
                     await Install(guarded, signedPair) == UpdateStatus.Installed && guarded.Active.Runtime.Matches(2) &&
                     File.ReadAllText(Path.Combine(dir, ".grant")) == signedPair,
                     "Release blocks a busy baseline until the stable proof is durable", passed);
                 guarded.ConfirmHealthy();
+                original = guarded.Active;
+                first = events.Count;
+                using (var busy = new FileStream(Path.Combine(dir, ".catalog"), FileMode.Open, FileAccess.Read, FileShare.None))
+                {
+                    var status = await Install(guarded, signedPair);
+                    ShowcaseSmoke.Check(status.ToString() == "RollbackUnavailable" && ReferenceEquals(original, guarded.Active) &&
+                        guarded.Active.Runtime.Matches(2) && events.IndexOf("transfer", first) < 0,
+                        "Release defers promotion while the previous catalog is busy", passed);
+                }
+                ShowcaseSmoke.Check(await Install(guarded, signedPair) == UpdateStatus.Current &&
+                    ReferenceEquals(original, guarded.Active), "Release resumes verification after previous catalog unlock", passed);
                 if (!await guarded.RollbackAsync(token) || !guarded.Active.Runtime.Matches(1))
                     throw new InvalidDataException("Renewed rollback unavailable after unlock");
                 guarded.ConfirmHealthy();

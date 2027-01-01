@@ -86,7 +86,7 @@ with tempfile.TemporaryDirectory(dir=output) as temp:
     subprocess.run([args.openssl, "genrsa", "-out", str(key), "2048"], check=True, capture_output=True)
     modulus = subprocess.check_output([args.openssl, "rsa", "-in", str(key), "-noout", "-modulus"],
                                       text=True).strip().split("=")[1]
-    policy = dict(channel="qa", platform="Windows", bucket=1, failureLimit=2, requireRollback=True,
+    policy = dict(channel="qa", platform="Windows", bucket=1, failureLimit=2, requireRollback=True, minimumRollbackSeconds=60,
                   keys=[dict(id="test", exponent="AQAB", modulus=base64.b64encode(bytes.fromhex(modulus)).decode())])
     (root / "keys.json").write_text(json.dumps(policy))
     for i, s in enumerate(releases, 1):

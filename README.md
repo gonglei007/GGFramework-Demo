@@ -10,7 +10,7 @@
 
 先在 **角色背包** 查看当前装备，或从底栏进入[空港补给站](documents/config-shop.md)切换货架、试购补给，或前往[星辉试射场](documents/effects-showcase.md)点击靶心，体验冲击波与镜头震动。选择右上角的 **开发者工具** 可查看图标批次、对象复用和操作记录。
 
-[热更新 preview.14 运行时矩阵](tools/runtime-matrix/README.md) · 主 Demo 验证 ToLua，隔离工程验证纯资源和 HybridCLR。
+[热更新 preview.15 运行时矩阵](tools/runtime-matrix/README.md) · 主 Demo 验证 ToLua，隔离工程验证纯资源和 HybridCLR。
 
 [内存与显存监控](documents/memory-monitor.md) · 查看九个模块的预算和 Windows 进程显存，运行托管数组与 GPU 渲染纹理压测。
 
@@ -18,7 +18,7 @@
 
 [热更新 preview.9 本地验收](documents/hot-release.md#preview9-本地验收)覆盖新安装灰度分流、签名包内基线、临时 I/O 失败后的整体恢复、镜像批量缺件和 Lua 提交前验证。
 
-UPM 将 GGHotUpdate、Editor 和 ToLua 固定到 [GGResource ea7fbfd](https://github.com/gonglei007/GGFramework-GGResource/commit/ea7fbfd37178b99f74a4add6052db037654cebc6)，包含 [I4-01 下载前计划](documents/hot-release.md#i4-01-下载前计划)。单独克隆 Demo 即可打开，无需本地打包。[可选运行时与本地联调](documents/hot-release.md)提供详细步骤。当前使用 [GGHotUpdate](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.14)、 [GGHotUpdate.Editor](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.14) 和 [GGHotUpdate.ToLua](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-tolua-v0.1.0-preview.14) 的 preview.14 标签。首次打开工程需要能访问 GitHub。[preview.8 历史验收](documents/hot-release.md#preview8-验收)覆盖启动确认、主镜像故障和撤回双写失败。
+UPM 将 GGHotUpdate、Editor 和 ToLua 固定到 [GGResource 9e915b0](https://github.com/gonglei007/GGFramework-GGResource/commit/9e915b03188222815f44b55f19ad27d5815d9a71)，包含 [I4-01 下载前计划](documents/hot-release.md#i4-01-下载前计划)。单独克隆 Demo 即可打开，无需本地打包。[可选运行时与本地联调](documents/hot-release.md)提供详细步骤。当前使用 [GGHotUpdate](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.15)、 [GGHotUpdate.Editor](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.15) 和 [GGHotUpdate.ToLua](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-tolua-v0.1.0-preview.15) 的 preview.15 标签。首次打开工程需要能访问 GitHub。[preview.8 历史验收](documents/hot-release.md#preview8-验收)覆盖启动确认、主镜像故障和撤回双写失败。
 
 [热更新 preview.7 验证](documents/hot-release.md#preview7-生产保护验证)记录了启动隔离、撤回恢复和健康版本保留。Transport 仍使用 preview.6。[在线体验](https://gonglei007.github.io/GGFramework-Docs/architecture/hot-update-architecture.html) · [查看双图](#基础与资源)
 

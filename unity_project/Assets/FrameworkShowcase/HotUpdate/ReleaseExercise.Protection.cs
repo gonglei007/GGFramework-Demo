@@ -115,7 +115,7 @@ namespace GGFramework.Demo
             catch { manager.Dispose(); throw; }
         }
 
-        private static async Task ExerciseProtection(string server, string root, List<string> passed, CancellationToken token)
+        private static async Task ExerciseProtection(string server, string root, List<string> passed, CancellationToken token, Action protectionStep)
         {
             // Ephemeral test origin only. Neither key nor grant is shipped with the player.
             // Mono's default RSA provider can ignore KeySize assignment after construction.
@@ -190,13 +190,18 @@ namespace GGFramework.Demo
                 token.ThrowIfCancellationRequested();
                 if (signing.ElapsedMilliseconds >= 500)
                     Debug.Log($"[FixtureTiming] signAndResumeMs={signing.ElapsedMilliseconds}");
-                return JsonUtility.ToJson(new SignedRelease { keyId = key.id, payload = Convert.ToBase64String(raw),
+                var descriptor = JsonUtility.ToJson(new SignedRelease { keyId = key.id, payload = Convert.ToBase64String(raw),
                     signature = Convert.ToBase64String(signature) });
+                protectionStep();
+                return descriptor;
             }
-            Task<UpdateStatus> Install(HotUpdateManager<RewardContent> m, string descriptor)
+            async Task<UpdateStatus> Install(HotUpdateManager<RewardContent> m, string descriptor)
             {
                 origin.PublishDescriptor(descriptor);
-                return m.UpdateAsync(origin.Endpoint, null, token);
+                var result = await m.UpdateAsync(origin.Endpoint, null, token);
+                if (result == UpdateStatus.Installed || result == UpdateStatus.Current)
+                    protectionStep();
+                return result;
             }
             async Task<bool> Refused(HotUpdateManager<RewardContent> m, string descriptor)
             {

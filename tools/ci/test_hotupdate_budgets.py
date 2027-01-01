@@ -29,3 +29,16 @@ class HotUpdateBudgets(unittest.TestCase):
             self.assertNotRegex("  - stderr: " + line, pattern)
         self.assertIn("!$missing.Count -or $attempt -ge 3", importer)
         self.assertIn("Package lock changed on import", importer)
+
+    def test_protection_progress_does_not_extend_total_or_revive_expired_smoke(self):
+        root = Path(__file__).resolve().parents[2] / "unity_project/Assets/FrameworkShowcase"
+        smoke = (root / "ShowcaseSmoke.cs").read_text(encoding="utf-8")
+        wait = smoke.split("IEnumerator WaitForHotUpdate(", 1)[1].split("yield return null;", 1)[0]
+        self.assertLess(wait.index("now > deadline || now > stalled"), wait.index("nextSteps > steps"))
+        self.assertIn("stalled = now + 40;", wait)
+        self.assertIn("Math.Min(HotLimitSeconds, 100 + completed * 5)", wait)
+        self.assertIn("const int HotLimitSeconds = 600;", smoke)
+        fixture = (root / "HotUpdate/ReleaseExercise.Protection.cs").read_text(encoding="utf-8")
+        self.assertEqual(fixture.count("protectionStep();"), 2)
+        self.assertLess(fixture.index("rsa.SignData("), fixture.index("protectionStep();"))
+        self.assertIn("result == UpdateStatus.Installed || result == UpdateStatus.Current", fixture)

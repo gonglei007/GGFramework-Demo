@@ -12,14 +12,14 @@ namespace GGFramework.Demo
 {
     internal static partial class ReleaseExercise
     {
-        internal static IEnumerator Run(string server, string root, List<string> passed, CancellationToken token, Action<long> transferred)
+        internal static IEnumerator Run(string server, string root, List<string> passed, CancellationToken token, Action<long> transferred, Action protectionStep)
         {
-            var task = RunAsync(server, root, passed, token, transferred);
+            var task = RunAsync(server, root, passed, token, transferred, protectionStep);
             while (!task.IsCompleted) yield return null;
             task.GetAwaiter().GetResult();
         }
 
-        private static async Task RunAsync(string server, string root, List<string> passed, CancellationToken token, Action<long> transferred)
+        private static async Task RunAsync(string server, string root, List<string> passed, CancellationToken token, Action<long> transferred, Action protectionStep)
         {
             var tables = new UpdateClient(root, "table");
             var assets = new UpdateClient(root, "asset");
@@ -122,7 +122,7 @@ namespace GGFramework.Demo
             await ExerciseSets(server, Path.Combine(root, "sets"), passed, token);
             await ExerciseShopRecovery(server, Path.Combine(root, "shop-recovery"), passed, token);
             await ExerciseDownloads(Path.Combine(root, "downloads"), passed, token, transferred);
-            await ExerciseProtection(server, Path.Combine(root, "protected"), passed, token);
+            await ExerciseProtection(server, Path.Combine(root, "protected"), passed, token, protectionStep);
         }
 
         // Minimal numeric sample. No standard libraries or Unity bindings are opened in this isolated VM.

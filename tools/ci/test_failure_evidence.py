@@ -81,6 +81,22 @@ class FailureEvidenceTests(unittest.TestCase):
         self.assertEqual(entry['markers'], ['Failed to create CoreCLR', '0x800705AF'])
         self.assertNotIn('private-path', self.dest.read_text())
 
+    def test_failed_player_keeps_private_result_in_both_profiles(self):
+        for base in ('ggframework-52', 'coroutine-52-2/regression'):
+            folder = self.root / base / 'private/player-smoke-player'
+            folder.mkdir(parents=True)
+            (folder / 'player-smoke-results.txt').write_bytes(b'FAILURE\nHot update stalled private-path')
+            (folder / 'other.log').write_bytes(b'ignored')
+        report = self.collect()
+        entries = [item for item in report['logs'] if item['name'].endswith('.txt')]
+        self.assertEqual(len(entries), 2)
+        self.assertNotIn('private-path', self.dest.read_text())
+        with zipfile.ZipFile(self.store / '52-2-failure.zip') as archive:
+            for item in entries:
+                self.assertEqual(item['markers'], ['Hot update stalled'])
+                self.assertEqual(hashlib.sha256(archive.read(item['name'])).hexdigest(), item['sha256'])
+            self.assertFalse(any(name.endswith('other.log') for name in archive.namelist()))
+
     def test_locked_file_still_leaves_evidence(self):
         with patch.object(evidence, 'snapshot', return_value=None):
             report = self.collect()

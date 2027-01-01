@@ -12,6 +12,7 @@ import zipfile
 TIMING = re.compile(r'\[TransferTiming\] mode=slow elapsedMs=\d+ sent=\d+ received=\d+ maxGapMs=\d+ bodies=\d+ idleSeconds=\d+ sessionSeconds=\d+')
 MARKERS = ('Payload idle timeout', 'Session timeout', 'Connection was reset', 'Crash!!!',
            'Unity Data Store service shutdown timeout', 'TimeoutException', 'Smoke watchdog timeout',
+           'Hot update stalled', 'Hot update budget exhausted',
            'Failed to create CoreCLR', 'Out Of Memory', '0x800705AF', '0x8007000E')
 LOG = re.compile(r'(?:import-(?:Android|Win64)-[1-3]\.log(?:\.json)?|upm-(?:Android|Win64)-[1-3]\.log|(?:sample-bundles|core-editmode|editor-startup|player-startup|editor-smoke|player-smoke|android)\.log)')
 
@@ -43,6 +44,8 @@ def collect(temp, archive, run, attempt, commit):
     roots = {'desktop-import': temp / ('import-' + run), 'desktop': desktop / 'private',
              'coroutine-import': coroutine / 'import', 'coroutine': coroutine / 'regression/private',
              'android': temp / ('android-' + run) / 'private'}
+    for profile in ('desktop', 'coroutine'):
+        roots[profile + '-player'] = roots[profile] / 'player-smoke-player'
     public = desktop / 'public'
     public.mkdir(exist_ok=True, parents=True)
     report = dict(commit=commit, run=run, attempt=attempt, logs=[])
@@ -56,7 +59,9 @@ def collect(temp, archive, run, attempt, commit):
     try:
         for stage, root in roots.items():
             for file in sorted(root.glob('*')):
-                if not LOG.fullmatch(file.name) or not file.is_file():
+                allowed = (file.name == 'player-smoke-results.txt' if stage.endswith('-player')
+                           else LOG.fullmatch(file.name))
+                if not allowed or not file.is_file():
                     continue
                 if not file.resolve().is_relative_to(temp.resolve()) or any(
                         p.is_symlink() or

@@ -79,7 +79,7 @@ for ($attempt=1; $attempt -le 3; $attempt++) {
     $upmText=Read-RegressionLog $upm $startedUtc
     if ($upmText) {[IO.File]::WriteAllText((Join-Path $LogDirectory "upm-$Target-$attempt.log"),$upmText)}
     if (!$missing.Count -or $attempt -ge 3 -or $phase -eq 'unknown' -or
-        !$upmText -or $upmText -notmatch 'stderr: fatal: .*?(Connection was reset|Connection timed out|Could not resolve host|Failed to connect)') {
+        !$upmText -or $upmText -notmatch 'stderr: (?:fatal: .*?(?:Connection was reset|Connection timed out|Could not resolve host|Failed to connect|Could not read from remote repository\.)|[^\r\n]*\(1455\))') {
         throw "Unity package import failed ($($process.ExitCode), phase=$phase). Missing: $($missing -join ', ')"
     }
     Write-Warning 'Transient Git failure while importing missing packages. Retrying import only.'

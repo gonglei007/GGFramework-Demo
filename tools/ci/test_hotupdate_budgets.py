@@ -17,3 +17,15 @@ class HotUpdateBudgets(unittest.TestCase):
         self.assertGreaterEqual(job, 2 * cold + 90)
         self.assertGreaterEqual(runner, job + 5)
         self.assertIn("Invoke-Matrix.ps1", workflow)
+
+    def test_upm_fetch_retry_is_limited_to_missing_dependencies(self):
+        importer = Path(__file__).with_name("Initialize-DemoPackages.ps1").read_text(encoding="utf-8")
+        pattern = re.search(r"'(stderr: [^']+)'", importer)[1]
+        for line in ("fatal: Could not read from remote repository.",
+                     "warning: failed to restrict file handles (1455)",
+                     "fatal: unable to access repository: Connection was reset"):
+            self.assertRegex("  - stderr: " + line, pattern)
+        for line in ("fatal: Authentication failed", "fatal: repository not found", "compiler error"):
+            self.assertNotRegex("  - stderr: " + line, pattern)
+        self.assertIn("!$missing.Count -or $attempt -ge 3", importer)
+        self.assertIn("Package lock changed on import", importer)

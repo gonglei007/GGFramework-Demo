@@ -36,7 +36,7 @@ for ($attempt=1; $attempt -le 3; $attempt++) {
     $log=Join-Path $LogDirectory "import-$Target-$attempt.log"
     $arguments=@('-batchmode','-nographics','-quit','-job-worker-count','3','-buildTarget',$Target,
         '-projectPath',('"{0}"' -f $project),'-logFile',('"{0}"' -f $log))
-    $process=Start-RegressionProcess -Executable $UnityEditor -Arguments $arguments -DemoEditor ($Target -eq 'Win64')
+    $process=Start-RegressionProcess -Executable $UnityEditor -Arguments $arguments -DemoEditor ($Target -eq 'Win64') -PackageImport
     $startedUtc=$process.StartTime.ToUniversalTime()
     $finished=$process.WaitForExit([int][TimeSpan]::FromMinutes(55).TotalMilliseconds)
     if (!$finished -and (Test-ImportShutdown $log $startedUtc)) {

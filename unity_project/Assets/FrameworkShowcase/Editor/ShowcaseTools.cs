@@ -154,6 +154,31 @@ namespace GGFramework.Demo.Editor
             AwaitPlayMode();
             EditorApplication.update -= Watchdog;
             EditorApplication.update += Watchdog;
+            if (!Application.isBatchMode)
+            {
+                OpenSmokeScene(scene);
+                return;
+            }
+
+            // Let the editor's startup menu and search callbacks run before the
+            // Play Mode reload. This wait is part of the original entry budget.
+            EditorApplication.delayCall += () =>
+            {
+                if (finished || !SessionState.GetBool(SmokeKey, false)) return;
+                double now = EditorApplication.timeSinceStartup;
+                if (!SmokeDeadline.CanEnter(started, now))
+                {
+                    Finish(false, TimeoutMessage(now));
+                    return;
+                }
+                Debug.Log(FormattableString.Invariant($"[SmokeEditorReady] pendingMs={(now - started) * 1000:F0}"));
+                try { OpenSmokeScene(scene); }
+                catch (Exception error) { Finish(false, error.ToString()); }
+            };
+        }
+
+        private static void OpenSmokeScene(string scene)
+        {
             EditorSceneManager.OpenScene(scene);
             EditorApplication.isPaused = false;
             EditorApplication.isPlaying = true;
@@ -375,6 +400,15 @@ namespace GGFramework.Demo.Editor
             File.WriteAllText(path, startup && success ? report : (success ? "SUCCESS\n" : "FAILURE\n") + report);
             SessionState.SetInt(ExitKey, success ? 0 : 1);
             if (success) Debug.Log(report); else Debug.LogError(report);
+            // A failed deferred launch never emits EnteredEditMode.
+            if (!success && Application.isBatchMode && !EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                SessionState.EraseFloat(RequestKey);
+                SessionState.SetBool(SmokeKey, false);
+                SessionState.SetBool(StartupSmokeKey, false);
+                EditorApplication.Exit(1);
+                return;
+            }
             EditorApplication.isPlaying = false;
 
         }

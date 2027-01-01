@@ -23,15 +23,36 @@ function Get-ImportFailurePhase([string]$Log,[datetime]$StartedUtc) {
     return $phase
 }
 
-function Start-RegressionProcess([string]$Executable, [string[]]$Arguments, [bool]$DemoEditor) {
+function Start-RegressionProcess([string]$Executable, [string[]]$Arguments, [bool]$DemoEditor, [switch]$PackageImport) {
     # Unity Ads 4.16.4 can import the mobile resolver and reload scripts during Play Mode.
     # Set its CI opt-out only for this editor child. PowerShell 7.2 lacks -Environment.
+    # The read-only UPM import can start several git-remote-https helpers.
+    # Append a per-process setting without changing any existing Git config entries.
+    if ($PackageImport) {
+        $oldCount=$env:GIT_CONFIG_COUNT
+        if ($oldCount -and $oldCount -notmatch '^[0-9]+$') {throw 'Invalid Git configuration count'}
+        $index=[int]$oldCount
+        $key="GIT_CONFIG_KEY_$index"
+        $value="GIT_CONFIG_VALUE_$index"
+        $oldKey=[Environment]::GetEnvironmentVariable($key)
+        $oldValue=[Environment]::GetEnvironmentVariable($value)
+    }
     $prior = $env:UNITY_THISISABUILDMACHINE
     try {
         if ($DemoEditor) { $env:UNITY_THISISABUILDMACHINE = '1' }
+        if ($PackageImport) {
+            [Environment]::SetEnvironmentVariable($key,'http.postBuffer')
+            [Environment]::SetEnvironmentVariable($value,'1048576')
+            $env:GIT_CONFIG_COUNT=[string]($index+1)
+        }
         Start-Process -FilePath $Executable -WindowStyle Hidden -PassThru -ArgumentList $Arguments
     } finally {
         if ($DemoEditor) { $env:UNITY_THISISABUILDMACHINE = $prior }
+        if ($PackageImport) {
+            $env:GIT_CONFIG_COUNT=$oldCount
+            [Environment]::SetEnvironmentVariable($key,$oldKey)
+            [Environment]::SetEnvironmentVariable($value,$oldValue)
+        }
     }
 }
 

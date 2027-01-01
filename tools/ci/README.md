@@ -211,4 +211,10 @@ Editor 和 Windows Player 均检查真实 Prefab。ShowcaseHit 在第 0 秒只�
 
 第二次播放完全由引擎驱动，特意等到实例自动回池后再读粒子数，验证晚到的观察者只能看到已回池实例的空粒子列表。原有的提前停止、过期句柄、并发、卸载、取消和短时播放检查仍启用。排查冷启动时使用独立检出和空 Library，并保留阶段日志与 15 秒等待限制。
 
+批处理冒烟在场景打开前等待编辑器首批 `delayCall`，让菜单注册、索引初始化与 Play Mode 重载分开。`[SmokeEditorReady] pendingMs` 计入原有 600 秒进入预算，`[SmokeInitialization] playModeMs` 已包含这段等待。进入后仍按真实帧和断言计时，不移除 GameView、GPU 或回调检查。交互式菜单继续直接启动。
+
+Windows 的一次性 Runner 与慢盘整包耐久使用同一用户本地目录下的 `GGFramework/unity-endurance.lock`。普通 Runner 共享读句柄，整包耐久独占句柄并跨越包间空档。互斥等待上限两小时，随后仍须重新核对排队作业、提交和权限。退出时系统关闭句柄，保留空文件无需清理。旧脚本、其他用户及直接启动的 Unity 不受此锁保护。可运行 `./tools/ci/Test-UnityBuildSlot.ps1` 检查双向排斥与退出释放。
+
+Win64 与 Android 的 `Initialize-DemoPackages.ps1` 仅对预导入子进程追加 Git 的 `http.postBuffer=1048576`，避免多路 HTTPS 拉取沿用大缓冲。父进程的配置项与数量在成功和启动失败时均还原。没有修改 Git 全局配置、推送或 Player 运行环境。
+
 Win64 预导入和桌面回归仅为 Demo 的 Unity Editor 子进程设置 `UNITY_THISISABUILDMACHINE=1`。Unity Ads 4.16.4 的 `MobileDependencyResolverInstallerUnity` 读取此标记后跳过自动下载与导入，避免在 Play Mode 中重编译并中断协程。启动成功或抛错均恢复原值。其他仓库、Windows Player、交互式 Editor 和独立 Android 构建的环境不变。此项不验证移动广告或渠道 SDK。

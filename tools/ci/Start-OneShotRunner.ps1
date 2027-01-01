@@ -88,6 +88,11 @@ if (!(Test-Path -LiteralPath $PythonExecutable)) {throw 'Supply a Python 3 execu
 if ($LASTEXITCODE -ne 0) {throw 'Python 3.10+ is required'}
 $login=(& gh api user --jq .login).Trim()
 if ($login -ne $Repository.Split('/')[0]) {throw 'Only the repository owner may launch this workstation runner'}
+# Do not register a runner during paired Android endurance, even between APKs.
+# Start queue resolution after admission so the owner, SHA and job are still checked.
+. "$PSScriptRoot/UnityBuildSlot.ps1"
+$buildSlot=Enter-UnityBuildSlot
+try {
 $deadline=[DateTimeOffset]::UtcNow.AddSeconds($QueueTimeoutSeconds)
 $target=$null
 $job=$null
@@ -188,6 +193,7 @@ Invoke-WithRunnerWorkspace $instance {
         }
     }
 }
+} finally {$buildSlot.Dispose()}
 $finishDeadline=[DateTimeOffset]::UtcNow.AddSeconds(120)
 do {
     $final=Api "repos/$Repository/actions/runs/$($target.id)"

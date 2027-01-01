@@ -120,6 +120,46 @@ class RunnerPaths(unittest.TestCase):
         subprocess.run(['pwsh', '-NoProfile', '-Command', command], check=True,
                        env={**os.environ, 'RUNNER': str(runner)})
 
+    @unittest.skipUnless(os.name == 'nt', 'Windows file sharing')
+    def test_endurance_excludes_ci_across_processes(self):
+        subprocess.run(['pwsh', '-NoProfile', '-File', str(LAUNCHER.with_name('Test-UnityBuildSlot.ps1'))],
+                       check=True, timeout=120)
+
+    def test_import_scopes_git_buffer_and_restores_parent(self):
+        runner = LAUNCHER.with_name('RegressionProcess.ps1')
+        command = r"""
+        $ErrorActionPreference = 'Stop'
+        . $env:RUNNER
+        $env:GIT_CONFIG_COUNT = '1'
+        $env:GIT_CONFIG_KEY_0 = 'core.ignorecase'
+        $env:GIT_CONFIG_VALUE_0 = 'true'
+        $env:GIT_CONFIG_KEY_1 = 'unused'
+        $env:GIT_CONFIG_VALUE_1 = 'parent'
+        function Start-Process($FilePath,$WindowStyle,[switch]$PassThru,$ArgumentList) {
+            if ($env:GIT_CONFIG_COUNT -ne '2' -or $env:GIT_CONFIG_KEY_1 -ne 'http.postBuffer' -or
+                $env:GIT_CONFIG_VALUE_1 -ne '1048576' -or $env:GIT_CONFIG_VALUE_0 -ne 'true') {
+                throw 'Wrong UPM child config'
+            }
+            if ($FilePath -eq 'fail') { throw 'launch failed' }
+        }
+        foreach ($editor in @($true,$false)) {
+            foreach ($exe in @('ok','fail')) {
+                try {
+                    Start-RegressionProcess $exe @() $editor -PackageImport
+                    if ($exe -eq 'fail') {throw 'Launch failure swallowed'}
+                }
+                catch { if ($_.Exception.Message -ne 'launch failed') { throw } }
+                if ($env:GIT_CONFIG_COUNT -ne '1' -or $env:GIT_CONFIG_KEY_1 -ne 'unused' -or
+                    $env:GIT_CONFIG_VALUE_1 -ne 'parent' -or $env:GIT_CONFIG_KEY_0 -ne 'core.ignorecase') {
+                    throw 'UPM config leaked'
+                }
+            }
+        }
+        Write-Output 'UPM config restored'
+        """
+        subprocess.run(['pwsh', '-NoProfile', '-Command', command], check=True,
+                       env={**os.environ, 'RUNNER': str(runner)})
+
     def test_star_flight_uses_demo_environment_only_for_editor(self):
         runner = LAUNCHER.with_name('Invoke-StarFlightRegression.ps1')
         command = r"""

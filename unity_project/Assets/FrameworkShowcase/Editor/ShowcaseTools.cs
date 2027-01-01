@@ -345,7 +345,7 @@ namespace GGFramework.Demo.Editor
             {
                 var demo = UnityEngine.Object.FindFirstObjectByType<StartupShowcase>();
                 if (!demo) throw new InvalidOperationException("Startup scene failed to initialize.");
-                Finish(true, await demo.VerifyAsync());
+                Finish(true, await demo.VerifyStagesAsync(Stage));
             }
             catch (Exception error)
             {

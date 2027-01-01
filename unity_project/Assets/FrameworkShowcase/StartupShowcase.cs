@@ -621,7 +621,9 @@ namespace GGFramework.Demo
             stale?.Gate?.TrySetResult(true);
         }
 
-        public async Task<string> VerifyAsync()
+        public Task<string> VerifyAsync() => VerifyStagesAsync(null);
+
+        public async Task<string> VerifyStagesAsync(Action<string, int> stage)
         {
             if (flow == null) throw new InvalidOperationException(status);
             var rows = new List<string>();
@@ -680,6 +682,7 @@ namespace GGFramework.Demo
                 finally { await SceneManager.UnloadSceneAsync(scene); }
             }
 
+            stage?.Invoke("startup-fallback", rows.Count);
             var fallback = new Request(Mode.Fallback);
             var fallbackResult = await Begin(fallback);
             if (fallbackResult.State != StartupState.Succeeded)
@@ -730,13 +733,18 @@ namespace GGFramework.Demo
                 !ReferenceEquals(lobby.StartupData, old.Prepared) && !flow.TryTakeHandoff(retried, out _),
                 "Only the successful retry hands its data to the lobby", rows);
             await SceneManager.UnloadSceneAsync(scene);
+            stage?.Invoke("startup-preload", rows.Count);
             await VerifyPreloadsAsync(rows);
+            stage?.Invoke("startup-cleanup", rows.Count);
             await VerifyCleanupAsync(rows);
+            stage?.Invoke("startup-online", rows.Count);
             await VerifyOnlineAsync(rows);
+            stage?.Invoke("startup-runtime", rows.Count);
             var runtimeRequest = new Request(Mode.Online);
             (scene, lobby) = await LoadLobbyAsync(runtimeRequest, await Begin(runtimeRequest));
             try { await lobby.VerifyRuntimeAsync(message => rows.Add("PASS: " + message)); }
             finally { await SceneManager.UnloadSceneAsync(scene); }
+            stage?.Invoke("startup-handoff", rows.Count);
             var final = new Request(Mode.Online);
             var startup = gameObject.scene;
             var entered = await EnterLobbyAsync(final, await Begin(final));
@@ -745,6 +753,7 @@ namespace GGFramework.Demo
                 entered.StartupData != null && !entered.StartupData.IsDisposed,
                 "Main entry activates the lobby and unloads startup after handoff", rows);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+            stage?.Invoke("startup-continuity", rows.Count);
             await entered.VerifyStarContinuityAsync(label => rows.Add("PASS: " + label));
 #endif
             return "SUCCESS\n" + string.Join("\n", rows) + "\n";

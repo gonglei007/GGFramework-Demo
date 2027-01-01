@@ -72,6 +72,15 @@ class FailureEvidenceTests(unittest.TestCase):
         self.assertEqual('packages', report['logs'][1]['phase'])
         self.assertEqual(1, report['logs'][1]['exitCode'])
 
+    def test_compiler_memory_failure_keeps_only_known_markers(self):
+        log = self.root / 'ggframework-52/private/sample-bundles.log'
+        log.parent.mkdir(parents=True)
+        log.write_text('Failed to create CoreCLR, HRESULT: 0x800705AF private-path')
+        report = self.collect()
+        entry = next(item for item in report['logs'] if item['name'] == 'desktop/sample-bundles.log')
+        self.assertEqual(entry['markers'], ['Failed to create CoreCLR', '0x800705AF'])
+        self.assertNotIn('private-path', self.dest.read_text())
+
     def test_locked_file_still_leaves_evidence(self):
         with patch.object(evidence, 'snapshot', return_value=None):
             report = self.collect()

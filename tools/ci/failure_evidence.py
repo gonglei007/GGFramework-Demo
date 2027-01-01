@@ -11,8 +11,9 @@ import zipfile
 
 TIMING = re.compile(r'\[TransferTiming\] mode=slow elapsedMs=\d+ sent=\d+ received=\d+ maxGapMs=\d+ bodies=\d+ idleSeconds=\d+ sessionSeconds=\d+')
 MARKERS = ('Payload idle timeout', 'Session timeout', 'Connection was reset', 'Crash!!!',
-           'Unity Data Store service shutdown timeout', 'TimeoutException')
-LOG = re.compile(r'(?:import-(?:Android|Win64)-[1-3]\.log(?:\.json)?|upm-(?:Android|Win64)-[1-3]\.log|(?:editor-smoke|player-smoke|android)\.log)')
+           'Unity Data Store service shutdown timeout', 'TimeoutException',
+           'Failed to create CoreCLR', 'Out Of Memory', '0x800705AF', '0x8007000E')
+LOG = re.compile(r'(?:import-(?:Android|Win64)-[1-3]\.log(?:\.json)?|upm-(?:Android|Win64)-[1-3]\.log|(?:sample-bundles|core-editmode|editor-smoke|player-smoke|android)\.log)')
 
 
 def digest(path):

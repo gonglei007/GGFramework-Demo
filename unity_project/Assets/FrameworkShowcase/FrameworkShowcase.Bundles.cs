@@ -21,6 +21,7 @@ namespace GGFramework.Demo
         private readonly List<string> hotUpdateChecks = new List<string>();
         private ShowcaseHotUpdate hotUpdate;
         internal long BatchBytes => hotUpdate?.BatchBytes ?? 0;
+        internal int ProtectionSteps => hotUpdate?.ProtectionSteps ?? 0;
 
         public void RunHotUpdate()
         {

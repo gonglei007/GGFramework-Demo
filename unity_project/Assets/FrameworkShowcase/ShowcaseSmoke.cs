@@ -189,7 +189,7 @@ namespace GGFramework.Demo
 
         public const int HotLimitSeconds = 600;
 
-        // New batch bytes can reset inactivity, but only passed checks increase the total budget.
+        // Completed fixture work resets inactivity. Only passed checks increase the total budget.
         private static IEnumerator WaitForHotUpdate(FrameworkShowcase demo, Action<float> hotProgress)
         {
             float started = Time.realtimeSinceStartup;
@@ -197,6 +197,7 @@ namespace GGFramework.Demo
             float stalled = Time.realtimeSinceStartup + 40;
             int completed = 0;
             long received = 0;
+            int steps = demo.ProtectionSteps;
             float previous = started;
             while (demo.HotUpdateBusy)
             {
@@ -209,11 +210,13 @@ namespace GGFramework.Demo
                 {
                     string last = completed == 0 ? "none" : checks[completed - 1];
                     string reason = now > stalled ? "stalled" : "budget exhausted";
-                    throw new TimeoutException($"Hot update {reason} after {now - started:F1}s and {completed} checks ({received} batch bytes). Last passed: {last}");
+                    throw new TimeoutException($"Hot update {reason} after {now - started:F1}s and {completed} checks ({received} batch bytes, {steps} protection steps). Last passed: {last}");
                 }
                 long bytes = demo.BatchBytes;
-                if (checks.Count > completed || bytes > received)
+                int nextSteps = demo.ProtectionSteps;
+                if (checks.Count > completed || bytes > received || nextSteps > steps)
                 {
+                    steps = nextSteps;
                     received = bytes;
                     completed = checks.Count;
                     deadline = started + Math.Min(HotLimitSeconds, 100 + completed * 5);

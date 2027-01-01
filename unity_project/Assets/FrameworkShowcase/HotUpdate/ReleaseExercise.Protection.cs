@@ -61,7 +61,7 @@ namespace GGFramework.Demo
         {
             var manager = new HotUpdateManager<RewardContent>(root, "1.2.3", new[] { "table", "bundle", "asset" },
                 (files, _) => Task.FromResult(RewardContent.Open(files)), null, policy,
-                e => Debug.Log($"GGHotUpdate {e.Stage} {e.Version} {e.Reason} bytes={e.PayloadBytes} retries={e.Retries} ms={e.TransferMilliseconds} switches={e.MirrorSwitches}"), RewardContent.Adapter);
+                e => Debug.Log($"GGHotUpdate {e.Stage} {e.Version} {e.Reason} bytes={e.PayloadBytes} retries={e.Retries} ms={e.TransferMilliseconds} switches={e.MirrorSwitches} op={e.OperationId} sequence={e.Sequence} role={e.Role} verifyMs={e.VerificationMilliseconds} hashed={e.HashedFiles} reused={e.ReusedFiles}"), RewardContent.Adapter);
             manager.ClassifyFactoryError = ClassifyContent;
             try
             {
@@ -274,6 +274,53 @@ namespace GGFramework.Demo
                 if (!await guarded.RollbackAsync(token) || !guarded.Active.Runtime.Matches(1))
                     throw new InvalidDataException("Renewed rollback unavailable after unlock");
                 guarded.ConfirmHealthy();
+            }
+            string previousSidecar, activeSidecar;
+            using (var installed = Open("independent-renewal"))
+            {
+                await Install(installed, a);
+                installed.ConfirmHealthy();
+                previousSidecar = Path.Combine(Path.GetDirectoryName(installed.Active.Files.DirectoryFor("table")), ".grant");
+                await Install(installed, b);
+                installed.ConfirmHealthy();
+                activeSidecar = Path.Combine(Path.GetDirectoryName(installed.Active.Files.DirectoryFor("table")), ".grant");
+            }
+            File.WriteAllText(previousSidecar, a);
+            File.WriteAllText(activeSidecar, await GrantAsync("v2", 2, validity: -60));
+            using (var cold = Open("independent-renewal"))
+            using (var locked = new FileStream(previousSidecar, FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                string fresh = await GrantAsync("v2", 3, stable: true);
+                ShowcaseSmoke.Check(await Install(cold, fresh) == UpdateStatus.RollbackUnavailable &&
+                    cold.Active.Runtime.Matches(2) && File.ReadAllText(activeSidecar) == fresh,
+                    "Release renews active Lua independently of a busy previous proof", passed);
+                cold.ConfirmHealthy();
+            }
+            using (var changing = Open("final-policy"))
+            {
+                await Install(changing, a);
+                changing.ConfirmHealthy();
+                var before = changing.Active;
+                int start = events.Count;
+                bool changed = false, refused = false;
+                origin.PublishDescriptor(await GrantAsync("v2", 2, stable: true));
+                try
+                {
+                    await changing.UpdateAsync(origin.Endpoint, new UpdateOptions
+                    {
+                        Authorize = group =>
+                        {
+                            if (group.version == "v1" && events.IndexOf("commit-verifying", start) >= 0) changed = true;
+                            return !changed || group.version == "v1";
+                        }
+                    }, token);
+                }
+                catch (UnauthorizedAccessException) { refused = true; }
+                ShowcaseSmoke.Check(changed && refused && ReferenceEquals(before, changing.Active) &&
+                    before.Runtime.Matches(1), "Release rechecks Lua policy after final rollback validation", passed);
+                ShowcaseSmoke.Check(events.IndexOf("commit-verifying", start) >= 0 &&
+                    events.IndexOf("activation-check", start) < 0 && events.Contains("activation-check"),
+                    "Release records verification before awaiting gameplay health", passed);
             }
             using (var rotating = Open("previous-renewal"))
             {

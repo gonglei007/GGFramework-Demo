@@ -98,17 +98,24 @@ with tempfile.TemporaryDirectory(dir=output) as temp:
     Thread(target=server.serve_forever, daemon=True).start()
     phases = ["install", "rollback", "reopen"]
     if runtime == "HybridCLR":
+        paused = root / "pause-case"
+        paused.mkdir()
+        (paused / "keys.json").write_text(json.dumps(policy))
+        (sets / "pause.grant").write_bytes(sign_set(releases[1], key=key, key_id="test", openssl=args.openssl,
+            channel="qa", platform="Windows", sequence=3, expires=int(time.time()) + 3600,
+            revoked=[], rollout=0, stable=releases[0]))
         separate = root / "fault-case"
         separate.mkdir()
         (separate / "keys.json").write_text(json.dumps(policy))
         loader = root / "load-case"
         loader.mkdir()
         (loader / "keys.json").write_text(json.dumps(policy))
-        phases = ["install", "arm", "load-arm", "load-first", "load-retry", "rollback", "reopen",
+        phases = ["install", "arm", "load-arm", "load-first", "load-retry", "pause-arm", "pause-interrupt",
+                  "rollback", "pause-offline", "reopen",
                   "fault", "recover", "load-second", "load-recover"]
     for phase in phases:
-        state = loader if phase.startswith("load-") else separate if phase in ("arm", "fault", "recover") else root
-        if phase not in ("install", "arm", "load-arm"):
+        state = paused if phase.startswith("pause-") else loader if phase.startswith("load-") else separate if phase in ("arm", "fault", "recover") else root
+        if phase not in ("install", "arm", "load-arm", "pause-arm"):
             # v1 can now only be restored with the newer grant, not its original proof.
             (state / "keys.json").write_text(json.dumps(dict(policy, minimumSequence=2)))
         log = output / (phase + ".log")

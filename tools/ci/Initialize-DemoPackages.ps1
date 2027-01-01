@@ -49,12 +49,20 @@ for ($attempt=1; $attempt -le 3; $attempt++) {
     }
     $elapsed=[int]([datetime]::UtcNow-$startedUtc).TotalSeconds
     Write-Output "[ImportTiming] target=$Target attempt=$attempt seconds=$elapsed exit=$($process.ExitCode) timeout=$(!$finished)"
+    $phase='completed'
     if (!$finished -or $process.ExitCode) {
         $phase=Get-ImportFailurePhase $log $startedUtc
         Write-Output "[ImportFailure] phase=$phase"
-        if (!$finished) {throw "Unity $Target package import $attempt timed out after ${elapsed}s (phase=$phase)"}
     }
+    $record=[ordered]@{target=$Target;attempt=$attempt;elapsedSeconds=$elapsed;exitCode=$process.ExitCode;timeout=(!$finished);phase=$phase}
+    $record | ConvertTo-Json | Set-Content -LiteralPath "$log.json" -Encoding utf8NoBOM
+    if (!$finished) {throw "Unity $Target package import $attempt timed out after ${elapsed}s (phase=$phase)"}
     Wait-UnityProjectRelease $project $log
+    if ($process.ExitCode -and $phase -eq 'unknown') {
+        $phase=Get-ImportFailurePhase $log $startedUtc
+        $record.phase=$phase
+        $record | ConvertTo-Json | Set-Content -LiteralPath "$log.json" -Encoding utf8NoBOM
+    }
     if ($process.ExitCode -and $phase -eq 'native-crash') {throw "Unity $Target crashed during package import $attempt"}
     if ((Get-FileHash -LiteralPath $lock).Hash -ne $hash) {throw 'Package lock changed on import'}
     $missing=@($required | Where-Object {
@@ -68,11 +76,12 @@ for ($attempt=1; $attempt -le 3; $attempt++) {
         return
     }
     $upm=Join-Path $project 'Logs/upm.log'
-    if (!$missing.Count -or $attempt -ge 3 -or !(Test-Path -LiteralPath $upm) -or
-        !(Select-String -LiteralPath $upm -Quiet -Pattern 'stderr: fatal: .*?(Connection was reset|Connection timed out|Could not resolve host|Failed to connect)')) {
-        throw "Unity package import failed ($($process.ExitCode)). Missing: $($missing -join ', ')"
+    $upmText=Read-RegressionLog $upm $startedUtc
+    if ($upmText) {[IO.File]::WriteAllText((Join-Path $LogDirectory "upm-$Target-$attempt.log"),$upmText)}
+    if (!$missing.Count -or $attempt -ge 3 -or $phase -eq 'unknown' -or
+        !$upmText -or $upmText -notmatch 'stderr: (?:fatal: .*?(?:Connection was reset|Connection timed out|Could not resolve host|Failed to connect|Could not read from remote repository\.)|[^\r\n]*\(1455\))') {
+        throw "Unity package import failed ($($process.ExitCode), phase=$phase). Missing: $($missing -join ', ')"
     }
-    Copy-Item -LiteralPath $upm -Destination (Join-Path $LogDirectory "upm-$Target-$attempt.log")
     Write-Warning 'Transient Git failure while importing missing packages. Retrying import only.'
     Start-Sleep -Seconds (10*$attempt)
 }

@@ -199,7 +199,7 @@ do {
     $final=Api "repos/$Repository/actions/runs/$($target.id)"
     if ($final.status -ne 'completed') {Start-Sleep -Seconds 5}
 } while ($final.status -ne 'completed' -and [DateTimeOffset]::UtcNow -lt $finishDeadline)
-if ($final.status -ne 'completed' -or $final.conclusion -ne 'success') {throw "Unity CI not successful: $($final.status) / $($final.conclusion)"}
+if ($final.status -ne 'completed') {throw "Unity CI not successful: $($final.status) / $($final.conclusion)"}
 # Actions has already emptied _temp. Fetch the exact published ZIP first.
 if ($archiveRoot) {
     if ($final.head_sha -ne $Commit -or $final.run_attempt -ne $target.run_attempt) {
@@ -238,6 +238,10 @@ if ($archiveRoot) {
     }
     [IO.File]::Move($tmp,$file)
     [IO.File]::WriteAllText("$file.sha256",$artifact.digest.Substring(7))
+    if ($final.conclusion -ne 'success') {
+        throw "Unity CI $($final.conclusion). Verified evidence: $file. Workspace retained."
+    }
     & "$PSScriptRoot/Save-RunnerWorkspace.ps1" -RunnerRoot $root -InstanceName (Split-Path $instance -Leaf) -ArchiveRoot $archiveRoot -Cleanup
 }
+if ($final.conclusion -ne 'success') {throw "Unity CI not successful: $($final.conclusion)"}
 Write-Output "CI job finished for commit $Commit; verify all checks before merging."

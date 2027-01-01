@@ -220,3 +220,11 @@ Win64 与 Android 的 `Initialize-DemoPackages.ps1` 仅对预导入子进程追�
 Win64 预导入和桌面回归仅为 Demo 的 Unity Editor 子进程设置 `UNITY_THISISABUILDMACHINE=1`。Unity Ads 4.16.4 的 `MobileDependencyResolverInstallerUnity` 读取此标记后跳过自动下载与导入，避免在 Play Mode 中重编译并中断协程。启动成功或抛错均恢复原值。其他仓库、Windows Player、交互式 Editor 和独立 Android 构建的环境不变。此项不验证移动广告或渠道 SDK。
 
 Android 耐久调用方可通过 `Invoke-AndroidRegression.ps1 -BeforeBuild` 传入容量检查脚本块。它在包导入结束后、启动 Android 构建进程前运行。检查抛错时停止，保留失败证据。常规 CI 不传此参数。
+
+### 冷导入与下载失败复核
+
+冷导入日志按共享读写方式打开，允许写入方继续工作。独占锁最多尝试 6 次，累计等待 2.25 秒。无法读取时保留 Unity 的退出码与超时状态，按未确认释放处理。只有当前尝试缺少 Git 包且有瞬时网络错误证据时才允许重试导入。不会重跑构建或测试。
+
+慢流用例要求一次传输跨过 5 秒空闲窗口，刻意停滞和总时限用例仍单独断言失败。调查时对照 `[TransferTiming]` 的发送量、客户端进度、最大写间隔和请求次数，区分服务端停顿与客户端进度延迟。
+
+工作流失败时，在 Actions 清理临时目录前生成 `failure-context.json`。该摘要只收录固定日志名、阶段、数字、哈希和预设标记。启用本机归档时，原始日志存入受限的 `<run>-<attempt>-failure.zip`，校验内容和 ZIP 摘要后生成同名 `.sha256`。日志被独占时摘要标记为不可读。原始日志可能含路径和本机信息，不应公开。启动器还会校验并保存 GitHub 发布的证据包，失败作业始终保留工作区和失败状态。若 Runner 断电或被强制终止，失败步骤可能没有机会运行。

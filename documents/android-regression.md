@@ -41,7 +41,22 @@ Get-Content "$out/public/android.json"
 
 [校验脚本](../tools/ci/android_regression.py) 检查独立包名、启动 Activity、可调试标记、签名、唯一 ABI、IL2CPP 元数据、提交号与资源索引。它检查 `libil2cpp.so`、`libunity.so` 和 `libtolua.so` 的 AArch64 ELF 头，用 NDK 的 `llvm-nm` 核对 APK 中 Lua 样例所需的 11 个动态导出，分别记录 APK 和 ToLua 的 SHA-256。失败时先看本地 `private/android.log` 和隔离项目的 `Logs/upm.log`，请勿公开原始日志或开发包。
 
-Demo 自带的 [Android 插件](../unity_project/Assets/Plugins/Android/arm64-v8a/libtolua.so.meta) 只对 ARM64 启用。二进制取自 WJSanGuo2 客户端 `841920c59` 的 `Assets/Plugins/Android/libs/arm64-v8a/libtolua.so`，源文件 SHA-256 为 `97307b3dcb9c2cec6da55588c908e2f9d7f6f3643dcb80c71a24bc92d9eebe74`。GGLua 包仍由宿主提供解释器。
+Demo 的 [ToLua 插件](../unity_project/Assets/Plugins/Android/arm64-v8a/libtolua.so.meta) 仅启用 Android ARM64。GGLua 由宿主提供解释器。构建前核对下表中的仓库文件，APK 内的库单独记录摘要。
+
+### ARM64 ToLua 再分发核查
+
+**待核实。** 目前没有足够凭据确认现有 `libtolua.so` 的全部再分发条件已满足。构建和导出符号检查只验证运行兼容性。对外分发该库或包含它的 APK 前，须核实适用许可并随附所需声明。
+
+| 核对对象 | 结果 |
+| --- | --- |
+| 仓库文件 | 754,192 字节，SHA-256 为 `97307b3dcb9c2cec6da55588c908e2f9d7f6f3643dcb80c71a24bc92d9eebe74` |
+| [公开 ARM64 对照件](https://github.com/jarjin/LuaFramework_UGUI_V2/blob/e60693543e4e59f3134ec68097a9a1d2a04ac43d/Assets/Plugins/Android/libs/arm64-v8a/libtolua.so) | 同尺寸，SHA-256 为 `cbbab179e5999908f808fda13a1b8b73fb9d9518bae301fc33c303e703ec3ff9` |
+| ELF 比对 | 仅 `.note.gnu.build-id` 的 20 字节标识不同（偏移 `0x1d8` 至 `0x1eb`）。`.text` 段 SHA-256 均为 `24fbb72ed544023ff73482fd0cf18070a7b8cb26c05ba51433b1175e16a83cad`。 |
+
+[对照件所在提交](https://github.com/jarjin/LuaFramework_UGUI_V2/commit/e60693543e4e59f3134ec68097a9a1d2a04ac43d)未找到明确覆盖 Android 二进制的许可文本。另一个 [候选运行时工程](https://github.com/jarjin/tolua_runtime_V2/blob/ae063bb21dc3b782ad788ba1bc5c3c7b538ad97a/android/jni/Android.mk)的构建清单与本库导出的模块相符，但缺少将当前二进制关联到确切源码和构建过程的记录。该工程的 [MIT 许可](https://github.com/jarjin/tolua_runtime_V2/blob/ae063bb21dc3b782ad788ba1bc5c3c7b538ad97a/LICENSE)不能单独证明全部组件的授权。
+
+- 按实际构建清单核对 ToLua、LuaJIT、LuaSocket、LPeg、struct、CJSON、pbc 和 sproto 的版本、版权行与许可文本。区分 [pbc](https://github.com/jarjin/tolua_runtime_V2/blob/ae063bb21dc3b782ad788ba1bc5c3c7b538ad97a/pbc/license.txt) 和 [pb.c](https://github.com/jarjin/tolua_runtime_V2/blob/ae063bb21dc3b782ad788ba1bc5c3c7b538ad97a/pb.c#L1-L15)。后者标注 New BSD，二进制分发须保留[版权声明、许可条件和免责声明](https://opensource.org/license/bsd-3-clause)。
+- 补齐当前构件的授权及组件清单，或从已核实许可的固定源码重建。将适用声明随库及 APK 交付，核对归档实际内容。若更换构件，更新摘要并重跑 ARM64 导出符号、Lua 执行预算和设备上的换版回退。
 
 ## 有真机时再运行
 

@@ -539,7 +539,7 @@ APK SHA-256 为 `57af701b89c6972cd0ea73df856b9858f933f67cf67dab962494f5075882732
 
 ## 2026-12-22 首次本地压缩包验收
 
-基于 Demo `31760b0`、GGResource `0050ea6` 的本地变更，对照 WJSanGuo2 客户端 `841920c59`。包版本均为 `0.1.0-preview.1`，[当时的本地打包脚本](https://github.com/gonglei007/GGFramework-Demo/blob/399c643141ff49fe3afc4f535ce57c6e4fbfeefb/tools/pack-hot-update.py) 后由 [manifest](../unity_project/Packages/manifest.json) 和 [锁文件](../unity_project/Packages/packages-lock.json) 解析。已逐份核对压缩包、Unity PackageCache 与资源仓库中的 C# 和程序集定义。
+基于 Demo `31760b0`、GGResource `0050ea6` 的本地变更，验证旧版客户端的热更新兼容性。包版本均为 `0.1.0-preview.1`，[当时的本地打包脚本](https://github.com/gonglei007/GGFramework-Demo/blob/399c643141ff49fe3afc4f535ce57c6e4fbfeefb/tools/pack-hot-update.py) 后由 [manifest](../unity_project/Packages/manifest.json) 和 [锁文件](../unity_project/Packages/packages-lock.json) 解析。已逐份核对压缩包、Unity PackageCache 与资源仓库中的 C# 和程序集定义。
 
 | 运行项 | 本机结果 |
 | --- | --- |

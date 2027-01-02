@@ -386,6 +386,35 @@ namespace GGFramework.Demo.Tests
             Assert.IsFalse(CanWait(30, 31));
         }
 
+        [Test]
+        public void AsyncSmokeReplaysStalledPlayerFrameWithoutMaskingMissingOrDuplicateCallbacks()
+        {
+            var type = System.Type.GetType("GGFramework.Demo.ShowcaseSmoke, Assembly-CSharp", true);
+            var method = type.GetMethod("AwaitCallbacks", BindingFlags.Static | BindingFlags.NonPublic);
+            double now = 0;
+            int background = 0, coroutine = 0;
+            System.Collections.IEnumerator Probe() => (System.Collections.IEnumerator)method.Invoke(null,
+                new object[] { (System.Func<double>)(() => now), (System.Func<int>)(() => background),
+                    (System.Func<int>)(() => coroutine) });
+            var wait = Probe();
+            Assert.IsTrue(wait.MoveNext());
+            now = 15.029;
+            background = 1;
+            Assert.IsTrue(wait.MoveNext());
+            coroutine = 1;
+            Assert.IsFalse(wait.MoveNext());
+            now = 0;
+            coroutine = 0;
+            wait = Probe();
+            Assert.IsTrue(wait.MoveNext());
+            now = 16;
+            Assert.IsTrue(wait.MoveNext());
+            now = 30;
+            Assert.Throws<System.TimeoutException>(() => wait.MoveNext());
+            background = 2;
+            Assert.Throws<System.InvalidOperationException>(() => Probe().MoveNext());
+        }
+
         // One 12s window per request. Only a new server milestone starts a fresh window.
         private sealed class AuthBudget
         {

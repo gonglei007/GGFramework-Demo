@@ -78,6 +78,14 @@ namespace GGFramework.Demo
                 "Groups last handle evicts a mixed legacy entry", passed);
         }
 
+        internal static IEnumerator RunPlayer(FrameworkShowcase demo, Action<bool, string> finished)
+        {
+            double start = Time.realtimeSinceStartupAsDouble;
+            return RunSuite(demo, finished, null, (phase, checks) =>
+                Debug.Log(FormattableString.Invariant(
+                    $"[PlayerSmoke] phase={phase} checks={checks} elapsedMs={(Time.realtimeSinceStartupAsDouble - start) * 1000:F0}")));
+        }
+
         public static IEnumerator Run(FrameworkShowcase demo, Action<bool, string> finished) =>
             Run(demo, finished, null);
 
@@ -147,30 +155,38 @@ namespace GGFramework.Demo
             finished(failure == null, string.Join("\n", passed) + (failure == null ? "" : "\n" + failure));
         }
 
-        // A stalled Editor frame cannot pump the dispatcher or resume the timed coroutine.
+        // A stalled Editor or Player frame cannot pump the dispatcher or resume the timed coroutine.
         // Allow only the largest observed gap, never more than 15 extra seconds.
         private static bool CanWaitForAsync(double elapsed, double maxGap)
         {
-            double allowance = Application.isEditor && maxGap >= 2 ? Math.Min(15, maxGap) : 0;
+            double allowance = maxGap >= 2 ? Math.Min(15, maxGap) : 0;
             return elapsed < 15 + allowance;
         }
 
-        private static IEnumerator WaitForAsync(FrameworkShowcase demo)
+        // Inject the clock to replay a blocked dispatcher without sleeping in EditMode.
+        private static IEnumerator WaitForAsync(FrameworkShowcase demo) =>
+            AwaitCallbacks(() => Time.realtimeSinceStartupAsDouble,
+                () => demo.BackgroundCompletions, () => demo.CoroutineCompletions);
+
+        private static IEnumerator AwaitCallbacks(Func<double> clock, Func<int> background, Func<int> coroutine)
         {
-            double start = Time.realtimeSinceStartupAsDouble, last = start, maxGap = 0;
+            double start = clock(), last = start, maxGap = 0;
             while (true)
             {
-                double now = Time.realtimeSinceStartupAsDouble;
+                double now = clock();
                 maxGap = Math.Max(maxGap, now - last);
                 last = now;
-                bool done = demo.BackgroundCompletions == 1 && demo.CoroutineCompletions == 1;
+                int jobs = background(), routines = coroutine();
+                if (jobs > 1 || routines > 1)
+                    throw new InvalidOperationException("Duplicate async completion");
+                bool done = jobs == 1 && routines == 1;
                 if (!CanWaitForAsync(now - start, maxGap))
                     throw new TimeoutException($"Async completion elapsed={now - start:F3}s gap={maxGap:F3}s " +
-                        $"background={demo.BackgroundCompletions} coroutine={demo.CoroutineCompletions}");
+                        $"background={jobs} coroutine={routines}");
                 if (done)
                 {
                     Debug.Log($"[AsyncTiming] elapsed={now - start:F3}s gap={maxGap:F3}s " +
-                        $"background={demo.BackgroundCompletions} coroutine={demo.CoroutineCompletions}");
+                        $"background={jobs} coroutine={routines}");
                     yield break;
                 }
                 yield return null;

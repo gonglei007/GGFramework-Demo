@@ -39,24 +39,20 @@ Get-Content "$out/public/android.json"
 
 [构建入口](../unity_project/Assets/FrameworkShowcase/Editor/AndroidRegressionBuild.cs) 在独立检出中执行，忽略未提交改动。它以 ClientStartup 为首场景，重建 Android Bundle，写入提交号和资源索引，只为这个开发包开启 `GGF_ANDROID_REGRESSION`。回环 HTTP 仅允许开发包使用。Android 启动时先从包内读取样本到缓存目录，再由文件接口读取。
 
-[校验脚本](../tools/ci/android_regression.py) 检查独立包名、启动 Activity、可调试标记、签名、唯一 ABI、IL2CPP 元数据、提交号与资源索引。它检查 `libil2cpp.so`、`libunity.so` 和 `libtolua.so` 的 AArch64 ELF 头，用 NDK 的 `llvm-nm` 核对 APK 中 Lua 样例所需的 11 个动态导出，分别记录 APK 和 ToLua 的 SHA-256。失败时先看本地 `private/android.log` 和隔离项目的 `Logs/upm.log`，请勿公开原始日志或开发包。
+[校验脚本](../tools/ci/android_regression.py) 检查独立包名、启动 Activity、可调试标记、签名、唯一 ABI、IL2CPP 元数据、提交号与资源索引。它检查 `libil2cpp.so`、`libunity.so` 和 `libtolua.so` 的 AArch64 ELF 头，用 NDK 的 `llvm-nm` 核对 APK 中 22 个 Lua 与模块入口及预算适配器的导入符号，核对 APK 内的库和随附声明与工作树及构建锁的摘要，记录 APK、原生库和声明的 SHA-256。失败时先看本地 `private/android.log` 和隔离项目的 `Logs/upm.log`，请勿公开原始日志或开发包。
 
 Demo 的 [ToLua 插件](../unity_project/Assets/Plugins/Android/arm64-v8a/libtolua.so.meta) 仅启用 Android ARM64。GGLua 由宿主提供解释器。构建前核对下表中的仓库文件，APK 内的库单独记录摘要。
 
 ### ARM64 ToLua 再分发核查
 
-**待核实。** 目前没有足够凭据确认现有 `libtolua.so` 的全部再分发条件已满足。构建和导出符号检查只验证运行兼容性。对外分发该库或包含它的 APK 前，须核实适用许可并随附所需声明。
+旧预编译件（SHA-256 前缀 `97307b3d`）缺少完整构建凭据，已在本轮候选中替换。新库由 [固定源码](https://github.com/jarjin/tolua_runtime_V2/tree/ae063bb21dc3b782ad788ba1bc5c3c7b538ad97a) 编译，见[复建方法、许可来源及兼容差异](../tools/tolua/README.md)。旧 APK 不继承新库的核查结论。
 
-| 核对对象 | 结果 |
+| 交付内容 | SHA-256 |
 | --- | --- |
-| 仓库文件 | 754,192 字节，SHA-256 为 `97307b3dcb9c2cec6da55588c908e2f9d7f6f3643dcb80c71a24bc92d9eebe74` |
-| [公开 ARM64 对照件](https://github.com/jarjin/LuaFramework_UGUI_V2/blob/e60693543e4e59f3134ec68097a9a1d2a04ac43d/Assets/Plugins/Android/libs/arm64-v8a/libtolua.so) | 同尺寸，SHA-256 为 `cbbab179e5999908f808fda13a1b8b73fb9d9518bae301fc33c303e703ec3ff9` |
-| ELF 比对 | 仅 `.note.gnu.build-id` 的 20 字节标识不同（偏移 `0x1d8` 至 `0x1eb`）。`.text` 段 SHA-256 均为 `24fbb72ed544023ff73482fd0cf18070a7b8cb26c05ba51433b1175e16a83cad`。 |
+| [ARM64 库](../unity_project/Assets/Plugins/Android/arm64-v8a/libtolua.so) | `29a012b1d5bf463fb8059e6e8a2ef1d80c7857f48b12d2168e4b2599e658f48d` |
+| [随库声明](../unity_project/Assets/StreamingAssets/libtolua.NOTICE.txt) | `e502e0c66c4b67af5582e52dfbd4fb8bd75f3194a1cc81e41db3733634f2f39c` |
 
-[对照件所在提交](https://github.com/jarjin/LuaFramework_UGUI_V2/commit/e60693543e4e59f3134ec68097a9a1d2a04ac43d)未找到明确覆盖 Android 二进制的许可文本。另一个 [候选运行时工程](https://github.com/jarjin/tolua_runtime_V2/blob/ae063bb21dc3b782ad788ba1bc5c3c7b538ad97a/android/jni/Android.mk)的构建清单与本库导出的模块相符，但缺少将当前二进制关联到确切源码和构建过程的记录。该工程的 [MIT 许可](https://github.com/jarjin/tolua_runtime_V2/blob/ae063bb21dc3b782ad788ba1bc5c3c7b538ad97a/LICENSE)不能单独证明全部组件的授权。
-
-- 按实际构建清单核对 ToLua、LuaJIT、LuaSocket、LPeg、struct、CJSON、pbc 和 sproto 的版本、版权行与许可文本。区分 [pbc](https://github.com/jarjin/tolua_runtime_V2/blob/ae063bb21dc3b782ad788ba1bc5c3c7b538ad97a/pbc/license.txt) 和 [pb.c](https://github.com/jarjin/tolua_runtime_V2/blob/ae063bb21dc3b782ad788ba1bc5c3c7b538ad97a/pb.c#L1-L15)。后者标注 New BSD，二进制分发须保留[版权声明、许可条件和免责声明](https://opensource.org/license/bsd-3-clause)。
-- 补齐当前构件的授权及组件清单，或从已核实许可的固定源码重建。将适用声明随库及 APK 交付，核对归档实际内容。若更换构件，更新摘要并重跑 ARM64 导出符号、Lua 执行预算和设备上的换版回退。
+单独复制库时一并提供完整声明。APK 必须包含 `assets/libtolua.NOTICE.txt`。源码范围、构建摘要和设备执行分别验收。仅当同一 APK 的 `phone.json` 报告通过时才登记真机结论。
 
 ## 有真机时再运行
 

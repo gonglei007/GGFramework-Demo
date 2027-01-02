@@ -35,6 +35,26 @@ class AndroidTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Missing Lua exports: tolua_loadbuffer"):
                 android.check_lua_exports(stream, Path("AndroidPlayer"))
 
+    def test_tolua_delivery(self):
+        assets = android.ROOT / "unity_project/Assets"
+        digest = android.sha256(assets / "Plugins/Android/arm64-v8a/libtolua.so")
+        text = (assets / "StreamingAssets/libtolua.NOTICE.txt").read_bytes()
+
+        def check(notice, binary=digest):
+            stream = io.BytesIO()
+            with ZipFile(stream, "w") as z:
+                if notice is not None:
+                    z.writestr(android.TOLUA_NOTICE, notice)
+            return android.check_tolua_delivery(stream, binary)
+
+        self.assertEqual(check(text)["toluaNoticeSha256"], hashlib.sha256(text).hexdigest())
+        with self.assertRaisesRegex(ValueError, "Missing ToLua notices"):
+            check(None)
+        with self.assertRaisesRegex(ValueError, "Unexpected ToLua notices"):
+            check(text[:-1])
+        with self.assertRaisesRegex(ValueError, "Unexpected ToLua binary"):
+            check(text, "0" * 64)
+
     def test_unresolved_reward_budget_binding(self):
         stream = io.BytesIO()
         with ZipFile(stream, "w") as z:

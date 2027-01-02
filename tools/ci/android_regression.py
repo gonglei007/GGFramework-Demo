@@ -24,7 +24,11 @@ SMOKE = next(s for s in CONTRACT["stages"] if s["name"] == "player-smoke")["repo
 HOT_UPDATE = [s for s in SMOKE["required"] if s.startswith(("Native HTTP loader ", "Hot update ", "Release "))]
 # Keep the legacy ToLua surface and the Demo's native budget adapter compatible.
 LUA_EXPORTS = {"luaL_newstate", "tolua_loadbuffer", "lua_pcall", "tolua_tolstring", "tolua_getfield",
-               "lua_type", "lua_settop", "lua_pushnumber", "lua_isnumber", "lua_tonumber", "lua_close"}
+               "lua_type", "lua_settop", "lua_pushnumber", "lua_isnumber", "lua_tonumber", "lua_close",
+               "luaopen_pb", "luaopen_protobuf_c", "luaopen_sproto_core", "luaopen_lpeg",
+               "luaopen_struct", "luaopen_socket_core", "luaopen_mime_core", "luaopen_ffi",
+               "luaopen_cjson", "luaopen_cjson_safe", "luaopen_bit"}
+TOLUA_NOTICE = "assets/libtolua.NOTICE.txt"
 
 
 def require(condition, reason):
@@ -136,6 +140,19 @@ def check_reward_guard(apk, android):
         return sha256(Path(tmp) / "libggreward.so")
 
 
+def check_tolua_delivery(apk, library_hash):
+    lock = json.loads((ROOT / "tools/tolua/lock.json").read_text(encoding="utf-8"))
+    assets = ROOT / "unity_project/Assets"
+    library = assets / "Plugins/Android" / ABI / "libtolua.so"
+    notice = assets / "StreamingAssets" / Path(TOLUA_NOTICE).name
+    require(library_hash == lock["librarySha256"] == sha256(library), "Unexpected ToLua binary")
+    with zipfile.ZipFile(apk) as z:
+        require(TOLUA_NOTICE in z.namelist(), "Missing ToLua notices")
+        digest = hashlib.sha256(z.read(TOLUA_NOTICE)).hexdigest()
+    require(digest == lock["noticeSha256"] == sha256(notice), "Unexpected ToLua notices")
+    return {"toluaSha256": library_hash, "toluaNoticeSha256": digest, "toluaSource": lock["revision"]}
+
+
 def inspect_apk(apk, android):
     tools = android / "SDK/build-tools/36.0.0"
     badging = execute([tools / "aapt.exe", "dump", "badging", apk])
@@ -146,7 +163,7 @@ def inspect_apk(apk, android):
     java = android / "OpenJDK/bin/java.exe"
     execute([java, "-jar", tools / "lib/apksigner.jar", "verify", apk])
     return {**check_payload(apk), "package": PACKAGE, "launcher": launcher[1],
-            "toluaSha256": check_lua_exports(apk, android),
+            **check_tolua_delivery(apk, check_lua_exports(apk, android)),
             "rewardGuardSha256": check_reward_guard(apk, android),
             "apkSha256": sha256(apk), "bytes": apk.stat().st_size, "signatureVerified": True}
 

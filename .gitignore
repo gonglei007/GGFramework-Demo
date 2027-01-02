@@ -3,7 +3,9 @@ unity_project/Library
 unity_project/output
 unity_project/Build/ShowcaseReleases/
 unity_project/obj
-unity_project/Assets/StreamingAssets
+unity_project/Assets/StreamingAssets/*
+!unity_project/Assets/StreamingAssets/libtolua.NOTICE.txt
+!unity_project/Assets/StreamingAssets/libtolua.NOTICE.txt.meta
 unity_project/.vs
 unity_project/Logs
 unity_project/Temp/

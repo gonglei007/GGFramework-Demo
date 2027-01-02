@@ -1,0 +1,8 @@
+{
+  "source": "https://github.com/jarjin/tolua_runtime_V2.git",
+  "revision": "ae063bb21dc3b782ad788ba1bc5c3c7b538ad97a",
+  "ndk": "27.2.12479018",
+  "target": "aarch64-linux-android23",
+  "librarySha256": "29a012b1d5bf463fb8059e6e8a2ef1d80c7857f48b12d2168e4b2599e658f48d",
+  "noticeSha256": "e502e0c66c4b67af5582e52dfbd4fb8bd75f3194a1cc81e41db3733634f2f39c"
+}

@@ -209,9 +209,10 @@ namespace GGFramework.Demo
                 catch (InvalidDataException) { return true; }
             }
 
+            var attempts = new List<ReleaseEvent>();
             using (var mounted = new HotUpdateManager<RewardContent>(Dir("mounted"), "1.2.3",
                 new[] { "table", "bundle", "asset" }, (view, _) => Task.FromResult(RewardContent.Open(view)),
-                null, policy, null, RewardContent.Adapter))
+                null, policy, attempts.Add, RewardContent.Adapter))
             {
                 foreach (int n in new[] { 1, 2 })
                 {
@@ -219,9 +220,26 @@ namespace GGFramework.Demo
                         !mounted.Active.Runtime.Matches(n)) throw new InvalidDataException("Bound Lua activation");
                     mounted.ConfirmHealthy();
                 }
-                if (!await mounted.RollbackAsync(token) || !mounted.Active.Runtime.Matches(1))
-                    throw new InvalidDataException("Bound Lua rollback");
+                var latest = mounted.Active.StartupAttemptId;
+                ShowcaseSmoke.Check(!string.IsNullOrEmpty(latest) &&
+                    attempts.Exists(e => e.Stage == "activated" && e.StartupAttemptId == latest) &&
+                    attempts.Exists(e => e.Stage == "healthy" && e.StartupAttemptId == latest && e.Sequence == 2),
+                    "Release correlates Lua startup with health across operations", passed);
+                string retired = Guid.NewGuid().ToString("N");
+                string retiredPath = Path.Combine(Dir("mounted"), retired);
+                Directory.CreateDirectory(retiredPath);
+                File.WriteAllText(Path.Combine(retiredPath, ".gg-owned"), retired);
+                if (await mounted.RollbackToAsync("v2", "v1", "qa-17", token) != UpdateStatus.Installed ||
+                    !mounted.Active.Runtime.Matches(1)) throw new InvalidDataException("Bound Lua rollback");
                 mounted.ConfirmHealthy();
+                var rollbackTarget = mounted.Active;
+                ShowcaseSmoke.Check(await mounted.RollbackToAsync("v2", "v1", "qa-17", token) == UpdateStatus.Current &&
+                    ReferenceEquals(rollbackTarget, mounted.Active) && rollbackTarget.Runtime.Matches(1),
+                    "Release retries targeted Lua rollback without swapping back", passed);
+                if (!Directory.Exists(retiredPath)) throw new InvalidDataException("Early startup cleanup");
+                await mounted.CleanRetiredAsync(token);
+                ShowcaseSmoke.Check(!Directory.Exists(retiredPath) && rollbackTarget.Runtime.Matches(1),
+                    "Release defers retired directory cleanup until Lua health confirmation", passed);
             }
 
             string a = await GrantAsync("v1", 1), b = await GrantAsync("v2", 2);

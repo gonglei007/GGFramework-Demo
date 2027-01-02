@@ -1,8 +1,20 @@
 # 热更新运行时矩阵
 
-## preview.16 发布标签
+## preview.17 验证
 
-主工程通过 [UPM](../../documents/hot-release.md#upm-安装来源) 固定核心、Editor 和 ToLua。独立矩阵由核心引用派生 `hotupdate-hybridclr-v0.1.0-preview.16`，校验四个包均指向 GGResource 提交 `43d72c0835c65dbeb3cd292568a4806be871fd8c`。
+主工程的核心、Editor 和 ToLua 使用 Git 标签，独立矩阵从锁文件读取相同提交。示例和预期见 [联调手册](../../documents/hot-release.md#preview17-本地联调)。Windows 纯资源执行 3 个独立进程，回退时重放同一目标指令，仍为 v1。HybridCLR 执行 17 个进程，保留下方 14 个场景并新增以下演练。
+
+| 阶段 | 预期结果 |
+| --- | --- |
+| business-arm | 独立目录安装并确认 v1，缓存 v2，续签 v1 |
+| business-fail | 停止回环服务器，加载 v2 真实 DLL，读取配置与 Bundle。模拟首屏判坏，连续两次上报同一个启动 ID。v2 被隔离，健康版仍为 v1，禁止同进程重载 |
+| business-recover | 再启一次进程，仍然断网，恢复 v1 的全部分组并确认健康 |
+
+Android 产物只做构建、签名和静态检查。这些步骤不会执行 APK 内的业务代码。
+
+## preview.17 发布标签
+
+主工程通过 [UPM](../../documents/hot-release.md#upm-安装来源) 固定核心、Editor 和 ToLua。独立矩阵由核心引用派生 `hotupdate-hybridclr-v0.1.0-preview.17`，校验四个包均指向 GGResource 提交 `fa1651b449374cd8f36c03da59c9f806d5ba5884`。
 
 ## preview.16 源码验证
 

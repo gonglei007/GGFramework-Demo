@@ -98,6 +98,9 @@ with tempfile.TemporaryDirectory(dir=output) as temp:
     Thread(target=server.serve_forever, daemon=True).start()
     phases = ["install", "rollback", "reopen"]
     if runtime == "HybridCLR":
+        business = root / "business-case"
+        business.mkdir()
+        (business / "keys.json").write_text(json.dumps(policy))
         paused = root / "pause-case"
         paused.mkdir()
         (paused / "keys.json").write_text(json.dumps(policy))
@@ -111,11 +114,12 @@ with tempfile.TemporaryDirectory(dir=output) as temp:
         loader.mkdir()
         (loader / "keys.json").write_text(json.dumps(policy))
         phases = ["install", "arm", "load-arm", "load-first", "load-retry", "pause-arm", "pause-interrupt",
-                  "rollback", "pause-offline", "reopen",
+                  "business-arm", "rollback", "pause-offline", "reopen", "business-fail", "business-recover",
                   "fault", "recover", "load-second", "load-recover"]
     for phase in phases:
-        state = paused if phase.startswith("pause-") else loader if phase.startswith("load-") else separate if phase in ("arm", "fault", "recover") else root
-        if phase not in ("install", "arm", "load-arm", "pause-arm"):
+        state = (business if phase.startswith("business-") else paused if phase.startswith("pause-")
+                 else loader if phase.startswith("load-") else separate if phase in ("arm", "fault", "recover") else root)
+        if phase not in ("install", "arm", "load-arm", "pause-arm", "business-arm"):
             # v1 can now only be restored with the newer grant, not its original proof.
             (state / "keys.json").write_text(json.dumps(dict(policy, minimumSequence=2)))
         log = output / (phase + ".log")
@@ -129,6 +133,10 @@ with tempfile.TemporaryDirectory(dir=output) as temp:
         marker = f"MATRIX PASS {runtime} {phase}"
         if result.returncode or marker not in log.read_text(encoding="utf-8", errors="replace"):
             raise SystemExit(f"{phase} failed, see {log}")
+        if phase == "business-fail":
+            journal = json.loads((state / "release-safety.json").read_bytes())
+            if "v2" not in journal["denied"] or journal["healthy"] != "v1" or journal["pending"]:
+                raise AssertionError("Business failure did not preserve v1")
         if phase in ("load-first", "load-second"):
             journal = json.loads((state / "release-safety.json").read_bytes())
             if phase == "load-first" and {"version": "v2", "count": 1} not in journal["failures"]:

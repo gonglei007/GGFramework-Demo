@@ -1,6 +1,34 @@
 # 在 Demo 验证分组热更和 Lua 补丁
 
-主工程默认通过 [UPM 发行标签](#upm-安装来源) 安装 preview.16。独立矩阵按同一版本检查 HybridCLR。以下联调步骤仅用于修改源码。
+主工程直接引用 [preview.17 的 UPM 发行标签](#upm-安装来源)。独立矩阵从核心标签派生同版 HybridCLR 标签。以下本地归档用于源码联调。
+
+## preview.17 本地联调
+
+新增的验收代码使用 preview.17 API。源码阶段先将 GGFramework-GGResource 与 Demo 放到同一父目录，使用干净的验证副本，执行 `python -B tools/pack-hot-update.py --use-local-hot-update`。核对 manifest 与 packages-lock 中三个包的路径及内容摘要，再以同一份 GGResource 为 GG_RESOURCE_SOURCE 运行[独立矩阵](../tools/runtime-matrix/README.md#preview17-源码验证)。归档和本地依赖路径只用于联调。发布后再切换成 Git 标签。
+
+- ToLua 新增三条断言，分别验证启动和健康事件共用启动 ID、重试定向回退仍保留同一运行时，以及首屏通过后再清理退役目录。Editor 和 Windows Player 的两条异步路径都要命中。
+- 纯资源验证重复回退。HybridCLR 在真实 DLL 已加载后报告业务失败，下一次离线启动直接回到 v1。安装、故障和恢复使用同一份独立安装根。
+- 框架跨进程用例检查提交与清理期间退出、真正未确认退出、旧日志迁移、主日志写入受阻、授权改变和无可用旧版时的救援。性能记录将 restoreMs 与 maintenanceMs 分开。
+
+### preview.17 验收记录
+
+2027-01-02 使用 Unity 6000.7.0f1 在 Windows 本地验证。源码基线为 GGResource `43d72c0` 和 Demo `dab43dd`，叠加本轮改动。隔离验证快照 `147cb93` 仅在本地。核对四包 64 个源码文件，启动工程的核心、Editor 与 ToLua 归档及导入缓存一致，独立矩阵引用同源代码。报告不代表远端 Git 标签验收。
+
+| 验收范围 | 结果 |
+| --- | --- |
+| 自动化 | 框架 147 项、Demo 工具 118 项、文档锁测试 3 项和包边界检查全部通过 |
+| 桌面 | CsAsync 11 阶段、协程 6 阶段。EditMode 351 项，PlayMode 15 项通过 |
+| Editor 和 Windows Player | 两条路径各有 308 和 307 条冒烟断言，各含 137 条热更断言。完整启动分别为 CsAsync 196 条、协程 190 条 |
+| 恢复 | 两条路径在 262144 字节处中断并跨进程续传。业务状态恢复到 v1。纯资源 3 个进程、HybridCLR 17 个进程通过，含真实 DLL 加载后重复判坏与离线恢复 |
+| Android | 三份 ARM64 IL2CPP APK 通过签名及静态检查。主包 98 项测试资源，包含 libtolua.so 和 libggreward.so。另两包均未带入这两份插件。未连接设备运行 |
+
+第一次框架回归暴露了旧的清理预期、测试绑定不一致和主机内存不足。修复用例并错峰重跑通过。Unity 初次导入发现新增测试变量重名，修正后重新打包。首次桌面 Player 在第 125 条检查后达到 600 秒总预算。文件压力测试结束后，在全新目录重跑全部桌面阶段通过，没有增加超时或删除断言。保留首轮失败记录。验收范围不含真机、实际 CDN 和线上业务数据迁移。
+
+三份本地测试 APK 的 SHA-256 如下。
+
+- ToLua 为 `b626a2edf2ddb0269047f51a944967d2e38b24254265277cde65b1b85b0c1162`
+- None 为 `815eacec7a7a5e844cf13c6d1638fb375f3fe9e3002231e0e8b649ae86aac7f0`
+- HybridCLR 为 `c94b8fb2906e43ada4989e4450fd2493f9384d44470d94954c60de1e8b226ebf`
 
 ## preview.16 本地联调
 
@@ -93,7 +121,7 @@
 
 [GGResource 审核回调与预算公式](https://github.com/gonglei007/GGFramework-GGResource/blob/ef1bf2fa6486f43bc60b7e5b224d6336a456438f/documents/hot-update.md#i4-01-下载前审核) · [启动操作](client-startup-showcase.md#跨启动热更新)
 
-主工程使用 preview.16，已包含 [GGResource 43d72c0](https://github.com/gonglei007/GGFramework-GGResource/commit/43d72c0835c65dbeb3cd292568a4806be871fd8c) 的审核接口。默认启动进入云海航线，打开启动工具，在本地更新中点击 **Interrupt v2 at 50%**，再点 **Resume v2**。断流时 v1 仍可用。恢复后在大厅异步任务面板查看计划摘要。
+主工程使用 preview.17，已包含 [GGResource fa1651b](https://github.com/gonglei007/GGFramework-GGResource/commit/fa1651b449374cd8f36c03da59c9f806d5ba5884) 的审核接口。默认启动进入云海航线，打开启动工具，在本地更新中点击 **Interrupt v2 at 50%**，再点 **Resume v2**。断流时 v1 仍可用。恢复后在大厅异步任务面板查看计划摘要。
 
 - 清单按组和相对路径比较。修改的文件也可能命中已验证缓存。别名只传输一次，每个安装路径分别占用空间。这里的下载量只计算首选方案。
 - 断点续传只扣除已落盘的前缀。例中 512 KiB 的载荷剩余 256 KiB 时，安装副本仍需完整 512 KiB。预算还包括其他路径、暂存与默认 16 MiB 预留。
@@ -287,9 +315,9 @@ APK SHA-256 为 `a96c8bcc1a2f3337eb696f900fd791412a004588e59e71a8221ad22dd8e3c0b
 
 ## UPM 安装来源
 
-当前 Demo 使用 preview.16 的发布标签，固定到 [GGResource 43d72c0](https://github.com/gonglei007/GGFramework-GGResource/commit/43d72c0835c65dbeb3cd292568a4806be871fd8c) 的 `HotUpdate`、`HotUpdate.Editor` 和 `HotUpdate.ToLua`。独立 HybridCLR 工程从同一提交安装 `HotUpdate.HybridCLR`。首次本地验收使用下方打包命令生成的归档。
+当前 Demo 使用 preview.17 的发布标签，固定到 [GGResource fa1651b](https://github.com/gonglei007/GGFramework-GGResource/commit/fa1651b449374cd8f36c03da59c9f806d5ba5884) 的 `HotUpdate`、`HotUpdate.Editor` 和 `HotUpdate.ToLua`。独立 HybridCLR 工程从同一提交安装 `HotUpdate.HybridCLR`。首次本地验收使用下方打包命令生成的归档。
 
-下表列出当前的 preview.16 四个发布标签，均锁定到 [GGResource 43d72c0](https://github.com/gonglei007/GGFramework-GGResource/commit/43d72c0835c65dbeb3cd292568a4806be871fd8c)，包含 [JSON 发布管理器](https://github.com/gonglei007/GGFramework-GGResource/blob/43d72c0835c65dbeb3cd292568a4806be871fd8c/documents/release-manager.md)。
+下表列出当前的 preview.17 四个发布标签，均锁定到 [GGResource fa1651b](https://github.com/gonglei007/GGFramework-GGResource/commit/fa1651b449374cd8f36c03da59c9f806d5ba5884)，包含 [JSON 发布管理器](https://github.com/gonglei007/GGFramework-GGResource/blob/fa1651b449374cd8f36c03da59c9f806d5ba5884/documents/release-manager.md)。
 
 若需联调未发布的改动，可在同级目录检出 GGFramework-GGResource，在 Demo 根目录执行以下命令。它会将主工程的三个包切换为本地归档，提交前请恢复 Git 引用。
 
@@ -301,10 +329,10 @@ python tools/pack-hot-update.py --use-local-hot-update
 
 | 包 | UPM 来源 | 用途 |
 | --- | --- | --- |
-| GGHotUpdate | [hotupdate-v0.1.0-preview.16](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.16) | 受保护激活、启动恢复与整套回滚 |
-| GGHotUpdate.Editor | [hotupdate-editor-v0.1.0-preview.16](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.16) | JSON 规则、差异预览、版本集发布与兼容范围预检 |
-| GGHotUpdate.ToLua | [hotupdate-tolua-v0.1.0-preview.16](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-tolua-v0.1.0-preview.16) | 主 Demo 的隔离 VM 和试算 |
-| GGHotUpdate.HybridCLR | [hotupdate-hybridclr-v0.1.0-preview.16](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-hybridclr-v0.1.0-preview.16) | 仅 HybridCLR 工程使用，整套更新和回滚均需重启 |
+| GGHotUpdate | [hotupdate-v0.1.0-preview.17](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-v0.1.0-preview.17) | 受保护激活、启动恢复与整套回滚 |
+| GGHotUpdate.Editor | [hotupdate-editor-v0.1.0-preview.17](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-editor-v0.1.0-preview.17) | JSON 规则、差异预览、版本集发布与兼容范围预检 |
+| GGHotUpdate.ToLua | [hotupdate-tolua-v0.1.0-preview.17](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-tolua-v0.1.0-preview.17) | 主 Demo 的隔离 VM 和试算 |
+| GGHotUpdate.HybridCLR | [hotupdate-hybridclr-v0.1.0-preview.17](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/hotupdate-hybridclr-v0.1.0-preview.17) | 仅 HybridCLR 工程使用，整套更新和回滚均需重启 |
 | GGNetwork Transport | [preview.6 传输层](https://github.com/gonglei007/GGFramework-GGNetwork/releases/tag/transport-v0.1.0-preview.6) | 流式写盘、分段请求与响应限制 |
 | GGLua | [lua-v0.1.0-preview.1](https://github.com/gonglei007/GGFramework-GGResource/releases/tag/lua-v0.1.0-preview.1) | 由 Demo 的 ToLua 插件提供解释器 |
 

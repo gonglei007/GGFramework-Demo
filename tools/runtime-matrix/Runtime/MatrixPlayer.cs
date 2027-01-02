@@ -106,7 +106,7 @@ public static class MatrixPlayer
                 Require(rejected && binding.RequiresRestart && manager.Active == null &&
                     !manager.HasQueuedRelease, "Failed DLL must require restart and leave no queued candidate");
             }
-            else if (phase == "install" || phase == "arm" || phase == "load-arm" || phase == "pause-arm")
+            else if (phase == "install" || phase == "arm" || phase == "load-arm" || phase == "pause-arm" || phase == "business-arm")
             {
                 Require(await manager.UpdateAsync(new Uri(endpoint + "v1.grant")) == UpdateStatus.Installed, "Install");
                 Verify(1);
@@ -120,6 +120,15 @@ public static class MatrixPlayer
                 Verify(2);
                 manager.ConfirmHealthy();
 #endif
+            }
+            else if (phase == "business-fail")
+            {
+                Require(await manager.RestoreAsync(), "Expected v2 startup");
+                Verify(2);
+                var attempt = manager.Active.StartupAttemptId;
+                for (int report = 0; report < 2; ++report)
+                    Require(await manager.ReportUnhealthyAndRollbackAsync(attempt, "first-screen") ==
+                        UpdateStatus.RestartRequired && manager.Active == null, "Reject unconfirmed DLL");
             }
             else
             {
@@ -140,9 +149,13 @@ public static class MatrixPlayer
                     Require(await manager.QueueRollbackAsync() == UpdateStatus.NextLaunch, "Rollback queue");
                     Verify(2);
 #else
-                    Require(await manager.RollbackAsync(), "Rollback");
+                    Require(await manager.RollbackToAsync("v2", "v1", "resource-17") == UpdateStatus.Installed,
+                        "Targeted rollback");
                     Verify(1);
                     manager.ConfirmHealthy();
+                    Require(await manager.RollbackToAsync("v2", "v1", "resource-17") == UpdateStatus.Current,
+                        "Repeated rollback");
+                    Verify(1);
 #endif
                 }
             }
